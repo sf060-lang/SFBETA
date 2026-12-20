@@ -18,6 +18,9 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Oynatıcı:** media_kit (libmpv) ile HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal.
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
 - **Ayarlar:** Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
+- **Uygulama içi güncelleme:** Açılışta ve Ayarlar > Uygulama sürümü'nden yeni sürüm denetlenir. Android'de "Güncelle" ile APK indirilir ve kurulum ekranı açılır
+  (ilk seferde "Bilinmeyen uygulamaları yükle" izni istenir). Windows ve iOS'ta indirme sayfası açılır.
+- **Kumanda:** Yazı alanları seçilince klavye hemen açılmaz; OK'e basınca yazmaya başlanır, yukarı/aşağı oklar alanlar arasında geçer.
 - **Gizlilik:** Kaynak şifreleri ve kilit şifresi (yalnızca özeti) cihazın şifreli deposunda saklanır.
 
 ## Hazır kurulum dosyaları (GitHub Actions)
@@ -47,6 +50,7 @@ Adres her sürümde aynı kalır, bu yüzden kısa kod da değişmez.
 ### Kumanda tuşları
 
 - **Yukarı / aşağı:** Öğeler ve yazı alanları arasında geçiş. Oynatıcıda canlı kanalı değiştirir.
+- **OK (yazı alanında):** Klavyeyi açar; klavyedeki İleri/Tamam sonraki alana geçer.
 - **OK:** Seçili öğeyi açar. Oynatıcıda duraklatır ya da devam ettirir.
 - **Sol / sağ:** Film ve dizilerde 10 saniye geri ya da ileri sarar.
 - **Kanal +/-:** Kanal değiştirir.
@@ -57,7 +61,7 @@ Adres her sürümde aynı kalır, bu yüzden kısa kod da değişmez.
 
 ### Gerekenler
 
-- Flutter 3.27 veya üstü (3.50.3 ile test edildi): https://docs.flutter.dev/get-started/install
+- Flutter 3.41 veya üstü (3.50.3 ile test edildi): https://docs.flutter.dev/get-started/install
 - Android için Android Studio (Android SDK).
 - iOS için Mac ve Xcode.
 - Windows için Windows 10/11 ve Visual Studio 2022 ("Desktop development with C++" bileşeni).

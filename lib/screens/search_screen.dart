@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state/iptv_controller.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/tv_field.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -19,13 +20,17 @@ class _SearchScreenState extends State<SearchScreen> {
     final results = c.search(_q);
     return Scaffold(
       appBar: AppBar(
-        title: TextField(
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Kanal, film ya da dizi ara',
-            border: InputBorder.none,
+        title: TvField(
+          label: 'Ara',
+          startEditing: true,
+          builder: (context, node) => TextField(
+            focusNode: node,
+            decoration: const InputDecoration(
+              hintText: 'Kanal, film ya da dizi ara',
+              border: InputBorder.none,
+            ),
+            onChanged: (v) => setState(() => _q = v),
           ),
-          onChanged: (v) => setState(() => _q = v),
         ),
       ),
       body: _q.trim().isEmpty

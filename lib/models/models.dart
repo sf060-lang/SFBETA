@@ -111,9 +111,8 @@ class MediaItem {
         logo: j['l'] as String?,
         epgId: j['e'] as String?,
         seriesId: j['s'] as String?,
-        headers: j['h'] == null
-            ? const {}
-            : Map<String, String>.from(j['h'] as Map),
+        headers:
+            j['h'] == null ? const {} : Map<String, String>.from(j['h'] as Map),
       );
 
   MediaItem withEpgId(String? id) => MediaItem(
@@ -135,7 +134,8 @@ class CustomList {
   final String name;
   final List<String> keys; // MediaItem.favKey değerleri
 
-  const CustomList({required this.id, required this.name, this.keys = const []});
+  const CustomList(
+      {required this.id, required this.name, this.keys = const []});
 
   CustomList copyWith({String? name, List<String>? keys}) =>
       CustomList(id: id, name: name ?? this.name, keys: keys ?? this.keys);
@@ -209,6 +209,7 @@ class AppSettings {
   final bool autoRetryOtherFormat;
   final int networkTimeoutSeconds;
   final bool autoRefreshDaily;
+  final bool autoUpdateCheck;
 
   const AppSettings({
     this.liveFormat = LiveFormat.ts,
@@ -218,6 +219,7 @@ class AppSettings {
     this.autoRetryOtherFormat = true,
     this.networkTimeoutSeconds = 30,
     this.autoRefreshDaily = true,
+    this.autoUpdateCheck = true,
   });
 
   static const vlcUserAgent = 'VLC/3.0.21 LibVLC/3.0.21';
@@ -226,8 +228,9 @@ class AppSettings {
   String get userAgent => switch (userAgentMode) {
         UserAgentMode.vlc => vlcUserAgent,
         UserAgentMode.player => playerUserAgent,
-        UserAgentMode.custom =>
-          customUserAgent.trim().isEmpty ? vlcUserAgent : customUserAgent.trim(),
+        UserAgentMode.custom => customUserAgent.trim().isEmpty
+            ? vlcUserAgent
+            : customUserAgent.trim(),
       };
 
   AppSettings copyWith({
@@ -238,6 +241,7 @@ class AppSettings {
     bool? autoRetryOtherFormat,
     int? networkTimeoutSeconds,
     bool? autoRefreshDaily,
+    bool? autoUpdateCheck,
   }) =>
       AppSettings(
         liveFormat: liveFormat ?? this.liveFormat,
@@ -248,6 +252,7 @@ class AppSettings {
         networkTimeoutSeconds:
             networkTimeoutSeconds ?? this.networkTimeoutSeconds,
         autoRefreshDaily: autoRefreshDaily ?? this.autoRefreshDaily,
+        autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
       );
 
   Map<String, dynamic> toJson() => {
@@ -258,6 +263,7 @@ class AppSettings {
         'autoRetryOtherFormat': autoRetryOtherFormat,
         'networkTimeoutSeconds': networkTimeoutSeconds,
         'autoRefreshDaily': autoRefreshDaily,
+        'autoUpdateCheck': autoUpdateCheck,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -274,8 +280,7 @@ class AppSettings {
           (j['autoRetryOtherFormat'] as bool?) ?? d.autoRetryOtherFormat,
       networkTimeoutSeconds:
           (j['networkTimeoutSeconds'] as int?) ?? d.networkTimeoutSeconds,
-      autoRefreshDaily:
-          (j['autoRefreshDaily'] as bool?) ?? d.autoRefreshDaily,
+      autoRefreshDaily: (j['autoRefreshDaily'] as bool?) ?? d.autoRefreshDaily,
     );
   }
 

@@ -73,8 +73,8 @@ class Storage {
   static const _listsKey = 'sfbeta.custom_lists';
 
   Future<List<CustomList>> loadCustomLists(String sourceId) async {
-    final raw =
-        (await SharedPreferences.getInstance()).getString('$_listsKey.$sourceId');
+    final raw = (await SharedPreferences.getInstance())
+        .getString('$_listsKey.$sourceId');
     if (raw == null) return [];
     try {
       return (jsonDecode(raw) as List)
@@ -207,5 +207,6 @@ class ContentCache {
     );
   }
 
-  bool isFresh(DateTime now) => now.difference(savedAt) < const Duration(hours: 24);
+  bool isFresh(DateTime now) =>
+      now.difference(savedAt) < const Duration(hours: 24);
 }

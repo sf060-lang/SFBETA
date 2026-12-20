@@ -4,17 +4,58 @@ import 'dart:isolate';
 
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/models.dart';
 import '../services/m3u_parser.dart';
 import '../services/storage.dart';
+import '../services/updater.dart';
 import '../services/xmltv_parser.dart';
 import '../services/xtream_client.dart';
 
 /// Uygulamanın IPTV durumunu tutan denetleyici.
 class IptvController extends ChangeNotifier {
   final Storage storage;
-  IptvController(this.storage);
+
+  /// Uygulama sürümünü okuyup yeni sürümü denetlesin mi (testlerde kapalı).
+  final bool appUpdates;
+  final Updater updater;
+  IptvController(this.storage, {this.appUpdates = false, Updater? updater})
+      : updater = updater ?? Updater();
+
+  // ---- Uygulama güncellemesi ----
+  String appVersion = '';
+  int appBuild = 0;
+  UpdateInfo? availableUpdate;
+  bool checkingUpdate = false;
+  String? updateCheckError;
+
+  Future<void> _loadAppInfo() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      appVersion = info.version;
+      appBuild = int.tryParse(info.buildNumber) ?? 0;
+    } catch (_) {}
+  }
+
+  /// GitHub'daki son sürümü denetler. Yeni sürüm varsa [availableUpdate]
+  /// dolar. [manual] ise hata da gösterilir.
+  Future<UpdateInfo?> checkForUpdate({bool manual = false}) async {
+    if (checkingUpdate) return availableUpdate;
+    checkingUpdate = true;
+    updateCheckError = null;
+    notifyListeners();
+    try {
+      final info = await updater.latest();
+      availableUpdate = Updater.isNewer(info, appBuild) ? info : null;
+    } catch (e) {
+      if (manual) updateCheckError = '$e'.replaceFirst('Exception: ', '');
+    } finally {
+      checkingUpdate = false;
+      notifyListeners();
+    }
+    return availableUpdate;
+  }
 
   List<IptvSource> sources = [];
   IptvSource? active;
@@ -112,7 +153,8 @@ class IptvController extends ChangeNotifier {
     }
     notifyListeners();
     final s = active;
-    if (s != null) await storage.saveGroupLocks(s.id, lockedGroups, unlockedGroups);
+    if (s != null)
+      await storage.saveGroupLocks(s.id, lockedGroups, unlockedGroups);
   }
 
   // ---- Ayarlar ----
@@ -131,6 +173,10 @@ class IptvController extends ChangeNotifier {
 
   Future<void> init() async {
     settings = await storage.loadSettings();
+    if (appUpdates) {
+      await _loadAppInfo();
+      if (settings.autoUpdateCheck) checkForUpdate();
+    }
     pinSet = await storage.hasPin();
     sources = await storage.loadSources();
     final id = await storage.activeSourceId();
@@ -252,7 +298,9 @@ class IptvController extends ChangeNotifier {
       refreshingInBackground = true;
       notifyListeners();
     }
-    final oldIds = {for (final i in [..._live, ..._movies, ..._series]) i.favKey};
+    final oldIds = {
+      for (final i in [..._live, ..._movies, ..._series]) i.favKey
+    };
     final hadOld = oldIds.isNotEmpty;
     try {
       List<MediaItem> live, movies, series;
@@ -344,7 +392,8 @@ class IptvController extends ChangeNotifier {
               (raw.length > 2 && raw[0] == 0x1f && raw[1] == 0x8b)
                   ? gzip.decode(raw)
                   : raw;
-          return EpgData.parse(utf8.decode(bytes, allowMalformed: true),
+          return EpgData.parse(
+              utf8.decode(bytes, allowMalformed: true),
               now.subtract(const Duration(hours: 3)),
               now.add(const Duration(hours: 36)));
         });
@@ -399,13 +448,16 @@ class IptvController extends ChangeNotifier {
 
   EpgProgram? nowPlaying(MediaItem item) {
     final l = upcoming(item, limit: 1);
-    return l.isNotEmpty && l.first.isNow(DateTime.now().toUtc()) ? l.first : null;
+    return l.isNotEmpty && l.first.isNow(DateTime.now().toUtc())
+        ? l.first
+        : null;
   }
 
   EpgProgram? nextProgram(MediaItem item) {
     final l = upcoming(item, limit: 2);
     if (l.isEmpty) return null;
-    if (l.first.isNow(DateTime.now().toUtc())) return l.length > 1 ? l[1] : null;
+    if (l.first.isNow(DateTime.now().toUtc()))
+      return l.length > 1 ? l[1] : null;
     return l.first;
   }
 
@@ -447,8 +499,9 @@ class IptvController extends ChangeNotifier {
     ];
   }
 
-  Map<String, MediaItem> get _byKey =>
-      {for (final i in [..._live, ..._movies, ..._series]) i.favKey: i};
+  Map<String, MediaItem> get _byKey => {
+        for (final i in [..._live, ..._movies, ..._series]) i.favKey: i
+      };
 
   List<MediaItem> get favoriteItems => [
         ...live,
@@ -490,7 +543,8 @@ class IptvController extends ChangeNotifier {
 
   Future<CustomList> createList(String name) async {
     final l = CustomList(
-        id: DateTime.now().microsecondsSinceEpoch.toString(), name: name.trim());
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        name: name.trim());
     customLists = [...customLists, l];
     await _saveLists();
     return l;
@@ -498,7 +552,8 @@ class IptvController extends ChangeNotifier {
 
   Future<void> renameList(CustomList l, String name) async {
     customLists = [
-      for (final e in customLists) e.id == l.id ? e.copyWith(name: name.trim()) : e
+      for (final e in customLists)
+        e.id == l.id ? e.copyWith(name: name.trim()) : e
     ];
     await _saveLists();
   }
@@ -548,8 +603,18 @@ class IptvController extends ChangeNotifier {
 
   static String normalize(String s) {
     const map = {
-      'ı': 'i', 'İ': 'i', 'ş': 's', 'Ş': 's', 'ğ': 'g', 'Ğ': 'g',
-      'ü': 'u', 'Ü': 'u', 'ö': 'o', 'Ö': 'o', 'ç': 'c', 'Ç': 'c',
+      'ı': 'i',
+      'İ': 'i',
+      'ş': 's',
+      'Ş': 's',
+      'ğ': 'g',
+      'Ğ': 'g',
+      'ü': 'u',
+      'Ü': 'u',
+      'ö': 'o',
+      'Ö': 'o',
+      'ç': 'c',
+      'Ç': 'c',
     };
     final b = StringBuffer();
     for (final ch in s.split('')) {
@@ -561,7 +626,8 @@ class IptvController extends ChangeNotifier {
 
 /// Denetleyiciyi widget ağacına taşır.
 class IptvScope extends InheritedNotifier<IptvController> {
-  const IptvScope({super.key, required IptvController controller, required super.child})
+  const IptvScope(
+      {super.key, required IptvController controller, required super.child})
       : super(notifier: controller);
 
   static IptvController of(BuildContext context) =>

@@ -49,9 +49,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Logo(
-                    url: widget.show.logo,
-                    type: ContentType.series,
-                    size: 140),
+                    url: widget.show.logo, type: ContentType.series, size: 140),
               ),
               for (final entry in seasons.entries)
                 ExpansionTile(

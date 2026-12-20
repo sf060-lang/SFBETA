@@ -14,10 +14,8 @@ class M3uParser {
   static final _attr = RegExp(r'([a-zA-Z0-9_-]+)="([^"]*)"');
 
   static M3uParseResult parse(String content) {
-    final lines = content
-        .replaceAll('\r\n', '\n')
-        .replaceAll('\r', '\n')
-        .split('\n');
+    final lines =
+        content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
     final items = <MediaItem>[];
     String? epgUrl;
 

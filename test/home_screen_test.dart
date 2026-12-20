@@ -48,6 +48,8 @@ void main() {
     expect(find.text('Şifre belirle'), findsOneWidget);
     expect(find.text('Kanalları 24 saatte bir güncelle'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('HLS (m3u8)'), 200);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+    await tester.pumpAndSettle();
     expect(c.settings.liveFormat, LiveFormat.ts);
     await tester.tap(find.text('HLS (m3u8)'));
     await tester.pumpAndSettle();

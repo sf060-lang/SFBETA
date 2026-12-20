@@ -95,8 +95,9 @@ class XmltvParser {
   /// "20261220093000 +0300" biçimini UTC zamana çevirir.
   static DateTime? parseTime(String? s) {
     if (s == null) return null;
-    final m = RegExp(r'^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-]\d{4})?')
-        .firstMatch(s.trim());
+    final m =
+        RegExp(r'^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-]\d{4})?')
+            .firstMatch(s.trim());
     if (m == null) return null;
     final t = DateTime.utc(
       int.parse(m.group(1)!),

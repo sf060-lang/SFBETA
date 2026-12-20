@@ -25,8 +25,8 @@ class ItemTile extends StatelessWidget {
   static void open(BuildContext context, MediaItem item,
       {List<MediaItem> playlist = const []}) {
     if (item.type == ContentType.series && item.url.isEmpty) {
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => SeriesScreen(show: item)));
+      Navigator.push(
+          context, MaterialPageRoute(builder: (_) => SeriesScreen(show: item)));
       return;
     }
     Navigator.push(
@@ -61,7 +61,8 @@ class ItemTile extends StatelessWidget {
             ),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.play_circle_fill, color: SfColors.green),
+              leading:
+                  const Icon(Icons.play_circle_fill, color: SfColors.green),
               title: const Text('Oynat'),
               onTap: () {
                 Navigator.pop(sheet);
@@ -150,8 +151,7 @@ class ItemTile extends StatelessWidget {
                       if (next != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 3),
-                          child: Text(
-                              'Sonra ${hm(next.start)}: ${next.title}',
+                          child: Text('Sonra ${hm(next.start)}: ${next.title}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -163,7 +163,8 @@ class ItemTile extends StatelessWidget {
                 if (trailingExtra != null) trailingExtra!,
                 IconButton(
                   tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle',
-                  icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded,
+                  icon: Icon(
+                      fav ? Icons.star_rounded : Icons.star_border_rounded,
                       color: fav ? SfColors.yellow : Colors.white54),
                   onPressed: () => c.toggleFavorite(item),
                 ),
@@ -226,7 +227,11 @@ class Logo extends StatelessWidget {
   final String name;
   final double size;
   const Logo(
-      {super.key, this.url, required this.type, this.name = '', this.size = 50});
+      {super.key,
+      this.url,
+      required this.type,
+      this.name = '',
+      this.size = 50});
 
   @override
   Widget build(BuildContext context) {

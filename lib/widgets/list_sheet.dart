@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
+import 'tv_field.dart';
 
 /// Yeni liste adı sorar.
 Future<String?> askListName(BuildContext context,
@@ -13,16 +14,21 @@ Future<String?> askListName(BuildContext context,
     builder: (d) => AlertDialog(
       backgroundColor: SfColors.surface,
       title: Text(title),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        decoration: const InputDecoration(
-            labelText: 'Liste adı', hintText: 'Örn. Spor, Haber, Çocuk'),
-        onSubmitted: (v) =>
-            Navigator.pop(d, v.trim().isEmpty ? null : v.trim()),
-      ),
+      content: TvField(
+          label: 'Liste adı',
+          startEditing: true,
+          builder: (context, node) => TextField(
+                controller: ctrl,
+                focusNode: node,
+                decoration: const InputDecoration(
+                    labelText: 'Liste adı',
+                    hintText: 'Örn. Spor, Haber, Çocuk'),
+                onSubmitted: (v) =>
+                    Navigator.pop(d, v.trim().isEmpty ? null : v.trim()),
+              )),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Vazgeç')),
+        TextButton(
+            onPressed: () => Navigator.pop(d), child: const Text('Vazgeç')),
         FilledButton(
             onPressed: () => Navigator.pop(
                 d, ctrl.text.trim().isEmpty ? null : ctrl.text.trim()),

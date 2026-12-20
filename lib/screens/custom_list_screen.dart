@@ -40,7 +40,8 @@ class CustomListScreen extends StatelessWidget {
                 builder: (d) => AlertDialog(
                   backgroundColor: SfColors.surface,
                   title: Text('"${l.name}" silinsin mi?'),
-                  content: const Text('Kanallar silinmez, yalnızca liste kalkar.'),
+                  content:
+                      const Text('Kanallar silinmez, yalnızca liste kalkar.'),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(d, false),

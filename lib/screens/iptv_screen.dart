@@ -37,9 +37,12 @@ class IptvScreen extends StatelessWidget {
           actions: [
             if (c.pinSet)
               IconButton(
-                tooltip: c.adultUnlocked ? 'Gizli kanalları kilitle' : 'Kilidi aç',
+                tooltip:
+                    c.adultUnlocked ? 'Gizli kanalları kilitle' : 'Kilidi aç',
                 icon: Icon(
-                    c.adultUnlocked ? Icons.lock_open_rounded : Icons.lock_rounded,
+                    c.adultUnlocked
+                        ? Icons.lock_open_rounded
+                        : Icons.lock_rounded,
                     color: c.adultUnlocked ? SfColors.orange : SfColors.green),
                 onPressed: () async {
                   if (c.adultUnlocked) {
@@ -63,7 +66,8 @@ class IptvScreen extends StatelessWidget {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.refresh_rounded),
-              onPressed: c.loading || c.refreshingInBackground ? null : c.reload,
+              onPressed:
+                  c.loading || c.refreshingInBackground ? null : c.reload,
             ),
             PopupMenuButton<String>(
               onSelected: (v) {
@@ -84,17 +88,23 @@ class IptvScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             labelPadding: const EdgeInsets.symmetric(horizontal: 14),
             tabs: [
-              Tab(icon: const Icon(Icons.live_tv_rounded, size: 20),
+              Tab(
+                  icon: const Icon(Icons.live_tv_rounded, size: 20),
                   text: 'Canlı TV (${c.live.length})'),
-              const Tab(icon: Icon(Icons.event_note_rounded, size: 20),
+              const Tab(
+                  icon: Icon(Icons.event_note_rounded, size: 20),
                   text: 'Rehber'),
-              Tab(icon: const Icon(Icons.movie_rounded, size: 20),
+              Tab(
+                  icon: const Icon(Icons.movie_rounded, size: 20),
                   text: 'Filmler (${c.movies.length})'),
-              Tab(icon: const Icon(Icons.video_library_rounded, size: 20),
+              Tab(
+                  icon: const Icon(Icons.video_library_rounded, size: 20),
                   text: 'Diziler (${c.series.length})'),
-              Tab(icon: const Icon(Icons.star_rounded, size: 20),
+              Tab(
+                  icon: const Icon(Icons.star_rounded, size: 20),
                   text: 'Favoriler (${c.favoriteItems.length})'),
-              Tab(icon: const Icon(Icons.queue_music_rounded, size: 20),
+              Tab(
+                  icon: const Icon(Icons.queue_music_rounded, size: 20),
                   text: 'Listelerim (${c.customLists.length})'),
             ],
           ),
@@ -169,7 +179,8 @@ Future<void> showGroupMenu(
         children: [
           ListTile(
             leading: const Icon(Icons.folder_rounded),
-            title: Text(group, style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(group,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           ListTile(
             leading: Icon(adult ? Icons.visibility : Icons.visibility_off,
@@ -276,9 +287,8 @@ class _GroupsViewState extends State<_GroupsView>
             ),
             child: Text('$count'),
           ),
-          onLongPress: g == null
-              ? null
-              : () => showGroupMenu(context, widget.type, g),
+          onLongPress:
+              g == null ? null : () => showGroupMenu(context, widget.type, g),
           onTap: () {
             setState(() => _selected = g);
             if (!wide) {
@@ -317,7 +327,8 @@ class ItemList extends StatelessWidget {
   Widget build(BuildContext context) {
     IptvScope.of(context); // favori ve rehber değişince yeniden çiz
     if (items.isEmpty) {
-      return const _Empty(icon: Icons.inbox_rounded, text: 'Burada içerik yok.');
+      return const _Empty(
+          icon: Icons.inbox_rounded, text: 'Burada içerik yok.');
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -524,7 +535,8 @@ class _GuideViewState extends State<GuideView>
                       text: 'Bu grupta rehberi olan kanal yok.')
                   : ListView.builder(
                       itemCount: list.length,
-                      itemBuilder: (_, i) => _GuideRow(item: list[i], playlist: list),
+                      itemBuilder: (_, i) =>
+                          _GuideRow(item: list[i], playlist: list),
                     ),
         ),
       ],
@@ -557,7 +569,11 @@ class _GuideRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Column(children: [
-                  Logo(url: item.logo, type: item.type, name: item.name, size: 54),
+                  Logo(
+                      url: item.logo,
+                      type: item.type,
+                      name: item.name,
+                      size: 54),
                   const SizedBox(height: 4),
                   SizedBox(
                     width: 64,
@@ -593,10 +609,13 @@ class _GuideRow extends StatelessWidget {
                                           color: p.isNow(now)
                                               ? SfColors.pink
                                               : Colors.white12,
-                                          borderRadius: BorderRadius.circular(6),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
                                         ),
                                         child: Text(
-                                            p.isNow(now) ? 'ŞİMDİ' : hm(p.start),
+                                            p.isNow(now)
+                                                ? 'ŞİMDİ'
+                                                : hm(p.start),
                                             style: const TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.bold)),

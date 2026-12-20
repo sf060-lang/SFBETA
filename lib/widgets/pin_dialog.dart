@@ -3,13 +3,15 @@ import 'package:flutter/services.dart';
 
 import '../state/iptv_controller.dart';
 import '../theme.dart';
+import 'tv_field.dart';
 
 /// Şifre sorar. [confirm] true ise iki kez yazdırır. İptalde null döner.
 Future<String?> askPin(BuildContext context,
     {required String title, String? message, bool confirm = false}) {
   return showDialog<String>(
     context: context,
-    builder: (_) => _PinDialog(title: title, message: message, confirm: confirm),
+    builder: (_) =>
+        _PinDialog(title: title, message: message, confirm: confirm),
   );
 }
 
@@ -17,8 +19,8 @@ Future<String?> askPin(BuildContext context,
 Future<bool> unlockWithPin(BuildContext context) async {
   final c = IptvScope.of(context);
   if (!c.adultLockActive) return true;
-  final pin = await askPin(context, title: 'Kilidi aç',
-      message: 'Gizli kanalları görmek için şifreni gir.');
+  final pin = await askPin(context,
+      title: 'Kilidi aç', message: 'Gizli kanalları görmek için şifreni gir.');
   if (pin == null) return false;
   final ok = await c.unlockAdult(pin);
   if (!ok && context.mounted) {
@@ -80,42 +82,52 @@ class _PinDialogState extends State<_PinDialog> {
             Text(widget.message!),
             const SizedBox(height: 12),
           ],
-          TextField(
-            controller: _a,
-            autofocus: true,
-            obscureText: true,
-            keyboardType: TextInputType.number,
-            maxLength: 8,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: _dec('Şifre'),
-            textInputAction:
-                widget.confirm ? TextInputAction.next : TextInputAction.done,
-            onSubmitted: (_) => widget.confirm
-                ? FocusScope.of(context).nextFocus()
-                : _submit(),
-          ),
-          if (widget.confirm) ...[
-            const SizedBox(height: 8),
-            TextField(
-              controller: _b,
+          TvField(
+            label: 'Şifre',
+            startEditing: true,
+            builder: (context, node) => TextField(
+              focusNode: node,
+              controller: _a,
               obscureText: true,
               keyboardType: TextInputType.number,
               maxLength: 8,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _dec('Şifre tekrar'),
-              onSubmitted: (_) => _submit(),
+              decoration: _dec('Şifre'),
+              textInputAction:
+                  widget.confirm ? TextInputAction.next : TextInputAction.done,
+              onSubmitted: (_) => widget.confirm
+                  ? FocusScope.of(context).nextFocus()
+                  : _submit(),
+            ),
+          ),
+          if (widget.confirm) ...[
+            const SizedBox(height: 8),
+            TvField(
+              label: 'Şifre tekrar',
+              builder: (context, node) => TextField(
+                focusNode: node,
+                controller: _b,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                maxLength: 8,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: _dec('Şifre tekrar'),
+                onSubmitted: (_) => _submit(),
+              ),
             ),
           ],
           if (_err != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_err!, style: const TextStyle(color: Colors.redAccent)),
+              child:
+                  Text(_err!, style: const TextStyle(color: Colors.redAccent)),
             ),
         ],
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç')),
         FilledButton(onPressed: _submit, child: const Text('Tamam')),
       ],
     );

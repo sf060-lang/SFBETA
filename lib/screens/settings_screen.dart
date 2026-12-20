@@ -5,7 +5,9 @@ import '../state/iptv_controller.dart';
 import '../theme.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/pin_dialog.dart';
+import '../widgets/update_dialog.dart';
 import 'sources_screen.dart';
+import '../widgets/tv_field.dart';
 
 /// Ayarlar: listeler, canlı yayın biçimi, tarayıcı kimliği, rehber.
 class SettingsScreen extends StatelessWidget {
@@ -28,175 +30,225 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Ayarlar')),
       body: GradientBackground(
         child: ListView(
-        children: [
-          header('Yetişkin içerik kilidi'),
-          ..._lockSection(context, c),
-          header('Otomatik güncelleme'),
-          SwitchListTile(
-            secondary: const Icon(Icons.update_rounded, color: SfColors.green),
-            title: const Text('Kanalları 24 saatte bir güncelle'),
-            subtitle: const Text(
-                'Uygulama açılırken liste 24 saatten eskiyse yeni kanallar indirilir.'),
-            value: s.autoRefreshDaily,
-            onChanged: (v) => c.updateSettings(s.copyWith(autoRefreshDaily: v)),
-          ),
-          if (c.active != null)
+          children: [
+            header('Uygulama sürümü'),
             ListTile(
-              leading: const Icon(Icons.history_rounded),
-              title: const Text('Son güncelleme'),
-              subtitle: Text(c.lastRefresh == null
-                  ? 'Henüz yok'
-                  : '${c.lastRefresh!.day}.${c.lastRefresh!.month}.${c.lastRefresh!.year} ${hm(c.lastRefresh!.toUtc())}'),
+              leading: const Icon(Icons.system_update_rounded,
+                  color: SfColors.green),
+              title: Text(
+                  c.appVersion.isEmpty ? 'SFBETA' : 'SFBETA ${c.appVersion}'),
+              subtitle: Text(c.checkingUpdate
+                  ? 'Yeni sürüm denetleniyor...'
+                  : c.availableUpdate != null
+                      ? 'Yeni sürüm hazır: ${c.availableUpdate!.version}'
+                      : (c.updateCheckError != null
+                          ? 'Denetlenemedi: ${c.updateCheckError}'
+                          : 'Güncellemeleri buradan denetleyebilirsin.')),
               trailing: FilledButton.tonal(
-                onPressed: c.loading || c.refreshingInBackground
+                onPressed: c.checkingUpdate
                     ? null
-                    : () {
-                        c.reload();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Liste güncelleniyor...')));
+                    : () async {
+                        if (c.availableUpdate != null) {
+                          await showUpdateDialog(context);
+                          return;
+                        }
+                        final u = await c.checkForUpdate(manual: true);
+                        if (!context.mounted) return;
+                        if (u != null) {
+                          await showUpdateDialog(context);
+                        } else if (c.updateCheckError == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content:
+                                      Text('En son sürümü kullanıyorsun.')));
+                        }
                       },
-                child: const Text('Şimdi güncelle'),
+                child: Text(c.availableUpdate != null ? 'Güncelle' : 'Denetle'),
               ),
             ),
-          header('IPTV kaynakları'),
-          ListTile(
-            leading: const Icon(Icons.dns_rounded),
-            title: const Text('Kaynaklar'),
-            subtitle: Text(c.active == null
-                ? '${c.sources.length} kayıtlı liste'
-                : 'Etkin: ${c.active!.name} · ${c.sources.length} kayıtlı liste'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SourcesScreen())),
-          ),
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('Yeni liste ekle'),
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const AddSourceScreen())),
-          ),
-          header('Oynatma'),
-          const ListTile(
-            leading: Icon(Icons.live_tv),
-            title: Text('Canlı yayın biçimi (Xtream)'),
-            subtitle: Text(
-                'Kanallar açılmıyorsa diğer biçimi dene. TS çoğu sunucuda çalışır.'),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<LiveFormat>(
-              segments: const [
-                ButtonSegment(value: LiveFormat.ts, label: Text('TS')),
-                ButtonSegment(
-                    value: LiveFormat.m3u8, label: Text('HLS (m3u8)')),
-              ],
-              selected: {s.liveFormat},
-              onSelectionChanged: (v) =>
-                  c.updateSettings(s.copyWith(liveFormat: v.first)),
+            SwitchListTile(
+              secondary: const Icon(Icons.autorenew_rounded),
+              title: const Text('Açılışta yeni sürümü denetle'),
+              value: s.autoUpdateCheck,
+              onChanged: (v) =>
+                  c.updateSettings(s.copyWith(autoUpdateCheck: v)),
             ),
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.swap_horiz),
-            title: const Text('Açılmazsa diğer biçimi otomatik dene'),
-            value: s.autoRetryOtherFormat,
-            onChanged: (v) =>
-                c.updateSettings(s.copyWith(autoRetryOtherFormat: v)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.badge_outlined),
-            title: const Text('Oynatıcı kimliği (User-Agent)'),
-            subtitle: Text(s.userAgent),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<UserAgentMode>(
-              segments: const [
-                ButtonSegment(value: UserAgentMode.vlc, label: Text('VLC')),
-                ButtonSegment(
-                    value: UserAgentMode.player, label: Text('SFBETA')),
-                ButtonSegment(value: UserAgentMode.custom, label: Text('Özel')),
-              ],
-              selected: {s.userAgentMode},
-              onSelectionChanged: (v) =>
-                  c.updateSettings(s.copyWith(userAgentMode: v.first)),
+            header('Yetişkin içerik kilidi'),
+            ..._lockSection(context, c),
+            header('Otomatik güncelleme'),
+            SwitchListTile(
+              secondary:
+                  const Icon(Icons.update_rounded, color: SfColors.green),
+              title: const Text('Kanalları 24 saatte bir güncelle'),
+              subtitle: const Text(
+                  'Uygulama açılırken liste 24 saatten eskiyse yeni kanallar indirilir.'),
+              value: s.autoRefreshDaily,
+              onChanged: (v) =>
+                  c.updateSettings(s.copyWith(autoRefreshDaily: v)),
             ),
-          ),
-          if (s.userAgentMode == UserAgentMode.custom)
+            if (c.active != null)
+              ListTile(
+                leading: const Icon(Icons.history_rounded),
+                title: const Text('Son güncelleme'),
+                subtitle: Text(c.lastRefresh == null
+                    ? 'Henüz yok'
+                    : '${c.lastRefresh!.day}.${c.lastRefresh!.month}.${c.lastRefresh!.year} ${hm(c.lastRefresh!.toUtc())}'),
+                trailing: FilledButton.tonal(
+                  onPressed: c.loading || c.refreshingInBackground
+                      ? null
+                      : () {
+                          c.reload();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Liste güncelleniyor...')));
+                        },
+                  child: const Text('Şimdi güncelle'),
+                ),
+              ),
+            header('IPTV kaynakları'),
+            ListTile(
+              leading: const Icon(Icons.dns_rounded),
+              title: const Text('Kaynaklar'),
+              subtitle: Text(c.active == null
+                  ? '${c.sources.length} kayıtlı liste'
+                  : 'Etkin: ${c.active!.name} · ${c.sources.length} kayıtlı liste'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SourcesScreen())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Yeni liste ekle'),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AddSourceScreen())),
+            ),
+            header('Oynatma'),
+            const ListTile(
+              leading: Icon(Icons.live_tv),
+              title: Text('Canlı yayın biçimi (Xtream)'),
+              subtitle: Text(
+                  'Kanallar açılmıyorsa diğer biçimi dene. TS çoğu sunucuda çalışır.'),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: TextFormField(
-                initialValue: s.customUserAgent,
-                decoration: const InputDecoration(
-                  labelText: 'Özel User-Agent',
-                  hintText: 'Sağlayıcının verdiği değer',
-                ),
-                onFieldSubmitted: (v) =>
-                    c.updateSettings(s.copyWith(customUserAgent: v)),
-                onChanged: (v) =>
-                    c.updateSettings(s.copyWith(customUserAgent: v)),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SegmentedButton<LiveFormat>(
+                segments: const [
+                  ButtonSegment(value: LiveFormat.ts, label: Text('TS')),
+                  ButtonSegment(
+                      value: LiveFormat.m3u8, label: Text('HLS (m3u8)')),
+                ],
+                selected: {s.liveFormat},
+                onSelectionChanged: (v) =>
+                    c.updateSettings(s.copyWith(liveFormat: v.first)),
               ),
             ),
-          ListTile(
-            leading: const Icon(Icons.timer_outlined),
-            title: const Text('Bağlantı bekleme süresi'),
-            subtitle: Text('${s.networkTimeoutSeconds} saniye'),
-          ),
-          Slider(
-            min: 10,
-            max: 60,
-            divisions: 10,
-            value: s.networkTimeoutSeconds.toDouble(),
-            label: '${s.networkTimeoutSeconds} sn',
-            onChanged: (v) =>
-                c.updateSettings(s.copyWith(networkTimeoutSeconds: v.round())),
-          ),
-          header('Yayın rehberi'),
-          SwitchListTile(
-            secondary: const Icon(Icons.event_note),
-            title: const Text('Rehberi otomatik yükle'),
-            subtitle: const Text('Büyük rehberler yavaş cihazlarda gecikebilir'),
-            value: s.autoEpg,
-            onChanged: (v) => c.updateSettings(s.copyWith(autoEpg: v)),
-          ),
-          header('Diğer'),
-          ListTile(
-            leading: const Icon(Icons.star_outline),
-            title: const Text('Favorileri temizle'),
-            enabled: c.favorites.isNotEmpty,
-            onTap: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (_) => AlertDialog(
-                  title: const Text('Favoriler silinsin mi?'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Vazgeç')),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Sil')),
-                  ],
-                ),
-              );
-              if (ok == true) await c.clearFavorites();
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.restore),
-            title: const Text('Oynatma ayarlarını sıfırla'),
-            onTap: () => c.updateSettings(const AppSettings()),
-          ),
-          const AboutListTile(
-            icon: Icon(Icons.info_outline),
-            applicationName: 'SFBETA',
-            applicationVersion: '1.3.0',
-            applicationLegalese:
-                'Kendi IPTV listeni oynatır. Uygulamada kanal ya da yayın yoktur.',
-            child: Text('Hakkında'),
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
+            SwitchListTile(
+              secondary: const Icon(Icons.swap_horiz),
+              title: const Text('Açılmazsa diğer biçimi otomatik dene'),
+              value: s.autoRetryOtherFormat,
+              onChanged: (v) =>
+                  c.updateSettings(s.copyWith(autoRetryOtherFormat: v)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.badge_outlined),
+              title: const Text('Oynatıcı kimliği (User-Agent)'),
+              subtitle: Text(s.userAgent),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SegmentedButton<UserAgentMode>(
+                segments: const [
+                  ButtonSegment(value: UserAgentMode.vlc, label: Text('VLC')),
+                  ButtonSegment(
+                      value: UserAgentMode.player, label: Text('SFBETA')),
+                  ButtonSegment(
+                      value: UserAgentMode.custom, label: Text('Özel')),
+                ],
+                selected: {s.userAgentMode},
+                onSelectionChanged: (v) =>
+                    c.updateSettings(s.copyWith(userAgentMode: v.first)),
+              ),
+            ),
+            if (s.userAgentMode == UserAgentMode.custom)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: TvField(
+                    label: 'Özel User-Agent',
+                    builder: (context, node) => TextFormField(
+                          focusNode: node,
+                          initialValue: s.customUserAgent,
+                          decoration: const InputDecoration(
+                            labelText: 'Özel User-Agent',
+                            hintText: 'Sağlayıcının verdiği değer',
+                          ),
+                          onFieldSubmitted: (v) =>
+                              c.updateSettings(s.copyWith(customUserAgent: v)),
+                          onChanged: (v) =>
+                              c.updateSettings(s.copyWith(customUserAgent: v)),
+                        )),
+              ),
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: const Text('Bağlantı bekleme süresi'),
+              subtitle: Text('${s.networkTimeoutSeconds} saniye'),
+            ),
+            Slider(
+              min: 10,
+              max: 60,
+              divisions: 10,
+              value: s.networkTimeoutSeconds.toDouble(),
+              label: '${s.networkTimeoutSeconds} sn',
+              onChanged: (v) => c
+                  .updateSettings(s.copyWith(networkTimeoutSeconds: v.round())),
+            ),
+            header('Yayın rehberi'),
+            SwitchListTile(
+              secondary: const Icon(Icons.event_note),
+              title: const Text('Rehberi otomatik yükle'),
+              subtitle:
+                  const Text('Büyük rehberler yavaş cihazlarda gecikebilir'),
+              value: s.autoEpg,
+              onChanged: (v) => c.updateSettings(s.copyWith(autoEpg: v)),
+            ),
+            header('Diğer'),
+            ListTile(
+              leading: const Icon(Icons.star_outline),
+              title: const Text('Favorileri temizle'),
+              enabled: c.favorites.isNotEmpty,
+              onTap: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: const Text('Favoriler silinsin mi?'),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Vazgeç')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Sil')),
+                    ],
+                  ),
+                );
+                if (ok == true) await c.clearFavorites();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.restore),
+              title: const Text('Oynatma ayarlarını sıfırla'),
+              onTap: () => c.updateSettings(const AppSettings()),
+            ),
+            AboutListTile(
+              icon: Icon(Icons.info_outline),
+              applicationName: 'SFBETA',
+              applicationVersion: c.appVersion,
+              applicationLegalese:
+                  'Kendi IPTV listeni oynatır. Uygulamada kanal ya da yayın yoktur.',
+              child: Text('Hakkında'),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }
@@ -263,8 +315,7 @@ class SettingsScreen extends StatelessWidget {
             return;
           }
           if (!context.mounted) return;
-          final pin =
-              await askPin(context, title: 'Yeni şifre', confirm: true);
+          final pin = await askPin(context, title: 'Yeni şifre', confirm: true);
           if (pin == null) return;
           await c.setPin(pin);
           toast('Şifre değiştirildi.');

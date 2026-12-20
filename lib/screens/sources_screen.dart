@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
+import '../widgets/tv_field.dart';
 import 'iptv_screen.dart';
 
 /// Kayıtlı IPTV kaynakları ve yeni kaynak ekleme.
@@ -140,7 +141,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Eklenemedi: ${'$e'.replaceFirst('Exception: ', '')}')));
+          content:
+              Text('Eklenemedi: ${'$e'.replaceFirst('Exception: ', '')}')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -173,77 +175,112 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
               onSelectionChanged: (v) => setState(() => _type = v.first),
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _name,
-                textInputAction: TextInputAction.next,
-                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-              decoration: const InputDecoration(labelText: 'Liste adı'),
-              validator: _required,
-            ),
+            TvField(
+                key: const ValueKey('Liste adı'),
+                label: 'Liste adı',
+                builder: (context, node) => TextFormField(
+                      focusNode: node,
+                      controller: _name,
+                      textInputAction: TextInputAction.next,
+                      onFieldSubmitted: (_) =>
+                          FocusScope.of(context).nextFocus(),
+                      decoration: const InputDecoration(labelText: 'Liste adı'),
+                      validator: _required,
+                    )),
             const SizedBox(height: 12),
             if (_type == SourceType.m3u) ...[
-              TextFormField(
-                controller: _m3u,
-                textInputAction: TextInputAction.next,
-                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                decoration: InputDecoration(
-                  labelText: 'M3U bağlantısı ya da dosya',
-                  hintText: 'http://... veya dosya seç',
-                  suffixIcon: IconButton(
-                    tooltip: 'Dosya seç',
-                    icon: const Icon(Icons.folder_open),
-                    onPressed: _pickFile,
-                  ),
-                ),
-                validator: _required,
-              ),
+              TvField(
+                  key: const ValueKey('M3U bağlantısı ya da dosya'),
+                  label: 'M3U bağlantısı ya da dosya',
+                  builder: (context, node) => TextFormField(
+                        focusNode: node,
+                        controller: _m3u,
+                        textInputAction: TextInputAction.next,
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).nextFocus(),
+                        decoration: InputDecoration(
+                          labelText: 'M3U bağlantısı ya da dosya',
+                          hintText: 'http://... veya dosya seç',
+                          suffixIcon: IconButton(
+                            tooltip: 'Dosya seç',
+                            icon: const Icon(Icons.folder_open),
+                            onPressed: _pickFile,
+                          ),
+                        ),
+                        validator: _required,
+                      )),
             ] else ...[
-              TextFormField(
-                controller: _server,
-                textInputAction: TextInputAction.next,
-                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                decoration: const InputDecoration(
-                    labelText: 'Sunucu adresi',
-                    hintText: 'http://sunucu.com:8080'),
-                keyboardType: TextInputType.url,
-                validator: _required,
-              ),
+              TvField(
+                  key: const ValueKey('Sunucu adresi'),
+                  label: 'Sunucu adresi',
+                  builder: (context, node) => TextFormField(
+                        focusNode: node,
+                        controller: _server,
+                        textInputAction: TextInputAction.next,
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).nextFocus(),
+                        decoration: const InputDecoration(
+                            labelText: 'Sunucu adresi',
+                            hintText: 'http://sunucu.com:8080'),
+                        keyboardType: TextInputType.url,
+                        validator: _required,
+                      )),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _user,
-                textInputAction: TextInputAction.next,
-                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                decoration: const InputDecoration(labelText: 'Kullanıcı adı'),
-                validator: _required,
-              ),
+              TvField(
+                  key: const ValueKey('Kullanıcı adı'),
+                  label: 'Kullanıcı adı',
+                  builder: (context, node) => TextFormField(
+                        focusNode: node,
+                        controller: _user,
+                        textInputAction: TextInputAction.next,
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).nextFocus(),
+                        decoration:
+                            const InputDecoration(labelText: 'Kullanıcı adı'),
+                        validator: _required,
+                      )),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _pass,
-                textInputAction: TextInputAction.next,
-                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                obscureText: _hidePass,
-                decoration: InputDecoration(
-                  labelText: 'Şifre',
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                        _hidePass ? Icons.visibility : Icons.visibility_off),
-                    onPressed: () => setState(() => _hidePass = !_hidePass),
-                  ),
-                ),
-                validator: _required,
-              ),
+              TvField(
+                  key: const ValueKey('Şifre'),
+                  label: 'Şifre',
+                  builder: (context, node) => TextFormField(
+                        focusNode: node,
+                        controller: _pass,
+                        textInputAction: TextInputAction.next,
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).nextFocus(),
+                        obscureText: _hidePass,
+                        decoration: InputDecoration(
+                          labelText: 'Şifre',
+                          suffixIcon: IconButton(
+                            icon: Icon(_hidePass
+                                ? Icons.visibility
+                                : Icons.visibility_off),
+                            onPressed: () =>
+                                setState(() => _hidePass = !_hidePass),
+                          ),
+                        ),
+                        validator: _required,
+                      )),
             ],
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _epg,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-              decoration: const InputDecoration(
-                labelText: 'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı',
-                helperText:
-                    'Boş bırakırsan listedeki ya da sunucudaki rehber kullanılır.',
-              ),
-            ),
+            TvField(
+                key: const ValueKey(
+                    'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı'),
+                label: 'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı',
+                builder: (context, node) => TextFormField(
+                      focusNode: node,
+                      controller: _epg,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) =>
+                          FocusScope.of(context).nextFocus(),
+                      decoration: const InputDecoration(
+                        labelText:
+                            'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı',
+                        helperText:
+                            'Boş bırakırsan listedeki ya da sunucudaki rehber kullanılır.',
+                      ),
+                    )),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _busy ? null : _save,

@@ -36,8 +36,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
       logLevel: MPVLogLevel.warn,
       // IPTV yayınlarında kullanılan tüm ağ protokolleri.
       protocolWhitelist: [
-        'file', 'tcp', 'tls', 'http', 'https', 'crypto', 'data', 'hls',
-        'udp', 'rtp', 'rtmp', 'rtmps', 'rtsp', 'httpproxy', 'ffrtmphttp',
+        'file',
+        'tcp',
+        'tls',
+        'http',
+        'https',
+        'crypto',
+        'data',
+        'hls',
+        'udp',
+        'rtp',
+        'rtmp',
+        'rtmps',
+        'rtsp',
+        'httpproxy',
+        'ffrtmphttp',
       ],
     ),
   );
@@ -119,7 +132,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _addLog(e);
     final s = _settings;
     final alt = AppSettings.alternateLiveUrl(_url);
-    if (!_hasVideo && s.autoRetryOtherFormat && !_triedAlternate && alt != null) {
+    if (!_hasVideo &&
+        s.autoRetryOtherFormat &&
+        !_triedAlternate &&
+        alt != null) {
       _triedAlternate = true;
       _addLog('Diğer biçim deneniyor: ${alt.split('.').last}');
       _open(alt);
@@ -214,7 +230,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final isLive = _item?.type == ContentType.live;
     final canZap = isLive && widget.playlist.length > 1;
     if (e is KeyRepeatEvent &&
-        !(k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight)) {
+        !(k == LogicalKeyboardKey.arrowLeft ||
+            k == LogicalKeyboardKey.arrowRight)) {
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.select ||
@@ -324,7 +341,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Ayrıntı:\n${[..._log, if (!_log.contains(_error)) _error!].join('\n')}',
+                        'Ayrıntı:\n${[
+                          ..._log,
+                          if (!_log.contains(_error)) _error!
+                        ].join('\n')}',
                         style: const TextStyle(fontSize: 12),
                       ),
                     ],

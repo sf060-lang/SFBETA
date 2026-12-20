@@ -76,7 +76,8 @@ class XtreamClient {
     return map;
   }
 
-  Future<List<MediaItem>> liveStreams({LiveFormat format = LiveFormat.ts}) async {
+  Future<List<MediaItem>> liveStreams(
+      {LiveFormat format = LiveFormat.ts}) async {
     final cats = await _categories('get_live_categories');
     final data = await _get({'action': 'get_live_streams'});
     if (data is! List) return [];
@@ -131,7 +132,8 @@ class XtreamClient {
   }
 
   Future<List<Episode>> seriesEpisodes(String seriesId) async {
-    final data = await _get({'action': 'get_series_info', 'series_id': seriesId});
+    final data =
+        await _get({'action': 'get_series_info', 'series_id': seriesId});
     final eps = <Episode>[];
     final episodes = data is Map ? data['episodes'] : null;
     if (episodes is Map) {
@@ -158,8 +160,8 @@ class XtreamClient {
 
   /// Bir kanalın kısa yayın akışı (XMLTV olmayan sunucular için).
   Future<List<EpgProgram>> shortEpg(String streamId) async {
-    final data =
-        await _get({'action': 'get_short_epg', 'stream_id': streamId, 'limit': '6'});
+    final data = await _get(
+        {'action': 'get_short_epg', 'stream_id': streamId, 'limit': '6'});
     final list = data is Map ? data['epg_listings'] : null;
     if (list is! List) return [];
     String dec(dynamic v) {

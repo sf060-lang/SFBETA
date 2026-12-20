@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/update_dialog.dart';
 import 'iptv_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
@@ -38,8 +39,11 @@ class HomeScreen extends StatelessWidget {
     final tiles = [
       _Tile('Canlı TV', Icons.live_tv_rounded, '${c.live.length} kanal',
           SfColors.palette[0], () => _openIptv(context, IptvScreen.tabLive)),
-      _Tile('Rehber', Icons.event_note_rounded,
-          c.hasEpg ? 'Şimdi ve sonra' : 'Yayın akışı', SfColors.palette[2],
+      _Tile(
+          'Rehber',
+          Icons.event_note_rounded,
+          c.hasEpg ? 'Şimdi ve sonra' : 'Yayın akışı',
+          SfColors.palette[2],
           () => _openIptv(context, IptvScreen.tabGuide)),
       _Tile('Filmler', Icons.movie_rounded, '${c.movies.length} film',
           SfColors.palette[1], () => _openIptv(context, IptvScreen.tabMovies)),
@@ -47,18 +51,21 @@ class HomeScreen extends StatelessWidget {
           SfColors.palette[4], () => _openIptv(context, IptvScreen.tabSeries)),
       _Tile('Favoriler', Icons.star_rounded, '${c.favoriteItems.length} içerik',
           SfColors.palette[5], () => _openIptv(context, IptvScreen.tabFav)),
-      _Tile('Listelerim', Icons.queue_music_rounded,
-          '${c.customLists.length} liste', SfColors.palette[3],
+      _Tile(
+          'Listelerim',
+          Icons.queue_music_rounded,
+          '${c.customLists.length} liste',
+          SfColors.palette[3],
           () => _openIptv(context, IptvScreen.tabLists)),
       _Tile('Kaynaklar', Icons.dns_rounded, '${c.sources.length} kaynak',
           SfColors.palette[6], () {
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const SourcesScreen()));
+        Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const SourcesScreen()));
       }),
       _Tile('Ayarlar', Icons.settings_rounded, 'Kilit, güncelleme, oynatma',
           SfColors.palette[7], () {
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const SettingsScreen()));
+        Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
       }),
     ];
 
@@ -75,6 +82,8 @@ class HomeScreen extends StatelessWidget {
                   slivers: [
                     SliverToBoxAdapter(child: _header(context, c)),
                     SliverToBoxAdapter(child: _hero(context, c)),
+                    if (c.availableUpdate != null)
+                      SliverToBoxAdapter(child: _appUpdateBanner(context, c)),
                     if (c.updateMessage != null)
                       SliverToBoxAdapter(child: _updateBanner(c)),
                     SliverPadding(
@@ -112,7 +121,8 @@ class HomeScreen extends StatelessWidget {
                         fontWeight: FontWeight.w900,
                         letterSpacing: 3)),
                 Text('${greeting()}, hoş geldin!',
-                    style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 15)),
               ],
             ),
           ),
@@ -175,7 +185,8 @@ class HomeScreen extends StatelessWidget {
                       c.refreshingInBackground
                           ? 'Liste güncelleniyor...'
                           : 'Son güncelleme: ${_when(c.lastRefresh!)}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ),
                 const SizedBox(height: 14),
@@ -201,6 +212,32 @@ class HomeScreen extends StatelessWidget {
           const Icon(Icons.connected_tv_rounded,
               size: 84, color: Colors.white24),
         ],
+      ),
+    );
+  }
+
+  Widget _appUpdateBanner(BuildContext context, IptvController c) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [
+            SfColors.green.withValues(alpha: 0.35),
+            SfColors.cyan.withValues(alpha: 0.25),
+          ]),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: ListTile(
+          leading: const Icon(Icons.system_update_rounded,
+              color: SfColors.green, size: 32),
+          title: Text('Yeni sürüm hazır: ${c.availableUpdate!.version}',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text('Yüklü sürüm: ${c.appVersion}'),
+          trailing: FilledButton(
+            onPressed: () => showUpdateDialog(context),
+            child: const Text('Güncelle'),
+          ),
+        ),
       ),
     );
   }
@@ -262,60 +299,62 @@ class _TileCardState extends State<_TileCard> {
       scale: _focused ? 1.05 : 1.0,
       duration: const Duration(milliseconds: 150),
       child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: t.onTap,
-        onFocusChange: (f) => setState(() => _focused = f),
-        focusColor: Colors.white.withValues(alpha: 0.15),
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                t.colors[0].withValues(alpha: 0.85),
-                t.colors[1].withValues(alpha: 0.85),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-                color: _focused ? Colors.white : Colors.transparent, width: 3),
-          ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.all(8),
-                child: Icon(t.icon, color: Colors.white, size: 26),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(t.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white)),
-                  Text(t.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: t.onTap,
+          onFocusChange: (f) => setState(() => _focused = f),
+          focusColor: Colors.white.withValues(alpha: 0.15),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  t.colors[0].withValues(alpha: 0.85),
+                  t.colors[1].withValues(alpha: 0.85),
                 ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                  color: _focused ? Colors.white : Colors.transparent,
+                  width: 3),
+            ),
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(t.icon, color: Colors.white, size: 26),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white)),
+                    Text(t.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 12)),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

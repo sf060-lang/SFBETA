@@ -10,7 +10,7 @@ import 'state/iptv_controller.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
-  final controller = IptvController(Storage())..init();
+  final controller = IptvController(Storage(), appUpdates: true)..init();
   runApp(SfBetaApp(controller: controller));
 }
 
