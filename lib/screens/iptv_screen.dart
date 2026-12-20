@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/epg_sheet.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/list_sheet.dart';
+import '../widgets/live_browser.dart';
 import '../widgets/pin_dialog.dart';
 import 'custom_list_screen.dart';
 import 'search_screen.dart';
@@ -246,10 +247,14 @@ class _GroupsViewState extends State<_GroupsView>
       );
       if (wide) {
         final items = itemsFor(_selected);
+        final isLive = widget.type == ContentType.live;
         return Row(
           children: [
-            SizedBox(width: 300, child: groupList),
-            Expanded(child: ItemList(items: items)),
+            SizedBox(width: isLive ? 240 : 300, child: groupList),
+            Expanded(
+                child: isLive
+                    ? LiveBrowser(items: items)
+                    : ItemList(items: items)),
           ],
         );
       }
@@ -305,7 +310,9 @@ class _GroupsViewState extends State<_GroupsView>
                                 .itemsOf(widget.type)
                                 .where((i) => i.group == g)
                                 .toList();
-                        return ItemList(items: items);
+                        return widget.type == ContentType.live
+                            ? LiveBrowser(items: items)
+                            : ItemList(items: items);
                       }),
                     ),
                   ),

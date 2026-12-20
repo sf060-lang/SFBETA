@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../widgets/item_tile.dart';
-import 'player_screen.dart';
+import 'fullscreen_player.dart';
 
 /// Xtream dizisinin sezon ve bölümleri.
 class SeriesScreen extends StatefulWidget {
@@ -65,16 +65,10 @@ class _SeriesScreenState extends State<SeriesScreen> {
                             ? null
                             : Text(e.plot!,
                                 maxLines: 2, overflow: TextOverflow.ellipsis),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PlayerScreen(
-                              title:
-                                  '${widget.show.name} S${e.season}B${e.number}',
-                              url: e.url,
-                            ),
-                          ),
-                        ),
+                        onTap: () => FullscreenPlayer.openVod(context,
+                            url: e.url,
+                            title:
+                                '${widget.show.name} S${e.season}B${e.number}'),
                       ),
                   ],
                 ),

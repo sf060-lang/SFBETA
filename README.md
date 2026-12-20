@@ -49,12 +49,13 @@ Adres her sürümde aynı kalır, bu yüzden kısa kod da değişmez.
 
 ### Kumanda tuşları
 
-- **Yukarı / aşağı:** Öğeler ve yazı alanları arasında geçiş. Oynatıcıda canlı kanalı değiştirir.
+- **Canlı TV:** Kanal listesi solda kalır, seçtiğin kanal sağdaki küçük pencerede oynar. Aynı kanala tekrar basınca tam ekran olur, Geri ile listeye dönülür.
+- **Yukarı / aşağı:** Öğeler ve yazı alanları arasında geçiş. Tam ekranda canlı kanalı değiştirir.
 - **OK (yazı alanında):** Klavyeyi açar; klavyedeki İleri/Tamam sonraki alana geçer.
-- **OK:** Seçili öğeyi açar. Oynatıcıda duraklatır ya da devam ettirir.
+- **OK:** Seçili öğeyi açar. Tam ekran canlı yayında kanal bilgisini gösterir, filmde duraklatır.
 - **Sol / sağ:** Film ve dizilerde 10 saniye geri ya da ileri sarar.
 - **Kanal +/-:** Kanal değiştirir.
-- **Menü:** Tam ekranı açar ya da kapatır. Geri tuşu tam ekrandan çıkar.
+- **Geri:** Tam ekrandan kanal listesine döner.
 
 
 ## Kendin derlemek istersen

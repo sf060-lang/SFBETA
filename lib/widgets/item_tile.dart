@@ -2,12 +2,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
-import '../screens/player_screen.dart';
+import '../screens/fullscreen_player.dart';
 import '../screens/series_screen.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
 import 'epg_sheet.dart';
 import 'list_sheet.dart';
+import 'live_browser.dart';
 
 /// Kanal, film ya da dizi satırı. Canlı kanallarda şu an ve sonra
 /// yayınlanacak programı gösterir.
@@ -16,11 +17,19 @@ class ItemTile extends StatelessWidget {
   final List<MediaItem> playlist;
   final Widget? trailingExtra;
 
+  /// Verilirse dokununca bu çalışır (önizlemeli kanal listesi için).
+  final VoidCallback? onTap;
+
+  /// Önizlemede oynayan kanal.
+  final bool selected;
+
   const ItemTile(
       {super.key,
       required this.item,
       this.playlist = const [],
-      this.trailingExtra});
+      this.trailingExtra,
+      this.onTap,
+      this.selected = false});
 
   static void open(BuildContext context, MediaItem item,
       {List<MediaItem> playlist = const []}) {
@@ -29,17 +38,19 @@ class ItemTile extends StatelessWidget {
           context, MaterialPageRoute(builder: (_) => SeriesScreen(show: item)));
       return;
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PlayerScreen(
-          title: item.name,
-          url: item.url,
-          item: item,
-          playlist: item.type == ContentType.live ? playlist : const [],
+    if (item.type == ContentType.live) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LiveBrowserScreen(
+            items: playlist.where((e) => e.type == ContentType.live).toList(),
+            initial: item,
+          ),
         ),
-      ),
-    );
+      );
+      return;
+    }
+    FullscreenPlayer.openVod(context, item: item);
   }
 
   static void showMenu(BuildContext context, MediaItem item) {
@@ -112,11 +123,18 @@ class ItemTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
+        color: selected
+            ? SfColors.pink.withValues(alpha: 0.28)
+            : Colors.white.withValues(alpha: 0.04),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: selected
+              ? const BorderSide(color: SfColors.pink, width: 2)
+              : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => open(context, item, playlist: playlist),
+          onTap: onTap ?? () => open(context, item, playlist: playlist),
           onLongPress: () => showMenu(context, item),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),

@@ -51,6 +51,12 @@ void main() {
       await tester.tap(find.text('İzlemeye başla'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Canlı TV (30)'), findsOneWidget);
+      if (size.width > 1000) {
+        // Geniş ekranda kanal listesi ve sağda önizleme penceresi.
+        expect(find.textContaining('İzlemek için soldan bir kanal seç'),
+            findsOneWidget);
+        expect(find.byTooltip('Tam ekran'), findsNothing);
+      }
 
       for (final tab in ['Rehber', 'Filmler', 'Favoriler', 'Listelerim']) {
         final f = find.textContaining(tab).first;
