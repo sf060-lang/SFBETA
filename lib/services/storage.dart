@@ -8,9 +8,7 @@ import '../models/models.dart';
 /// Kaynaklar (şifreler dahil) cihazın güvenli deposunda, favoriler ise
 /// yerel ayarlarda tutulur. Hiçbir bilgi başka bir sunucuya gönderilmez.
 class Storage {
-  static const _secure = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
+  static const _secure = FlutterSecureStorage();
   static const _sourcesKey = 'sfbeta.sources';
   static const _activeKey = 'sfbeta.active_source';
   static const _favKey = 'sfbeta.favorites';

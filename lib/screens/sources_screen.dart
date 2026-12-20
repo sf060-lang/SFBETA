@@ -108,11 +108,11 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
   bool _hidePass = true;
 
   Future<void> _pickFile() async {
-    final r = await FilePicker.platform.pickFiles(
+    final r = await FilePicker.pickFiles(
       type: FileType.any,
       dialogTitle: 'M3U dosyası seç',
     );
-    final path = r?.files.single.path;
+    final path = r.isEmpty ? null : r.first.path;
     if (path != null) setState(() => _m3u.text = path);
   }
 
