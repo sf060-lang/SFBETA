@@ -7,6 +7,7 @@ import '../screens/series_screen.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
 import 'epg_sheet.dart';
+import 'focus_card.dart';
 import 'list_sheet.dart';
 import 'live_browser.dart';
 
@@ -22,6 +23,7 @@ class ItemTile extends StatelessWidget {
 
   /// Önizlemede oynayan kanal.
   final bool selected;
+  final bool autofocus;
 
   const ItemTile(
       {super.key,
@@ -29,7 +31,8 @@ class ItemTile extends StatelessWidget {
       this.playlist = const [],
       this.trailingExtra,
       this.onTap,
-      this.selected = false});
+      this.selected = false,
+      this.autofocus = false});
 
   static void open(BuildContext context, MediaItem item,
       {List<MediaItem> playlist = const []}) {
@@ -120,81 +123,91 @@ class ItemTile extends StatelessWidget {
     final next = isLive ? c.nextProgram(item) : null;
     final fav = c.isFavorite(item);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      child: Material(
-        color: selected
-            ? SfColors.pink.withValues(alpha: 0.28)
-            : Colors.white.withValues(alpha: 0.04),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: selected
-              ? const BorderSide(color: SfColors.pink, width: 2)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap ?? () => open(context, item, playlist: playlist),
-          onLongPress: () => showMenu(context, item),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-            child: Row(
+    return FocusCard(
+      selected: selected,
+      autofocus: autofocus,
+      onTap: onTap ?? () => open(context, item, playlist: playlist),
+      onLongPress: () => showMenu(context, item),
+      builder: (context, focused) => Row(
+        children: [
+          Logo(url: item.logo, type: item.type, name: item.name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Logo(url: item.logo, type: item.type, name: item.name),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 15)),
-                      const SizedBox(height: 2),
-                      if (now != null) ...[
-                        Text('Şimdi: ${now.title}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: SfColors.cyan, fontSize: 13)),
-                        const SizedBox(height: 4),
-                        EpgProgress(program: now),
-                      ] else
-                        Text(item.group,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: Colors.white60, fontSize: 13)),
-                      if (next != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text('Sonra ${hm(next.start)}: ${next.title}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: Colors.white54, fontSize: 12)),
-                        ),
-                    ],
+                Row(children: [
+                  if (selected) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: SfColors.green,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text('OYNUYOR',
+                          style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black)),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Expanded(
+                    child: Text(item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontWeight:
+                                focused ? FontWeight.w800 : FontWeight.w600,
+                            fontSize: focused ? 16 : 15)),
                   ),
-                ),
-                if (trailingExtra != null) trailingExtra!,
-                IconButton(
-                  tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle',
-                  icon: Icon(
-                      fav ? Icons.star_rounded : Icons.star_border_rounded,
-                      color: fav ? SfColors.yellow : Colors.white54),
-                  onPressed: () => c.toggleFavorite(item),
-                ),
-                IconButton(
-                  tooltip: 'Diğer',
-                  icon: const Icon(Icons.more_vert, color: Colors.white54),
-                  onPressed: () => showMenu(context, item),
-                ),
+                ]),
+                const SizedBox(height: 2),
+                if (now != null) ...[
+                  Text('Şimdi: ${now.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: focused ? Colors.white : SfColors.cyan,
+                          fontSize: 13)),
+                  const SizedBox(height: 4),
+                  EpgProgress(program: now),
+                ] else
+                  Text(item.group,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: focused ? Colors.white : Colors.white60,
+                          fontSize: 13)),
+                if (next != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text('Sonra ${hm(next.start)}: ${next.title}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: focused ? Colors.white70 : Colors.white54,
+                            fontSize: 12)),
+                  ),
               ],
             ),
           ),
-        ),
+          if (trailingExtra != null) trailingExtra!,
+          IconButton(
+            style: tvIconStyle,
+            tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle',
+            icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded,
+                color: fav ? SfColors.yellow : Colors.white54),
+            onPressed: () => c.toggleFavorite(item),
+          ),
+          IconButton(
+            style: tvIconStyle,
+            tooltip: 'Diğer',
+            icon: const Icon(Icons.more_vert, color: Colors.white54),
+            onPressed: () => showMenu(context, item),
+          ),
+        ],
       ),
     );
   }

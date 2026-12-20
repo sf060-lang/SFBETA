@@ -5,6 +5,7 @@ import '../screens/fullscreen_player.dart';
 import '../services/playback.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
+import 'focus_card.dart';
 import 'item_tile.dart';
 import 'video_view.dart';
 
@@ -84,6 +85,8 @@ class _LiveBrowserState extends State<LiveBrowser> {
             item: item,
             playlist: widget.items,
             selected: p?.item?.url == item.url,
+            autofocus:
+                widget.initial != null && widget.initial!.url == item.url,
             onTap: () => _select(item),
           );
         },
@@ -104,8 +107,16 @@ class _LiveBrowserState extends State<LiveBrowser> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-                width: (box.maxWidth * 0.42).clamp(260.0, 420.0), child: list),
-            Expanded(child: preview),
+                width: (box.maxWidth * 0.45).clamp(260.0, 440.0),
+                child: FocusColumn(
+                    title: 'Kanallar (${widget.items.length})',
+                    icon: Icons.live_tv_rounded,
+                    child: list)),
+            Expanded(
+                child: FocusColumn(
+                    title: 'Önizleme',
+                    icon: Icons.smart_display_rounded,
+                    child: preview)),
           ],
         );
       }
@@ -154,7 +165,16 @@ class _Preview extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                    color: focused ? SfColors.pink : Colors.white12, width: 3),
+                    color: focused ? Colors.white : Colors.white12,
+                    width: focused ? 4 : 2),
+                boxShadow: focused
+                    ? [
+                        BoxShadow(
+                            color: SfColors.pink.withValues(alpha: 0.7),
+                            blurRadius: 20,
+                            spreadRadius: 2),
+                      ]
+                    : null,
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(13),

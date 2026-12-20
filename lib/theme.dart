@@ -38,6 +38,25 @@ class SfColors {
   }
 }
 
+/// Kumandayla odaklanan düğmeye kalın beyaz çerçeve.
+final _focusSide = WidgetStateProperty.resolveWith<BorderSide?>((s) =>
+    s.contains(WidgetState.focused)
+        ? const BorderSide(color: Colors.white, width: 3)
+        : null);
+
+/// Kumandayla odaklanan simge düğmesine pembe zemin.
+final _focusFill = WidgetStateProperty.resolveWith<Color?>(
+    (s) => s.contains(WidgetState.focused) ? SfColors.pink : null);
+
+/// Simge düğmeleri için kumanda odak görünümü (AppBar kendi temasını
+/// uyguladığı için düğmeye doğrudan verilir).
+final tvIconStyle = ButtonStyle(
+  backgroundColor: _focusFill,
+  side: _focusSide,
+  foregroundColor: WidgetStateProperty.resolveWith<Color?>(
+      (s) => s.contains(WidgetState.focused) ? Colors.white : null),
+);
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: SfColors.purple,
@@ -53,7 +72,7 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: SfColors.bg,
     // Kumandayla gezinirken seçili öğe belirgin görünsün.
-    focusColor: SfColors.pink.withValues(alpha: 0.45),
+    focusColor: SfColors.pink.withValues(alpha: 0.6),
     hoverColor: Colors.white.withValues(alpha: 0.08),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -72,7 +91,7 @@ ThemeData buildTheme() {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(14))),
     ),
-    tabBarTheme: const TabBarThemeData(
+    tabBarTheme: TabBarThemeData(
       indicatorSize: TabBarIndicatorSize.tab,
       dividerColor: Colors.transparent,
       labelColor: Colors.white,
@@ -82,6 +101,10 @@ ThemeData buildTheme() {
         borderRadius: BorderRadius.all(Radius.circular(24)),
       ),
       tabAlignment: TabAlignment.start,
+      overlayColor: WidgetStateProperty.resolveWith<Color?>((s) =>
+          s.contains(WidgetState.focused)
+              ? Colors.white.withValues(alpha: 0.45)
+              : null),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -97,7 +120,18 @@ ThemeData buildTheme() {
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      ).copyWith(side: _focusSide),
+    ),
+    outlinedButtonTheme:
+        OutlinedButtonThemeData(style: ButtonStyle(side: _focusSide)),
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(
+        side: _focusSide,
+        backgroundColor: _focusFill,
       ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(backgroundColor: _focusFill, side: _focusSide),
     ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

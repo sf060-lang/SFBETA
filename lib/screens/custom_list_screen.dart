@@ -23,6 +23,7 @@ class CustomListScreen extends StatelessWidget {
         title: Text(l.name),
         actions: [
           IconButton(
+            style: tvIconStyle,
             tooltip: 'Yeniden adlandır',
             icon: const Icon(Icons.edit_rounded),
             onPressed: () async {
@@ -32,6 +33,7 @@ class CustomListScreen extends StatelessWidget {
             },
           ),
           IconButton(
+            style: tvIconStyle,
             tooltip: 'Listeyi sil',
             icon: const Icon(Icons.delete_outline_rounded),
             onPressed: () async {
@@ -82,6 +84,7 @@ class CustomListScreen extends StatelessWidget {
                   item: items[i],
                   playlist: items,
                   trailingExtra: IconButton(
+                    style: tvIconStyle,
                     tooltip: 'Listeden çıkar',
                     icon: const Icon(Icons.remove_circle_outline,
                         color: Colors.redAccent),

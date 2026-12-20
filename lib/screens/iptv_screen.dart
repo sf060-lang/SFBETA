@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
 import '../widgets/epg_sheet.dart';
+import '../widgets/focus_card.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/list_sheet.dart';
 import '../widgets/live_browser.dart';
@@ -38,6 +39,7 @@ class IptvScreen extends StatelessWidget {
           actions: [
             if (c.pinSet)
               IconButton(
+                style: tvIconStyle,
                 tooltip:
                     c.adultUnlocked ? 'Gizli kanalları kilitle' : 'Kilidi aç',
                 icon: Icon(
@@ -54,12 +56,14 @@ class IptvScreen extends StatelessWidget {
                 },
               ),
             IconButton(
+              style: tvIconStyle,
               tooltip: 'Ara',
               icon: const Icon(Icons.search_rounded),
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SearchScreen())),
             ),
             IconButton(
+              style: tvIconStyle,
               tooltip: 'Güncelle',
               icon: c.refreshingInBackground
                   ? const SizedBox(
@@ -250,11 +254,19 @@ class _GroupsViewState extends State<_GroupsView>
         final isLive = widget.type == ContentType.live;
         return Row(
           children: [
-            SizedBox(width: isLive ? 240 : 300, child: groupList),
+            SizedBox(
+                width: isLive ? 250 : 300,
+                child: FocusColumn(
+                    title: 'Gruplar',
+                    icon: Icons.folder_rounded,
+                    child: groupList)),
             Expanded(
                 child: isLive
                     ? LiveBrowser(items: items)
-                    : ItemList(items: items)),
+                    : FocusColumn(
+                        title: _selected ?? 'Tümü',
+                        icon: Icons.movie_rounded,
+                        child: ItemList(items: items))),
           ],
         );
       }
@@ -265,63 +277,69 @@ class _GroupsViewState extends State<_GroupsView>
   Widget _groupTile(String? g, String label, int count, bool wide) {
     final colors = SfColors.forText(label);
     final selected = wide && _selected == g;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      child: Material(
-        color: selected
-            ? colors[0].withValues(alpha: 0.3)
-            : Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        child: ListTile(
-          leading: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: colors),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(g == null ? Icons.apps_rounded : Icons.folder_rounded,
-                color: Colors.white, size: 20),
+    return FocusCard(
+      selected: selected,
+      // Ekran açılınca kumanda "Tümü" grubundan başlasın.
+      autofocus: g == null,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      builder: (context, focused) => Row(children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: colors),
+            borderRadius: BorderRadius.circular(10),
+            border: focused ? Border.all(color: Colors.white, width: 2) : null,
           ),
-          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text('$count'),
-          ),
-          onLongPress:
-              g == null ? null : () => showGroupMenu(context, widget.type, g),
-          onTap: () {
-            setState(() => _selected = g);
-            if (!wide) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => Scaffold(
-                    appBar: AppBar(title: Text(label)),
-                    body: GradientBackground(
-                      child: Builder(builder: (ctx) {
-                        final items = g == null
-                            ? IptvScope.of(ctx).itemsOf(widget.type)
-                            : IptvScope.of(ctx)
-                                .itemsOf(widget.type)
-                                .where((i) => i.group == g)
-                                .toList();
-                        return widget.type == ContentType.live
-                            ? LiveBrowser(items: items)
-                            : ItemList(items: items);
-                      }),
-                    ),
-                  ),
-                ),
-              );
-            }
-          },
+          child: Icon(g == null ? Icons.apps_rounded : Icons.folder_rounded,
+              color: Colors.white, size: 20),
         ),
-      ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: focused ? 16 : 15,
+                  fontWeight: focused ? FontWeight.w800 : FontWeight.w500)),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: focused ? 0.3 : 0.1),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text('$count'),
+        ),
+      ]),
+      onLongPress:
+          g == null ? null : () => showGroupMenu(context, widget.type, g),
+      onTap: () {
+        setState(() => _selected = g);
+        if (!wide) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                appBar: AppBar(title: Text(label)),
+                body: GradientBackground(
+                  child: Builder(builder: (ctx) {
+                    final items = g == null
+                        ? IptvScope.of(ctx).itemsOf(widget.type)
+                        : IptvScope.of(ctx)
+                            .itemsOf(widget.type)
+                            .where((i) => i.group == g)
+                            .toList();
+                    return widget.type == ContentType.live
+                        ? LiveBrowser(items: items)
+                        : ItemList(items: items);
+                  }),
+                ),
+              ),
+            ),
+          );
+        }
+      },
     );
   }
 }
@@ -650,6 +668,7 @@ class _GuideRow extends StatelessWidget {
                         ),
                 ),
                 IconButton(
+                  style: tvIconStyle,
                   tooltip: 'Yayın akışı',
                   icon: const Icon(Icons.event_note, color: SfColors.orange),
                   onPressed: () => showEpgSheet(context, item),

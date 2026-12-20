@@ -49,6 +49,7 @@ Adres her sürümde aynı kalır, bu yüzden kısa kod da değişmez.
 
 ### Kumanda tuşları
 
+- **Seçili öğe:** Kumandayla seçilen satır pembe-mor zemin ve beyaz çerçeveyle, bulunduğun sütun (Gruplar, Kanallar, Önizleme) renkli başlıkla görünür.
 - **Canlı TV:** Kanal listesi solda kalır, seçtiğin kanal sağdaki küçük pencerede oynar. Aynı kanala tekrar basınca tam ekran olur, Geri ile listeye dönülür.
 - **Yukarı / aşağı:** Öğeler ve yazı alanları arasında geçiş. Tam ekranda canlı kanalı değiştirir.
 - **OK (yazı alanında):** Klavyeyi açar; klavyedeki İleri/Tamam sonraki alana geçer.

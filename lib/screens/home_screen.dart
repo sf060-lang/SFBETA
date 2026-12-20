@@ -128,12 +128,14 @@ class HomeScreen extends StatelessWidget {
           ),
           if (c.active != null)
             IconButton(
+              style: tvIconStyle,
               tooltip: 'Ara',
               icon: const Icon(Icons.search_rounded, size: 28),
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SearchScreen())),
             ),
           IconButton(
+            style: tvIconStyle,
             tooltip: 'Ayarlar',
             icon: const Icon(Icons.settings_rounded, size: 28),
             onPressed: () => Navigator.push(context,
@@ -255,6 +257,7 @@ class HomeScreen extends StatelessWidget {
           leading: const Icon(Icons.auto_awesome, color: SfColors.green),
           title: Text(c.updateMessage!),
           trailing: IconButton(
+            style: tvIconStyle,
             icon: const Icon(Icons.close),
             onPressed: c.clearUpdateMessage,
           ),

@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../widgets/tv_field.dart';
 import 'iptv_screen.dart';
+import '../theme.dart';
 
 /// Kayıtlı IPTV kaynakları ve yeni kaynak ekleme.
 class SourcesScreen extends StatelessWidget {
@@ -48,6 +49,7 @@ class SourcesScreen extends StatelessWidget {
                         if (c.active?.id == s.id)
                           const Icon(Icons.check_circle, color: Colors.green),
                         IconButton(
+                          style: tvIconStyle,
                           tooltip: 'Sil',
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () async {
@@ -202,6 +204,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                           labelText: 'M3U bağlantısı ya da dosya',
                           hintText: 'http://... veya dosya seç',
                           suffixIcon: IconButton(
+                            style: tvIconStyle,
                             tooltip: 'Dosya seç',
                             icon: const Icon(Icons.folder_open),
                             onPressed: _pickFile,
@@ -253,6 +256,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         decoration: InputDecoration(
                           labelText: 'Şifre',
                           suffixIcon: IconButton(
+                            style: tvIconStyle,
                             icon: Icon(_hidePass
                                 ? Icons.visibility
                                 : Icons.visibility_off),
