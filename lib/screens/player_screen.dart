@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
+import '../theme.dart';
 
 /// HLS (m3u8), MPEG-TS, MP4, MKV yayınlarını oynatan ekran.
 /// Canlı kanallarda önceki/sonraki kanala geçiş ve yayın akışı gösterilir.
@@ -174,11 +176,93 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _log.clear();
       _loadEpg();
     });
+    _showOsd(next.name);
     _open(next.url);
+  }
+
+  // ---- Kumanda (D-pad) ve tam ekran ----
+  final _videoFocus = FocusNode(debugLabel: 'video');
+  bool _videoFocused = false;
+  bool _full = false;
+  String? _osd;
+  Timer? _osdTimer;
+
+  void _showOsd(String text) {
+    _osdTimer?.cancel();
+    setState(() => _osd = text);
+    _osdTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _osd = null);
+    });
+  }
+
+  void _toggleFull() {
+    setState(() => _full = !_full);
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _videoFocus.requestFocus());
+  }
+
+  Future<void> _seek(int seconds) async {
+    final pos = _player.state.position + Duration(seconds: seconds);
+    await _player.seek(pos < Duration.zero ? Duration.zero : pos);
+    _showOsd(seconds > 0 ? '+$seconds sn' : '$seconds sn');
+  }
+
+  KeyEventResult _onVideoKey(FocusNode node, KeyEvent e) {
+    // Hata ekranındaki düğmeler gibi içteki öğeler odaktaysa karışma.
+    if (!node.hasPrimaryFocus || e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    final isLive = _item?.type == ContentType.live;
+    final canZap = isLive && widget.playlist.length > 1;
+    if (e is KeyRepeatEvent &&
+        !(k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight)) {
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.select ||
+        k == LogicalKeyboardKey.enter ||
+        k == LogicalKeyboardKey.numpadEnter ||
+        k == LogicalKeyboardKey.space ||
+        k == LogicalKeyboardKey.mediaPlayPause) {
+      _player.playOrPause();
+      _showOsd(_player.state.playing ? 'Duraklatıldı' : 'Oynatılıyor');
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.channelUp ||
+        k == LogicalKeyboardKey.pageUp ||
+        (canZap && k == LogicalKeyboardKey.arrowDown)) {
+      if (canZap) _zap(1);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.channelDown ||
+        k == LogicalKeyboardKey.pageDown ||
+        (canZap && k == LogicalKeyboardKey.arrowUp)) {
+      if (canZap) _zap(-1);
+      return KeyEventResult.handled;
+    }
+    if (!isLive &&
+        (k == LogicalKeyboardKey.arrowRight ||
+            k == LogicalKeyboardKey.mediaFastForward)) {
+      _seek(10);
+      return KeyEventResult.handled;
+    }
+    if (!isLive &&
+        (k == LogicalKeyboardKey.arrowLeft ||
+            k == LogicalKeyboardKey.mediaRewind)) {
+      _seek(-10);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.contextMenu ||
+        k == LogicalKeyboardKey.keyF ||
+        k == LogicalKeyboardKey.info) {
+      _toggleFull();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   @override
   void dispose() {
+    _osdTimer?.cancel();
+    _videoFocus.dispose();
     _watchdog?.cancel();
     for (final s in _subs) {
       s.cancel();
@@ -194,7 +278,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final wide = MediaQuery.of(context).size.width > 900;
     final alt = AppSettings.alternateLiveUrl(_url);
 
-    final video = AspectRatio(
+    final videoStack = AspectRatio(
       aspectRatio: 16 / 9,
       child: Stack(
         children: [
@@ -249,6 +333,46 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
             ),
         ],
+      ),
+    );
+
+    final video = Focus(
+      focusNode: _videoFocus,
+      autofocus: true,
+      onFocusChange: (f) => setState(() => _videoFocused = f),
+      onKeyEvent: _onVideoKey,
+      child: GestureDetector(
+        onDoubleTap: _toggleFull,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(
+                color: _videoFocused && !_full
+                    ? SfColors.pink
+                    : Colors.transparent,
+                width: 3),
+          ),
+          child: Stack(
+            children: [
+              videoStack,
+              if (_osd != null)
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(_osd!,
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
 
@@ -313,10 +437,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ],
     );
 
+    if (_full) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _toggleFull();
+        },
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(child: video),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            tooltip: 'Tam ekran',
+            icon: const Icon(Icons.fullscreen_rounded),
+            onPressed: _toggleFull,
+          ),
           if (_item != null)
             IconButton(
               tooltip: 'Favori',

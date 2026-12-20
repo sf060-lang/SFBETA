@@ -189,7 +189,7 @@ class SettingsScreen extends StatelessWidget {
           const AboutListTile(
             icon: Icon(Icons.info_outline),
             applicationName: 'SFBETA',
-            applicationVersion: '1.2.0',
+            applicationVersion: '1.3.0',
             applicationLegalese:
                 'Kendi IPTV listeni oynatır. Uygulamada kanal ya da yayın yoktur.',
             child: Text('Hakkında'),

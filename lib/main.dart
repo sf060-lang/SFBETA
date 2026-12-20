@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'screens/home_screen.dart';
@@ -27,6 +28,21 @@ class SfBetaApp extends StatelessWidget {
         themeMode: ThemeMode.dark,
         darkTheme: buildTheme(),
         theme: buildTheme(),
+        // TV kumandası: yukarı/aşağı oklar yazı alanlarında da bir sonraki
+        // öğeye geçer; OK (select) tuşu seçili öğeyi açar.
+        builder: (context, child) => Shortcuts(
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(
+                TraversalDirection.up,
+                ignoreTextFields: false),
+            SingleActivator(LogicalKeyboardKey.arrowDown):
+                DirectionalFocusIntent(TraversalDirection.down,
+                    ignoreTextFields: false),
+            SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
+          },
+          child: child!,
+        ),
         home: const HomeScreen(),
       ),
     );

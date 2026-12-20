@@ -88,7 +88,11 @@ class _PinDialogState extends State<_PinDialog> {
             maxLength: 8,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: _dec('Şifre'),
-            onSubmitted: (_) => widget.confirm ? null : _submit(),
+            textInputAction:
+                widget.confirm ? TextInputAction.next : TextInputAction.done,
+            onSubmitted: (_) => widget.confirm
+                ? FocusScope.of(context).nextFocus()
+                : _submit(),
           ),
           if (widget.confirm) ...[
             const SizedBox(height: 8),

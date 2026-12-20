@@ -42,6 +42,22 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # Aynı imza anahtarını derlemeler arasında sakla; böylece yeni APK
+      # eskisinin üstüne kurulur. Anahtar depoya yazılmaz.
+      - name: İmza anahtarını geri yükle
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sfbeta-imza-anahtari-v1
+      - name: İmza anahtarı yoksa oluştur
+        run: |
+          if [ ! -f ~/.android/debug.keystore ]; then
+            mkdir -p ~/.android
+            keytool -genkeypair -keystore ~/.android/debug.keystore \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
       - name: APK (tüm cihazlar)
         run: flutter build apk --release
       - name: APK (yalnızca arm64, daha küçük)
@@ -116,7 +132,15 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           ls -la dist
-          gh release delete son-surum --repo "$REPO" --cleanup-tag --yes || true
-          gh release create son-surum dist/* --repo "$REPO" \
-            --title "SFBETA son sürüm" \
-            --notes "Otomatik derleme: ${GITHUB_SHA::7}"
+          # Aynı etiket ve dosya adları korunur, böylece indirme bağlantısı
+          # (ve Downloader kodu) hiç değişmez.
+          if gh release view son-surum --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload son-surum dist/* --repo "$REPO" --clobber
+            gh release edit son-surum --repo "$REPO" \
+              --title "SFBETA son sürüm" \
+              --notes "Otomatik derleme: ${GITHUB_SHA::7}"
+          else
+            gh release create son-surum dist/* --repo "$REPO" \
+              --title "SFBETA son sürüm" \
+              --notes "Otomatik derleme: ${GITHUB_SHA::7}"
+          fi

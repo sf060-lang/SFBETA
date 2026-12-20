@@ -180,9 +180,16 @@ class HomeScreen extends StatelessWidget {
                   ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
+                  autofocus: true,
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: SfColors.purple,
+                    side: const BorderSide(color: Colors.transparent, width: 3),
+                  ).copyWith(
+                    side: WidgetStateProperty.resolveWith((st) =>
+                        st.contains(WidgetState.focused)
+                            ? const BorderSide(color: SfColors.yellow, width: 4)
+                            : null),
                   ),
                   onPressed: () => _openIptv(context, IptvScreen.tabLive),
                   icon: Icon(hasSource ? Icons.play_arrow_rounded : Icons.add),
@@ -237,17 +244,30 @@ class _Tile {
   _Tile(this.title, this.icon, this.subtitle, this.colors, this.onTap);
 }
 
-class _TileCard extends StatelessWidget {
+class _TileCard extends StatefulWidget {
   final _Tile t;
   const _TileCard(this.t);
 
   @override
+  State<_TileCard> createState() => _TileCardState();
+}
+
+class _TileCardState extends State<_TileCard> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Material(
+    final t = widget.t;
+    return AnimatedScale(
+      scale: _focused ? 1.05 : 1.0,
+      duration: const Duration(milliseconds: 150),
+      child: Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: t.onTap,
+        onFocusChange: (f) => setState(() => _focused = f),
+        focusColor: Colors.white.withValues(alpha: 0.15),
         child: Ink(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -259,6 +279,8 @@ class _TileCard extends StatelessWidget {
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+                color: _focused ? Colors.white : Colors.transparent, width: 3),
           ),
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -293,6 +315,7 @@ class _TileCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

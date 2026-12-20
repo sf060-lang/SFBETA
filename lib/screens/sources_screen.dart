@@ -175,6 +175,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _name,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               decoration: const InputDecoration(labelText: 'Liste adı'),
               validator: _required,
             ),
@@ -182,6 +184,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             if (_type == SourceType.m3u) ...[
               TextFormField(
                 controller: _m3u,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: InputDecoration(
                   labelText: 'M3U bağlantısı ya da dosya',
                   hintText: 'http://... veya dosya seç',
@@ -196,6 +200,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             ] else ...[
               TextFormField(
                 controller: _server,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: const InputDecoration(
                     labelText: 'Sunucu adresi',
                     hintText: 'http://sunucu.com:8080'),
@@ -205,12 +211,16 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _user,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: const InputDecoration(labelText: 'Kullanıcı adı'),
                 validator: _required,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _pass,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 obscureText: _hidePass,
                 decoration: InputDecoration(
                   labelText: 'Şifre',
@@ -226,6 +236,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _epg,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               decoration: const InputDecoration(
                 labelText: 'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı',
                 helperText:

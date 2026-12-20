@@ -31,7 +31,27 @@ ve "SFBETA son sürüm" adlı Release sayfasına koyar:
 - **SFBETA-ios-imzasiz.ipa:** Apple imzası olmadığı için iPhone'a doğrudan kurulmaz. Sideloadly ya da AltStore gibi
   bir araçla kendi Apple hesabınla imzalayıp kurabilirsin (ücretsiz hesapta 7 günde bir yenilenir).
 
-APK her derlemede GitHub'ın geçici anahtarıyla imzalanır. Yeni bir sürümü kurmadan önce eskisini kaldırman gerekebilir.
+APK her derlemede aynı anahtarla imzalanır (anahtar GitHub'ın önbelleğinde saklanır, depoda yer almaz), bu yüzden yeni sürüm eskisinin üstüne kurulur.
+Önbellek 7 gün kullanılmazsa silinir; o durumda bir sonraki sürümü kurmadan önce eskisini kaldırman gerekir.
+
+### Fire TV / Android TV (Downloader)
+
+Downloader uygulamasına şu adresi ya da bu adres için oluşturduğun kısa kodu yaz:
+
+```
+https://github.com/sf060-lang/SFBETA/releases/download/son-surum/SFBETA-android.apk
+```
+
+Adres her sürümde aynı kalır, bu yüzden kısa kod da değişmez.
+
+### Kumanda tuşları
+
+- **Yukarı / aşağı:** Öğeler ve yazı alanları arasında geçiş. Oynatıcıda canlı kanalı değiştirir.
+- **OK:** Seçili öğeyi açar. Oynatıcıda duraklatır ya da devam ettirir.
+- **Sol / sağ:** Film ve dizilerde 10 saniye geri ya da ileri sarar.
+- **Kanal +/-:** Kanal değiştirir.
+- **Menü:** Tam ekranı açar ya da kapatır. Geri tuşu tam ekrandan çıkar.
+
 
 ## Kendin derlemek istersen
 

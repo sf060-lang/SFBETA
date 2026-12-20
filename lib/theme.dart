@@ -52,6 +52,9 @@ ThemeData buildTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: SfColors.bg,
+    // Kumandayla gezinirken seçili öğe belirgin görünsün.
+    focusColor: SfColors.pink.withValues(alpha: 0.45),
+    hoverColor: Colors.white.withValues(alpha: 0.08),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
       elevation: 0,
