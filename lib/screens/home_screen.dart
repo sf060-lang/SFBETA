@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state/iptv_controller.dart';
 import 'iptv_screen.dart';
+import 'settings_screen.dart';
 import 'sources_screen.dart';
 
 /// Ana ekran: bölümler arasından seçim yapılır.
@@ -17,9 +18,16 @@ class HomeScreen extends StatelessWidget {
         title: const Text('SFBETA',
             style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 2)),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: 'Ayarlar',
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen())),
+          ),
+        ],
       ),
       body: LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth > 700;
         final cards = [
           _SectionCard(
             icon: Icons.live_tv_rounded,
@@ -46,19 +54,28 @@ class HomeScreen extends StatelessWidget {
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SourcesScreen())),
           ),
+          _SectionCard(
+            icon: Icons.settings_rounded,
+            title: 'Ayarlar',
+            subtitle: 'Liste, oynatma ve rehber ayarları',
+            color: scheme.secondary,
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen())),
+          ),
         ];
+        final width = box.maxWidth.clamp(0.0, 1000.0) - 40;
+        final columns = width > 760 ? 3 : (width > 480 ? 2 : 1);
         return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: wide
-                  ? Row(
-                      children: [
-                        for (final card in cards) Expanded(child: card)
-                      ],
-                    )
-                  : ListView(children: cards),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              width: width,
+              child: Wrap(
+                children: [
+                  for (final card in cards)
+                    SizedBox(width: width / columns, child: card),
+                ],
+              ),
             ),
           ),
         );
@@ -105,17 +122,24 @@ class _SectionCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Icon(icon, size: 48, color: color),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold)),
-                    Text(subtitle,
-                        style: Theme.of(context).textTheme.bodyMedium),
-                  ],
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold)),
+                      Text(subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium),
+                    ],
+                  ),
                 ),
               ],
             ),

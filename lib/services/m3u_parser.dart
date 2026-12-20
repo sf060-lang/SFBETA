@@ -24,6 +24,7 @@ class M3uParser {
     Map<String, String> attrs = {};
     String? title;
     String? extGroup;
+    final headers = <String, String>{};
     var index = 0;
 
     for (var raw in lines) {
@@ -47,12 +48,44 @@ class M3uParser {
         extGroup = line.substring(8).trim();
         continue;
       }
-      if (line.startsWith('#')) continue; // diğer etiketler (#EXTVLCOPT vb.)
+      if (line.startsWith('#EXTVLCOPT:')) {
+        final opt = line.substring(11);
+        final eq = opt.indexOf('=');
+        if (eq > 0) {
+          final key = opt.substring(0, eq).trim().toLowerCase();
+          final value = opt.substring(eq + 1).trim();
+          if (key == 'http-user-agent') headers['User-Agent'] = value;
+          if (key == 'http-referrer' || key == 'http-referer') {
+            headers['Referer'] = value;
+          }
+        }
+        continue;
+      }
+      if (line.startsWith('#')) continue; // diğer etiketler
 
-      // Bu satır bir yayın adresi.
+      // Bu satır bir yayın adresi. Kodi biçimi: adres|User-Agent=x&Referer=y
+      var url = line;
+      final pipe = line.indexOf('|');
+      if (pipe > 0) {
+        url = line.substring(0, pipe).trim();
+        for (final part in line.substring(pipe + 1).split('&')) {
+          final eq = part.indexOf('=');
+          if (eq <= 0) continue;
+          final k = part.substring(0, eq).trim();
+          final v = Uri.decodeComponent(part.substring(eq + 1).trim());
+          final lk = k.toLowerCase();
+          if (lk == 'user-agent') {
+            headers['User-Agent'] = v;
+          } else if (lk == 'referer' || lk == 'referrer') {
+            headers['Referer'] = v;
+          } else {
+            headers[k] = v;
+          }
+        }
+      }
       if (title == null && attrs.isEmpty) {
         // #EXTINF olmadan gelen çıplak adres.
-        title = line.split('/').last;
+        title = url.split('/').last;
       }
       final group = (attrs['group-title']?.isNotEmpty ?? false)
           ? attrs['group-title']!
@@ -64,15 +97,17 @@ class M3uParser {
       final tvgId = attrs['tvg-id'];
 
       items.add(MediaItem(
-        id: (tvgId?.isNotEmpty ?? false) ? '$tvgId|$line' : line,
+        id: (tvgId?.isNotEmpty ?? false) ? '$tvgId|$url' : url,
         name: name,
-        url: line,
+        url: url,
         logo: (logo?.isNotEmpty ?? false) ? logo : null,
         group: group,
-        type: detectType(line, group),
+        type: detectType(url, group),
         epgId: (tvgId?.isNotEmpty ?? false) ? tvgId : null,
+        headers: Map<String, String>.unmodifiable(headers),
       ));
       index++;
+      headers.clear();
       attrs = {};
       title = null;
       extGroup = null;

@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../widgets/item_tile.dart';
 import 'search_screen.dart';
+import 'settings_screen.dart';
 import 'sources_screen.dart';
 
 /// IPTV bölümü: Canlı TV, Filmler, Diziler ve Favoriler sekmeleri.
@@ -35,6 +36,12 @@ class IptvScreen extends StatelessWidget {
               icon: const Icon(Icons.playlist_play),
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SourcesScreen())),
+            ),
+            IconButton(
+              tooltip: 'Ayarlar',
+              icon: const Icon(Icons.settings),
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SettingsScreen())),
             ),
           ],
           bottom: TabBar(

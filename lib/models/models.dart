@@ -69,6 +69,9 @@ class MediaItem {
   /// Xtream'de dizi kimliği (yalnızca type == series için).
   final String? seriesId;
 
+  /// Listede kanala özel istenen HTTP başlıkları (User-Agent, Referer).
+  final Map<String, String> headers;
+
   const MediaItem({
     required this.id,
     required this.name,
@@ -78,6 +81,7 @@ class MediaItem {
     this.logo,
     this.epgId,
     this.seriesId,
+    this.headers = const {},
   });
 
   /// Favoriler için kaynaktan bağımsız sabit anahtar.
@@ -118,4 +122,92 @@ class EpgProgram {
   });
 
   bool isNow(DateTime t) => !t.isBefore(start) && t.isBefore(stop);
+}
+
+/// Canlı yayınlarda Xtream sunucusundan istenecek biçim.
+enum LiveFormat { ts, m3u8 }
+
+/// Yayın isteklerinde gönderilecek tarayıcı kimliği (User-Agent).
+enum UserAgentMode { vlc, player, custom }
+
+class AppSettings {
+  final LiveFormat liveFormat;
+  final UserAgentMode userAgentMode;
+  final String customUserAgent;
+  final bool autoEpg;
+  final bool autoRetryOtherFormat;
+  final int networkTimeoutSeconds;
+
+  const AppSettings({
+    this.liveFormat = LiveFormat.ts,
+    this.userAgentMode = UserAgentMode.vlc,
+    this.customUserAgent = '',
+    this.autoEpg = true,
+    this.autoRetryOtherFormat = true,
+    this.networkTimeoutSeconds = 30,
+  });
+
+  static const vlcUserAgent = 'VLC/3.0.21 LibVLC/3.0.21';
+  static const playerUserAgent = 'SFBETA/1.1';
+
+  String get userAgent => switch (userAgentMode) {
+        UserAgentMode.vlc => vlcUserAgent,
+        UserAgentMode.player => playerUserAgent,
+        UserAgentMode.custom =>
+          customUserAgent.trim().isEmpty ? vlcUserAgent : customUserAgent.trim(),
+      };
+
+  AppSettings copyWith({
+    LiveFormat? liveFormat,
+    UserAgentMode? userAgentMode,
+    String? customUserAgent,
+    bool? autoEpg,
+    bool? autoRetryOtherFormat,
+    int? networkTimeoutSeconds,
+  }) =>
+      AppSettings(
+        liveFormat: liveFormat ?? this.liveFormat,
+        userAgentMode: userAgentMode ?? this.userAgentMode,
+        customUserAgent: customUserAgent ?? this.customUserAgent,
+        autoEpg: autoEpg ?? this.autoEpg,
+        autoRetryOtherFormat: autoRetryOtherFormat ?? this.autoRetryOtherFormat,
+        networkTimeoutSeconds:
+            networkTimeoutSeconds ?? this.networkTimeoutSeconds,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'liveFormat': liveFormat.name,
+        'userAgentMode': userAgentMode.name,
+        'customUserAgent': customUserAgent,
+        'autoEpg': autoEpg,
+        'autoRetryOtherFormat': autoRetryOtherFormat,
+        'networkTimeoutSeconds': networkTimeoutSeconds,
+      };
+
+  factory AppSettings.fromJson(Map<String, dynamic> j) {
+    const d = AppSettings();
+    T pick<T extends Enum>(List<T> values, Object? v, T fallback) =>
+        values.where((e) => e.name == v).firstOrNull ?? fallback;
+    return AppSettings(
+      liveFormat: pick(LiveFormat.values, j['liveFormat'], d.liveFormat),
+      userAgentMode:
+          pick(UserAgentMode.values, j['userAgentMode'], d.userAgentMode),
+      customUserAgent: (j['customUserAgent'] as String?) ?? '',
+      autoEpg: (j['autoEpg'] as bool?) ?? d.autoEpg,
+      autoRetryOtherFormat:
+          (j['autoRetryOtherFormat'] as bool?) ?? d.autoRetryOtherFormat,
+      networkTimeoutSeconds:
+          (j['networkTimeoutSeconds'] as int?) ?? d.networkTimeoutSeconds,
+    );
+  }
+
+  /// Xtream canlı yayın adresinde .ts ile .m3u8 arasında geçiş yapar.
+  /// Uygun değilse null döner.
+  static String? alternateLiveUrl(String url) {
+    final m = RegExp(r'^(.*/live/[^/]+/[^/]+/[^/.?]+)\.(ts|m3u8)(\?.*)?$')
+        .firstMatch(url);
+    if (m == null) return null;
+    final other = m.group(2) == 'ts' ? 'm3u8' : 'ts';
+    return '${m.group(1)}.$other${m.group(3) ?? ''}';
+  }
 }

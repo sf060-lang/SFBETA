@@ -31,7 +31,26 @@ class IptvController extends ChangeNotifier {
 
   XtreamClient? _xtream;
 
+  AppSettings settings = const AppSettings();
+
+  Future<void> updateSettings(AppSettings next) async {
+    final formatChanged = next.liveFormat != settings.liveFormat;
+    final epgTurnedOn = next.autoEpg && !settings.autoEpg;
+    settings = next;
+    notifyListeners();
+    await storage.saveSettings(next);
+    if (active != null && (formatChanged || epgTurnedOn)) await reload();
+  }
+
+  Future<void> clearFavorites() async {
+    final s = active;
+    favorites = {};
+    notifyListeners();
+    if (s != null) await storage.saveFavorites(s.id, {});
+  }
+
   Future<void> init() async {
+    settings = await storage.loadSettings();
     sources = await storage.loadSources();
     final id = await storage.activeSourceId();
     final match = sources.where((s) => s.id == id);
@@ -45,7 +64,10 @@ class IptvController extends ChangeNotifier {
   Future<void> addSource(IptvSource s) async {
     if (s.type == SourceType.xtream) {
       await XtreamClient(
-              server: s.server!, username: s.username!, password: s.password!)
+              server: s.server!,
+              username: s.username!,
+              password: s.password!,
+              userAgent: settings.userAgent)
           .authenticate();
     }
     sources = [...sources.where((e) => e.id != s.id), s];
@@ -99,10 +121,13 @@ class IptvController extends ChangeNotifier {
         epgUrl ??= r.epgUrl;
       } else {
         final x = XtreamClient(
-            server: s.server!, username: s.username!, password: s.password!);
+            server: s.server!,
+            username: s.username!,
+            password: s.password!,
+            userAgent: settings.userAgent);
         _xtream = x;
         final results = await Future.wait([
-          x.liveStreams(),
+          x.liveStreams(format: settings.liveFormat),
           x.movies().catchError((_) => <MediaItem>[]),
           x.series().catchError((_) => <MediaItem>[]),
         ]);
@@ -117,16 +142,16 @@ class IptvController extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
-    if (error == null && epgUrl != null && epgUrl.isNotEmpty) {
+    if (error == null && settings.autoEpg && epgUrl != null && epgUrl.isNotEmpty) {
       _loadEpg(epgUrl);
     }
   }
 
   Future<String> _readM3u(String location) async {
     if (location.startsWith('http://') || location.startsWith('https://')) {
-      final res = await http
-          .get(Uri.parse(location))
-          .timeout(const Duration(seconds: 60));
+      final res = await http.get(Uri.parse(location), headers: {
+        'User-Agent': settings.userAgent
+      }).timeout(const Duration(seconds: 60));
       if (res.statusCode != 200) {
         throw Exception('Liste indirilemedi (${res.statusCode})');
       }
@@ -139,8 +164,9 @@ class IptvController extends ChangeNotifier {
     epgLoading = true;
     notifyListeners();
     try {
-      final res =
-          await http.get(Uri.parse(url)).timeout(const Duration(minutes: 2));
+      final res = await http.get(Uri.parse(url), headers: {
+        'User-Agent': settings.userAgent
+      }).timeout(const Duration(minutes: 2));
       if (res.statusCode == 200) {
         final raw = res.bodyBytes;
         // .gz sıkıştırılmış XMLTV dosyaları

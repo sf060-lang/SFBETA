@@ -12,6 +12,22 @@ class Storage {
   static const _sourcesKey = 'sfbeta.sources';
   static const _activeKey = 'sfbeta.active_source';
   static const _favKey = 'sfbeta.favorites';
+  static const _settingsKey = 'sfbeta.settings';
+
+  Future<AppSettings> loadSettings() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_settingsKey);
+    if (raw == null) return const AppSettings();
+    try {
+      return AppSettings.fromJson(
+          Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    } catch (_) {
+      return const AppSettings();
+    }
+  }
+
+  Future<void> saveSettings(AppSettings s) async =>
+      (await SharedPreferences.getInstance())
+          .setString(_settingsKey, jsonEncode(s.toJson()));
 
   Future<List<IptvSource>> loadSources() async {
     final raw = await _secure.read(key: _sourcesKey);

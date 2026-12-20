@@ -10,11 +10,13 @@ class XtreamClient {
   final String username;
   final String password;
   final http.Client _http;
+  final String? userAgent;
 
   XtreamClient({
     required String server,
     required this.username,
     required this.password,
+    this.userAgent,
     http.Client? client,
   })  : server = normalizeServer(server),
         _http = client ?? http.Client();
@@ -44,7 +46,8 @@ class XtreamClient {
 
   Future<dynamic> _get(Map<String, String> params) async {
     final res = await _http
-        .get(_api(params))
+        .get(_api(params),
+            headers: userAgent == null ? null : {'User-Agent': userAgent!})
         .timeout(const Duration(seconds: 60));
     if (res.statusCode != 200) {
       throw Exception('Sunucu ${res.statusCode} hatası verdi');
@@ -73,7 +76,7 @@ class XtreamClient {
     return map;
   }
 
-  Future<List<MediaItem>> liveStreams() async {
+  Future<List<MediaItem>> liveStreams({LiveFormat format = LiveFormat.ts}) async {
     final cats = await _categories('get_live_categories');
     final data = await _get({'action': 'get_live_streams'});
     if (data is! List) return [];
@@ -82,7 +85,7 @@ class XtreamClient {
         MediaItem(
           id: '${s['stream_id']}',
           name: '${s['name'] ?? ''}',
-          url: '$server/live/$_u/$_p/${s['stream_id']}.m3u8',
+          url: '$server/live/$_u/$_p/${s['stream_id']}.${format.name}',
           logo: _str(s['stream_icon']),
           group: cats['${s['category_id']}'] ?? 'Diğer',
           type: ContentType.live,

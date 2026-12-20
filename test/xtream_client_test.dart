@@ -48,7 +48,7 @@ void main() {
     expect(live.single.epgId, 'a.tr');
     expect(live.single.logo, isNull);
     expect(live.single.type, ContentType.live);
-    expect(live.single.url, 'http://example.com:8080/live/kul/%C5%9F%40f/10.m3u8');
+    expect(live.single.url, 'http://example.com:8080/live/kul/%C5%9F%40f/10.ts');
   });
 
   test('dizi bölümleri sıralanır', () async {

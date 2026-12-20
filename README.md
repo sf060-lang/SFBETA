@@ -12,6 +12,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
 - **Favoriler:** Yıldızla ekle, Favoriler sekmesinde gör.
 - **Yayın rehberi (EPG):** XMLTV bağlantısı (.xml ya da .xml.gz), listedeki `url-tvg` ya da Xtream sunucusunun rehberi.
+- **Ayarlar:** Listeler, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
 - **Gizlilik:** Şifre dahil tüm bilgiler yalnızca cihazda, şifreli depoda saklanır.
 
 ## Hazır kurulum dosyaları (GitHub Actions)
@@ -82,6 +83,12 @@ kopyalayarak da çalıştırabilirsin.
 3. Canlı TV, Filmler ve Diziler sekmelerinden grubu, sonra kanalı seç.
 4. Arama için üstteki büyütece, favori için yıldıza dokun.
 
+## Canlı kanal açılmıyorsa
+
+1. Ayarlar > Canlı yayın biçimi'nden diğer biçimi seç (TS ya da HLS).
+2. Ayarlar > Oynatıcı kimliği'ni değiştir. Sağlayıcın özel bir değer verdiyse Özel'i seçip onu yaz.
+3. Oynatıcıdaki hata ekranında "Ayrıntı" kısmında sunucunun cevabı yazar; sorun çözülmezse bu metni paylaş.
+
 ## Proje yapısı
 
 ```
@@ -93,7 +100,7 @@ lib/
   services/xmltv_parser.dart XMLTV rehber ayrıştırıcı
   services/storage.dart      Cihazda saklama
   state/iptv_controller.dart Uygulama durumu
-  screens/                   Ekranlar (ana ekran, listeler, IPTV, arama, dizi, oynatıcı)
+  screens/                   Ekranlar (ana ekran, listeler, IPTV, arama, dizi, oynatıcı, ayarlar)
   widgets/item_tile.dart     Kanal satırı
 test/                        Ayrıştırıcı testleri ve örnek M3U/EPG dosyaları
 tool/configure_platforms.dart Platform ayarları (flutter create ile klasörleri yeniden üretirsen çalıştır)
