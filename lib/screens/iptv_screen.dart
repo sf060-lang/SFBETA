@@ -252,6 +252,8 @@ class _GroupsViewState extends State<_GroupsView>
       if (wide) {
         final items = itemsFor(_selected);
         final isLive = widget.type == ContentType.live;
+        final grid =
+            _selected != null && c.isGroupAdult(widget.type, _selected!);
         return Row(
           children: [
             SizedBox(
@@ -262,11 +264,12 @@ class _GroupsViewState extends State<_GroupsView>
                     child: groupList)),
             Expanded(
                 child: isLive
-                    ? LiveBrowser(items: items)
+                    ? LiveBrowser(
+                        key: ValueKey('canli:$grid'), items: items, grid: grid)
                     : FocusColumn(
                         title: _selected ?? 'Tümü',
                         icon: Icons.movie_rounded,
-                        child: ItemList(items: items))),
+                        child: ItemList(items: items, grid: grid))),
           ],
         );
       }
@@ -330,9 +333,11 @@ class _GroupsViewState extends State<_GroupsView>
                             .itemsOf(widget.type)
                             .where((i) => i.group == g)
                             .toList();
+                    final grid = g != null &&
+                        IptvScope.of(ctx).isGroupAdult(widget.type, g);
                     return widget.type == ContentType.live
-                        ? LiveBrowser(items: items)
-                        : ItemList(items: items);
+                        ? LiveBrowser(items: items, grid: grid)
+                        : ItemList(items: items, grid: grid);
                   }),
                 ),
               ),
@@ -346,7 +351,10 @@ class _GroupsViewState extends State<_GroupsView>
 
 class ItemList extends StatelessWidget {
   final List<MediaItem> items;
-  const ItemList({super.key, required this.items});
+
+  /// Yan yana kutucuklar (yetişkin grupları için).
+  final bool grid;
+  const ItemList({super.key, required this.items, this.grid = false});
 
   @override
   Widget build(BuildContext context) {
@@ -354,6 +362,11 @@ class ItemList extends StatelessWidget {
     if (items.isEmpty) {
       return const _Empty(
           icon: Icons.inbox_rounded, text: 'Burada içerik yok.');
+    }
+    if (grid) {
+      return ItemGrid(
+          items: items,
+          tile: (_, item) => ItemGridTile(item: item, playlist: items));
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),

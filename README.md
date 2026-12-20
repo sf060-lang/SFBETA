@@ -19,6 +19,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Hava durumu:** İlk açılışta konum sorulur (cihaz konumu ya da şehir seçimi); ana sayfada anlık hava durumu
   gösterilir. Konum yalnızca cihazda saklanır, veriler anahtarsız Open-Meteo servisinden gelir.
 - **İnternet hız testi:** Ayarlar'da gecikme, indirme ve yükleme hızını ölçer; bağlantının IPTV için yeterli olup olmadığını söyler.
+- **Yetişkin grupları kutucuk görünümünde:** Kilit açıkken yetişkin bir grup seçilince kanallar sağda yan yana kutucuklar olarak gelir; diğer gruplar sıralı listede kalır.
 - **Kumandaya uygun:** Seçili satır, sütun ve ayar seçeneği renkli zemin ve beyaz çerçeveyle belirgin görünür.
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
 - **Ayarlar:** Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.

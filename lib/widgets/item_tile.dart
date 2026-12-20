@@ -313,3 +313,90 @@ class Logo extends StatelessWidget {
     );
   }
 }
+
+/// Yetişkin gruplarında kullanılan, yan yana dizilen kanal kutucuğu.
+class ItemGridTile extends StatelessWidget {
+  final MediaItem item;
+  final List<MediaItem> playlist;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool autofocus;
+
+  const ItemGridTile(
+      {super.key,
+      required this.item,
+      this.playlist = const [],
+      this.onTap,
+      this.selected = false,
+      this.autofocus = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusCard(
+      selected: selected,
+      autofocus: autofocus,
+      margin: const EdgeInsets.all(5),
+      padding: const EdgeInsets.all(8),
+      onTap: onTap ?? () => ItemTile.open(context, item, playlist: playlist),
+      onLongPress: () => ItemTile.showMenu(context, item),
+      builder: (context, focused) => Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => Center(
+                child: Logo(
+                    url: item.logo,
+                    type: item.type,
+                    name: item.name,
+                    size: box.biggest.shortestSide.clamp(24.0, 96.0)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(item.name,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: focused ? FontWeight.w800 : FontWeight.w500)),
+          if (selected)
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: SfColors.pink,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text('OYNUYOR',
+                  style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kutucukları ekran genişliğine göre yan yana dizer.
+class ItemGrid extends StatelessWidget {
+  final List<MediaItem> items;
+  final Widget Function(BuildContext context, MediaItem item) tile;
+  const ItemGrid({super.key, required this.items, required this.tile});
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(8),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 160,
+        childAspectRatio: 0.95,
+      ),
+      itemCount: items.length,
+      itemBuilder: (context, i) => tile(context, items[i]),
+    );
+  }
+}

@@ -23,6 +23,21 @@ class SettingsScreen extends StatelessWidget {
 
     Widget header(String text) => _Header(text);
 
+    Future<void> checkUpdate() async {
+      if (c.availableUpdate != null) {
+        await showUpdateDialog(context);
+        return;
+      }
+      final u = await c.checkForUpdate(manual: true);
+      if (!context.mounted) return;
+      if (u != null) {
+        await showUpdateDialog(context);
+      } else if (c.updateCheckError == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('En son sürümü kullanıyorsun.')));
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Ayarlar')),
       body: GradientBackground(
@@ -41,26 +56,13 @@ class SettingsScreen extends StatelessWidget {
                       : (c.updateCheckError != null
                           ? 'Denetlenemedi: ${c.updateCheckError}'
                           : 'Güncellemeleri buradan denetleyebilirsin.')),
-              trailing: FilledButton.tonal(
-                onPressed: c.checkingUpdate
-                    ? null
-                    : () async {
-                        if (c.availableUpdate != null) {
-                          await showUpdateDialog(context);
-                          return;
-                        }
-                        final u = await c.checkForUpdate(manual: true);
-                        if (!context.mounted) return;
-                        if (u != null) {
-                          await showUpdateDialog(context);
-                        } else if (c.updateCheckError == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content:
-                                      Text('En son sürümü kullanıyorsun.')));
-                        }
-                      },
-                child: Text(c.availableUpdate != null ? 'Güncelle' : 'Denetle'),
+              onTap: c.checkingUpdate ? null : () => checkUpdate(),
+              trailing: ExcludeFocus(
+                child: FilledButton.tonal(
+                  onPressed: c.checkingUpdate ? null : checkUpdate,
+                  child:
+                      Text(c.availableUpdate != null ? 'Güncelle' : 'Denetle'),
+                ),
               ),
             ),
             SwitchListTile(
@@ -127,16 +129,26 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(c.lastRefresh == null
                     ? 'Henüz yok'
                     : '${c.lastRefresh!.day}.${c.lastRefresh!.month}.${c.lastRefresh!.year} ${hm(c.lastRefresh!.toUtc())}'),
-                trailing: FilledButton.tonal(
-                  onPressed: c.loading || c.refreshingInBackground
-                      ? null
-                      : () {
-                          c.reload();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Liste güncelleniyor...')));
-                        },
-                  child: const Text('Şimdi güncelle'),
+                onTap: c.loading || c.refreshingInBackground
+                    ? null
+                    : () {
+                        c.reload();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('Liste güncelleniyor...')));
+                      },
+                trailing: ExcludeFocus(
+                  child: FilledButton.tonal(
+                    onPressed: c.loading || c.refreshingInBackground
+                        ? null
+                        : () {
+                            c.reload();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text('Liste güncelleniyor...')));
+                          },
+                    child: const Text('Şimdi güncelle'),
+                  ),
                 ),
               ),
             header('IPTV kaynakları'),
@@ -232,14 +244,18 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(
                     '${s.networkTimeoutSeconds} saniye · sağ/sol okla değiştir'),
               ),
-              Slider(
-                min: 10,
-                max: 60,
-                divisions: 10,
-                value: s.networkTimeoutSeconds.toDouble(),
-                label: '${s.networkTimeoutSeconds} sn',
-                onChanged: (v) => c.updateSettings(
-                    s.copyWith(networkTimeoutSeconds: v.round())),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final v in [10, 20, 30, 45, 60])
+                      ButtonSegment(value: v, label: Text('$v sn')),
+                  ],
+                  selected: {_nearestTimeout(s.networkTimeoutSeconds)},
+                  onSelectionChanged: (v) => c.updateSettings(
+                      s.copyWith(networkTimeoutSeconds: v.first)),
+                ),
               ),
             ]),
             header('Yayın rehberi'),
@@ -327,11 +343,14 @@ class SettingsScreen extends StatelessWidget {
         subtitle: Text(c.adultUnlocked
             ? 'Gizli kanallar görünüyor. Uygulama kapanınca yeniden kilitlenir.'
             : 'Görmek için IPTV ekranındaki kilit simgesine dokun.'),
-        trailing: c.adultUnlocked
-            ? TextButton(onPressed: c.lockAdult, child: const Text('Kilitle'))
-            : TextButton(
-                onPressed: () => unlockWithPin(context),
-                child: const Text('Kilidi aç')),
+        onTap: c.adultUnlocked ? c.lockAdult : () => unlockWithPin(context),
+        trailing: ExcludeFocus(
+          child: c.adultUnlocked
+              ? TextButton(onPressed: c.lockAdult, child: const Text('Kilitle'))
+              : TextButton(
+                  onPressed: () => unlockWithPin(context),
+                  child: const Text('Kilidi aç')),
+        ),
       ),
       ListTile(
         leading: const Icon(Icons.checklist_rounded),
@@ -439,4 +458,9 @@ class _Header extends StatelessWidget {
                   fontSize: 15)),
     );
   }
+}
+
+int _nearestTimeout(int v) {
+  const opts = [10, 20, 30, 45, 60];
+  return opts.reduce((a, b) => (a - v).abs() <= (b - v).abs() ? a : b);
 }

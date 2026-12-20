@@ -193,35 +193,61 @@ class FocusRow extends StatefulWidget {
 }
 
 class _FocusRowState extends State<FocusRow> {
-  bool _focused = false;
+  // Durum her çizimde odak düğümünden okunur; böylece liste kaydırılıp
+  // satırlar yeniden kullanıldığında eski bir çerçeve ekranda kalmaz.
+  final _node = FocusNode(
+      debugLabel: 'ayar-satiri', canRequestFocus: false, skipTraversal: true);
+
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _node.addListener(_changed);
+    FocusManager.instance.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted && _node.hasFocus != _shown) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_changed);
+    _node.removeListener(_changed);
+    _node.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final f = _focused;
+    final f = _shown = _node.hasFocus;
     final theme = Theme.of(context);
     final radius = BorderRadius.circular(16);
-    Widget child = widget.child;
-    if (f) {
-      child = Theme(
-        data: theme.copyWith(focusColor: Colors.transparent),
-        child: ListTileTheme.merge(
-          textColor: Colors.white,
-          iconColor: Colors.white,
-          titleTextStyle: theme.textTheme.titleMedium
-              ?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-          subtitleTextStyle: theme.textTheme.bodyMedium
-              ?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Colors.white),
-            child: child,
-          ),
+    // Ağaç yapısı odaklıyken de odaksızken de aynı kalmalı; yoksa satır
+    // seçilince içindeki öğe yeniden kurulur ve odak kaybolur.
+    final Widget child = Theme(
+      // Satırın kendisi çerçevelendiği için içteki soluk odak boyası kapalı.
+      data: theme.copyWith(focusColor: Colors.transparent),
+      child: ListTileTheme.merge(
+        textColor: f ? Colors.white : null,
+        iconColor: f ? Colors.white : null,
+        titleTextStyle: f
+            ? theme.textTheme.titleMedium
+                ?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)
+            : null,
+        subtitleTextStyle: f
+            ? theme.textTheme.bodyMedium
+                ?.copyWith(color: Colors.white.withValues(alpha: 0.9))
+            : null,
+        child: DefaultTextStyle.merge(
+          style: f ? const TextStyle(color: Colors.white) : const TextStyle(),
+          child: widget.child,
         ),
-      );
-    }
+      ),
+    );
     return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onFocusChange: (v) => setState(() => _focused = v),
+      focusNode: _node,
       child: Padding(
         padding: widget.margin,
         child: AnimatedScale(

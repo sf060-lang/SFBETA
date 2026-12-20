@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sfbeta/main.dart';
+import 'package:sfbeta/services/storage.dart';
 import 'package:sfbeta/models/models.dart';
 import 'package:sfbeta/screens/speed_test_screen.dart';
 import 'package:sfbeta/services/speed_test.dart';
@@ -94,6 +95,51 @@ void main() {
     await t.pumpAndSettle();
     await expectLater(
         find.byType(MaterialApp), matchesGoldenFile('hiztesti.png'));
+  });
+  testWidgets('yetişkin grubu kutucuk önizlemesi', (t) async {
+    await _fonts();
+    t.view.physicalSize = const Size(1280, 720);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final s = MemoryStorage()
+      ..settings = const AppSettings(autoEpg: false)
+      ..asked = true
+      ..sources = const [
+        IptvSource(id: 's', name: 'Ev listem', type: SourceType.m3u, m3uUrl: 'x')
+      ]
+      ..active = 's'
+      ..caches['s'] = ContentCache(
+        savedAt: DateTime.now(),
+        live: [
+          for (final (n, g) in [
+            ('TRT 1 HD', 'Ulusal'),
+            ('Show TV', 'Ulusal'),
+            ('TRT Spor', 'Spor'),
+            for (var i = 1; i <= 14; i++) ('Kanal $i', 'XXX Adult'),
+          ])
+            MediaItem(
+                id: n,
+                name: n,
+                url: 'http://example.com/live/u/p/$n.ts',
+                group: g,
+                type: ContentType.live),
+        ],
+        movies: const [],
+        series: const [],
+      );
+    final w = WeatherController(s, online: false);
+    final c = IptvController(s, weather: w);
+    await c.init();
+    await t.pumpWidget(SfBetaApp(controller: c));
+    await t.pumpAndSettle();
+    await t.tap(find.text('İzlemeye başla'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('XXX Adult').first);
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await t.pumpAndSettle();
+    await expectLater(
+        find.byType(MaterialApp), matchesGoldenFile('yetiskin.png'));
   });
 }
 

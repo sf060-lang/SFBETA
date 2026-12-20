@@ -5,6 +5,8 @@ import 'package:sfbeta/models/models.dart';
 import 'package:sfbeta/services/storage.dart';
 import 'package:sfbeta/state/iptv_controller.dart';
 
+import 'package:sfbeta/widgets/item_tile.dart';
+
 import 'memory_storage.dart';
 
 Future<IptvController> _controller() async {
@@ -87,5 +89,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('XXX'), findsNothing);
     expect(find.byTooltip('Kilidi aç'), findsOneWidget);
+  });
+
+  testWidgets('yalnızca yetişkin grubunda kanallar yan yana kutucuk olur',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = await _controller();
+    await tester.pumpWidget(SfBetaApp(controller: c));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('İzlemeye başla'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spor'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemGridTile), findsNothing);
+    expect(find.byType(ItemTile), findsWidgets);
+    await tester.tap(find.text('XXX'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemGridTile), findsWidgets);
+    expect(find.byType(ItemTile), findsNothing);
+    // Kutucuklar yan yana: ilk iki kutucuk aynı satırda.
+    final a = tester.getTopLeft(find.byType(ItemGridTile).at(0));
+    final b = tester.getTopLeft(find.byType(ItemGridTile).at(1));
+    expect(a.dy, b.dy);
+    expect(b.dx, greaterThan(a.dx));
   });
 }

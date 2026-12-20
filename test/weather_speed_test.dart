@@ -13,6 +13,7 @@ import 'package:sfbeta/services/weather.dart';
 import 'package:sfbeta/state/iptv_controller.dart';
 import 'package:sfbeta/state/weather_controller.dart';
 import 'package:sfbeta/theme.dart';
+import 'package:sfbeta/widgets/focus_card.dart';
 
 import 'memory_storage.dart';
 
@@ -177,7 +178,7 @@ void main() {
     w.dispose();
   });
 
-  testWidgets('ayarlarda kumandayla seçilen satır belirginleşir',
+  testWidgets('ayarlarda oklarla sona kadar inilir, hep tek satır parlar',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
@@ -187,16 +188,48 @@ void main() {
     await tester.pumpWidget(SfBetaApp(controller: c));
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    final decorated = tester
-        .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
-        .map((a) => a.decoration)
-        .whereType<BoxDecoration>()
-        .where((d) => d.gradient != null && d.boxShadow != null);
-    expect(decorated, isNotEmpty);
+
+    Finder lit() => find.descendant(
+        of: find.byType(FocusRow),
+        matching: find.byWidgetPredicate((w) =>
+            w is AnimatedContainer &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient != null));
+
+    var reachedEnd = false;
+    var lastTitle = '';
+    for (var i = 0; i < 40 && !reachedEnd; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      final n = lit().evaluate().length;
+      expect(n, lessThanOrEqualTo(1), reason: '$i. adımda $n satır parlıyor');
+      if (n == 1) {
+        final texts = find
+            .descendant(of: lit(), matching: find.byType(Text))
+            .evaluate()
+            .map((e) => (e.widget as Text).data ?? '')
+            .toList();
+        lastTitle = texts.isEmpty ? '' : texts.first;
+        if (texts.contains('Hakkında')) reachedEnd = true;
+      }
+    }
+    expect(reachedEnd, isTrue, reason: 'son görülen satır: $lastTitle');
+
+    var reachedTop = false;
+    for (var i = 0; i < 40 && !reachedTop; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      final n = lit().evaluate().length;
+      expect(n, lessThanOrEqualTo(1), reason: 'yukarı $i: $n satır parlıyor');
+      if (n == 1 &&
+          find
+              .descendant(of: lit(), matching: find.text('SFBETA'))
+              .evaluate()
+              .isNotEmpty) {
+        reachedTop = true;
+      }
+    }
+    expect(reachedTop, isTrue);
   });
 }
 

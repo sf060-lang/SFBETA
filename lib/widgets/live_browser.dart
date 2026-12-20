@@ -14,7 +14,11 @@ import 'video_view.dart';
 class LiveBrowser extends StatefulWidget {
   final List<MediaItem> items;
   final MediaItem? initial;
-  const LiveBrowser({super.key, required this.items, this.initial});
+
+  /// Kanallar yan yana kutucuklar olarak gösterilsin (yetişkin grupları).
+  final bool grid;
+  const LiveBrowser(
+      {super.key, required this.items, this.initial, this.grid = false});
 
   @override
   State<LiveBrowser> createState() => _LiveBrowserState();
@@ -76,21 +80,33 @@ class _LiveBrowserState extends State<LiveBrowser> {
     final p = _playback;
     final list = ListenableBuilder(
       listenable: p ?? ValueNotifier(0),
-      builder: (context, _) => ListView.builder(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: widget.items.length,
-        itemBuilder: (_, i) {
-          final item = widget.items[i];
-          return ItemTile(
-            item: item,
-            playlist: widget.items,
-            selected: p?.item?.url == item.url,
-            autofocus:
-                widget.initial != null && widget.initial!.url == item.url,
-            onTap: () => _select(item),
-          );
-        },
-      ),
+      builder: (context, _) => widget.grid
+          ? ItemGrid(
+              items: widget.items,
+              tile: (_, item) => ItemGridTile(
+                item: item,
+                playlist: widget.items,
+                selected: p?.item?.url == item.url,
+                autofocus:
+                    widget.initial != null && widget.initial!.url == item.url,
+                onTap: () => _select(item),
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: widget.items.length,
+              itemBuilder: (_, i) {
+                final item = widget.items[i];
+                return ItemTile(
+                  item: item,
+                  playlist: widget.items,
+                  selected: p?.item?.url == item.url,
+                  autofocus:
+                      widget.initial != null && widget.initial!.url == item.url,
+                  onTap: () => _select(item),
+                );
+              },
+            ),
     );
 
     final preview = _Preview(
@@ -107,7 +123,9 @@ class _LiveBrowserState extends State<LiveBrowser> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-                width: (box.maxWidth * 0.45).clamp(260.0, 440.0),
+                width: widget.grid
+                    ? (box.maxWidth * 0.6).clamp(300.0, 700.0)
+                    : (box.maxWidth * 0.45).clamp(260.0, 440.0),
                 child: FocusColumn(
                     title: 'Kanallar (${widget.items.length})',
                     icon: Icons.live_tv_rounded,
