@@ -1,0 +1,42 @@
+import 'package:flutter/material.dart';
+
+import '../state/iptv_controller.dart';
+import '../widgets/item_tile.dart';
+
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key});
+
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = IptvScope.of(context);
+    final results = c.search(_q);
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Kanal, film ya da dizi ara',
+            border: InputBorder.none,
+          ),
+          onChanged: (v) => setState(() => _q = v),
+        ),
+      ),
+      body: _q.trim().isEmpty
+          ? const Center(child: Text('Aramak için yazmaya başla.'))
+          : results.isEmpty
+              ? const Center(child: Text('Sonuç bulunamadı.'))
+              : ListView.builder(
+                  itemCount: results.length,
+                  itemBuilder: (_, i) =>
+                      ItemTile(item: results[i], playlist: results),
+                ),
+    );
+  }
+}

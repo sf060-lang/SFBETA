@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="haber1.tr"><display-name>Haber 1</display-name></channel>
+  <programme start="20261220090000 +0300" stop="20261220100000 +0300" channel="haber1.tr">
+    <title lang="tr">Sabah Haberleri</title>
+    <desc lang="tr">Günün öne çıkan haberleri.</desc>
+  </programme>
+  <programme start="20261220080000 +0300" stop="20261220090000 +0300" channel="haber1.tr">
+    <title><![CDATA[Erken Haber & Hava]]></title>
+  </programme>
+  <programme start="20261220100000 +0300" stop="20261220110000 +0300" channel="spor1.tr">
+    <title>Maç Özeti</title>
+  </programme>
+</tv>

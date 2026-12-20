@@ -1,0 +1,15 @@
+#EXTM3U url-tvg="http://example.com/epg.xml"
+#EXTINF:-1 tvg-id="haber1.tr" tvg-name="Haber 1" tvg-logo="http://example.com/logo/haber1.png" group-title="Haber",Haber 1 HD
+http://example.com/live/haber1.m3u8
+#EXTINF:-1 tvg-id="spor1.tr" tvg-logo="" group-title="Spor",Spor, Canlı
+http://example.com/live/spor1.ts
+#EXTINF:-1 tvg-name="Çocuk Kanalı",Çocuk Kanalı
+#EXTGRP:Çocuk
+#EXTVLCOPT:http-user-agent=Test
+http://example.com/live/cocuk.m3u8
+#EXTINF:-1 group-title="Filmler | Aksiyon",Örnek Film (2024)
+http://example.com/movie/user/pass/101.mp4
+#EXTINF:-1 group-title="Diziler",Örnek Dizi S01 E01
+http://example.com/series/user/pass/201.mkv
+
+http://example.com/live/ciplak.m3u8

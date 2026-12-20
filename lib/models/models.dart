@@ -1,0 +1,121 @@
+/// SFBETA veri modelleri.
+library;
+
+enum ContentType { live, movie, series }
+
+enum SourceType { m3u, xtream }
+
+/// Kullanıcının eklediği IPTV kaynağı. Yalnızca cihazda saklanır.
+class IptvSource {
+  final String id;
+  final String name;
+  final SourceType type;
+
+  /// M3U için liste adresi (http/https) ya da yerel dosya yolu.
+  final String? m3uUrl;
+
+  /// Xtream Codes için sunucu adresi, kullanıcı adı ve şifre.
+  final String? server;
+  final String? username;
+  final String? password;
+
+  /// İsteğe bağlı XMLTV yayın rehberi adresi.
+  final String? epgUrl;
+
+  const IptvSource({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.m3uUrl,
+    this.server,
+    this.username,
+    this.password,
+    this.epgUrl,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'type': type.name,
+        'm3uUrl': m3uUrl,
+        'server': server,
+        'username': username,
+        'password': password,
+        'epgUrl': epgUrl,
+      };
+
+  factory IptvSource.fromJson(Map<String, dynamic> j) => IptvSource(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        type: SourceType.values.byName(j['type'] as String),
+        m3uUrl: j['m3uUrl'] as String?,
+        server: j['server'] as String?,
+        username: j['username'] as String?,
+        password: j['password'] as String?,
+        epgUrl: j['epgUrl'] as String?,
+      );
+}
+
+/// Canlı kanal, film ya da (M3U'da) tek bir dizi bölümü.
+class MediaItem {
+  final String id;
+  final String name;
+  final String url;
+  final String? logo;
+  final String group;
+  final ContentType type;
+  final String? epgId;
+
+  /// Xtream'de dizi kimliği (yalnızca type == series için).
+  final String? seriesId;
+
+  const MediaItem({
+    required this.id,
+    required this.name,
+    required this.url,
+    required this.group,
+    required this.type,
+    this.logo,
+    this.epgId,
+    this.seriesId,
+  });
+
+  /// Favoriler için kaynaktan bağımsız sabit anahtar.
+  String get favKey => '${type.name}:$id';
+}
+
+class Episode {
+  final String id;
+  final String title;
+  final int season;
+  final int number;
+  final String url;
+  final String? plot;
+
+  const Episode({
+    required this.id,
+    required this.title,
+    required this.season,
+    required this.number,
+    required this.url,
+    this.plot,
+  });
+}
+
+class EpgProgram {
+  final String channelId;
+  final String title;
+  final String? description;
+  final DateTime start;
+  final DateTime stop;
+
+  const EpgProgram({
+    required this.channelId,
+    required this.title,
+    required this.start,
+    required this.stop,
+    this.description,
+  });
+
+  bool isNow(DateTime t) => !t.isBefore(start) && t.isBefore(stop);
+}
