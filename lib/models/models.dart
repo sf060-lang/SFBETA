@@ -86,6 +86,77 @@ class MediaItem {
 
   /// Favoriler için kaynaktan bağımsız sabit anahtar.
   String get favKey => '${type.name}:$id';
+
+  /// Grup kilidi için anahtar.
+  String get groupKey => '${type.name}:$group';
+
+  Map<String, dynamic> toJson() => {
+        'i': id,
+        'n': name,
+        'u': url,
+        'g': group,
+        't': type.index,
+        if (logo != null) 'l': logo,
+        if (epgId != null) 'e': epgId,
+        if (seriesId != null) 's': seriesId,
+        if (headers.isNotEmpty) 'h': headers,
+      };
+
+  factory MediaItem.fromJson(Map<String, dynamic> j) => MediaItem(
+        id: j['i'] as String,
+        name: j['n'] as String,
+        url: j['u'] as String,
+        group: j['g'] as String,
+        type: ContentType.values[j['t'] as int],
+        logo: j['l'] as String?,
+        epgId: j['e'] as String?,
+        seriesId: j['s'] as String?,
+        headers: j['h'] == null
+            ? const {}
+            : Map<String, String>.from(j['h'] as Map),
+      );
+
+  MediaItem withEpgId(String? id) => MediaItem(
+        id: this.id,
+        name: name,
+        url: url,
+        group: group,
+        type: type,
+        logo: logo,
+        epgId: id,
+        seriesId: seriesId,
+        headers: headers,
+      );
+}
+
+/// Kullanıcının kendi oluşturduğu kanal listesi.
+class CustomList {
+  final String id;
+  final String name;
+  final List<String> keys; // MediaItem.favKey değerleri
+
+  const CustomList({required this.id, required this.name, this.keys = const []});
+
+  CustomList copyWith({String? name, List<String>? keys}) =>
+      CustomList(id: id, name: name ?? this.name, keys: keys ?? this.keys);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'keys': keys};
+
+  factory CustomList.fromJson(Map<String, dynamic> j) => CustomList(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        keys: List<String>.from(j['keys'] as List? ?? const []),
+      );
+}
+
+/// Yetişkin içerik olduğu tahmin edilen grup ya da kanal adları.
+class AdultFilter {
+  static final _words = RegExp(
+    r'(xxx|\badult|yeti[sş]kin|\+ ?18|18 ?\+|porn|erotik|erotic|playboy|hustler|brazzers|for adults|\bsexy?\b)',
+    caseSensitive: false,
+  );
+
+  static bool looksAdult(String text) => _words.hasMatch(text);
 }
 
 class Episode {
@@ -137,6 +208,7 @@ class AppSettings {
   final bool autoEpg;
   final bool autoRetryOtherFormat;
   final int networkTimeoutSeconds;
+  final bool autoRefreshDaily;
 
   const AppSettings({
     this.liveFormat = LiveFormat.ts,
@@ -145,6 +217,7 @@ class AppSettings {
     this.autoEpg = true,
     this.autoRetryOtherFormat = true,
     this.networkTimeoutSeconds = 30,
+    this.autoRefreshDaily = true,
   });
 
   static const vlcUserAgent = 'VLC/3.0.21 LibVLC/3.0.21';
@@ -164,6 +237,7 @@ class AppSettings {
     bool? autoEpg,
     bool? autoRetryOtherFormat,
     int? networkTimeoutSeconds,
+    bool? autoRefreshDaily,
   }) =>
       AppSettings(
         liveFormat: liveFormat ?? this.liveFormat,
@@ -173,6 +247,7 @@ class AppSettings {
         autoRetryOtherFormat: autoRetryOtherFormat ?? this.autoRetryOtherFormat,
         networkTimeoutSeconds:
             networkTimeoutSeconds ?? this.networkTimeoutSeconds,
+        autoRefreshDaily: autoRefreshDaily ?? this.autoRefreshDaily,
       );
 
   Map<String, dynamic> toJson() => {
@@ -182,6 +257,7 @@ class AppSettings {
         'autoEpg': autoEpg,
         'autoRetryOtherFormat': autoRetryOtherFormat,
         'networkTimeoutSeconds': networkTimeoutSeconds,
+        'autoRefreshDaily': autoRefreshDaily,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -198,6 +274,8 @@ class AppSettings {
           (j['autoRetryOtherFormat'] as bool?) ?? d.autoRetryOtherFormat,
       networkTimeoutSeconds:
           (j['networkTimeoutSeconds'] as int?) ?? d.networkTimeoutSeconds,
+      autoRefreshDaily:
+          (j['autoRefreshDaily'] as bool?) ?? d.autoRefreshDaily,
     );
   }
 

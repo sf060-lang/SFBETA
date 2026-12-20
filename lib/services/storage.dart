@@ -1,6 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
@@ -63,4 +68,144 @@ class Storage {
     final p = await SharedPreferences.getInstance();
     await p.setStringList('$_favKey.$sourceId', favs.toList());
   }
+
+  // ---- Kendi listeler ----
+  static const _listsKey = 'sfbeta.custom_lists';
+
+  Future<List<CustomList>> loadCustomLists(String sourceId) async {
+    final raw =
+        (await SharedPreferences.getInstance()).getString('$_listsKey.$sourceId');
+    if (raw == null) return [];
+    try {
+      return (jsonDecode(raw) as List)
+          .map((e) => CustomList.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveCustomLists(String sourceId, List<CustomList> lists) async =>
+      (await SharedPreferences.getInstance()).setString('$_listsKey.$sourceId',
+          jsonEncode(lists.map((e) => e.toJson()).toList()));
+
+  // ---- Grup kilitleri (elle kilitlenen / kilidi açılan gruplar) ----
+  static const _lockedKey = 'sfbeta.locked_groups';
+  static const _unlockedKey = 'sfbeta.unlocked_groups';
+
+  Future<(Set<String>, Set<String>)> loadGroupLocks(String sourceId) async {
+    final p = await SharedPreferences.getInstance();
+    return (
+      (p.getStringList('$_lockedKey.$sourceId') ?? const []).toSet(),
+      (p.getStringList('$_unlockedKey.$sourceId') ?? const []).toSet(),
+    );
+  }
+
+  Future<void> saveGroupLocks(
+      String sourceId, Set<String> locked, Set<String> unlocked) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('$_lockedKey.$sourceId', locked.toList());
+    await p.setStringList('$_unlockedKey.$sourceId', unlocked.toList());
+  }
+
+  // ---- Yetişkin kilidi şifresi (yalnızca tuzlu özeti saklanır) ----
+  static const _pinKey = 'sfbeta.pin';
+
+  static String hashPin(String pin, String salt) =>
+      sha256.convert(utf8.encode('$salt:$pin')).toString();
+
+  Future<bool> hasPin() async => (await _secure.read(key: _pinKey)) != null;
+
+  Future<void> setPin(String? pin) async {
+    if (pin == null) {
+      await _secure.delete(key: _pinKey);
+      return;
+    }
+    final r = Random.secure();
+    final salt = List.generate(16, (_) => r.nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    await _secure.write(key: _pinKey, value: '$salt:${hashPin(pin, salt)}');
+  }
+
+  Future<bool> checkPin(String pin) async {
+    final v = await _secure.read(key: _pinKey);
+    if (v == null) return true;
+    final i = v.indexOf(':');
+    return hashPin(pin, v.substring(0, i)) == v.substring(i + 1);
+  }
+
+  // ---- İçerik önbelleği (24 saatlik otomatik güncelleme için) ----
+  Future<File> _cacheFile(String sourceId) async {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}/sfbeta_cache_$sourceId.json');
+  }
+
+  Future<ContentCache?> loadCache(String sourceId) async {
+    try {
+      final f = await _cacheFile(sourceId);
+      if (!await f.exists()) return null;
+      final text = await f.readAsString();
+      return await Isolate.run(() => ContentCache.decode(text));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveCache(String sourceId, ContentCache cache) async {
+    try {
+      final f = await _cacheFile(sourceId);
+      final text = await Isolate.run(() => cache.encode());
+      await f.writeAsString(text, flush: true);
+    } catch (_) {}
+  }
+
+  Future<void> deleteCache(String sourceId) async {
+    try {
+      final f = await _cacheFile(sourceId);
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
+}
+
+/// Cihazda saklanan kanal, film ve dizi listesi.
+class ContentCache {
+  final DateTime savedAt;
+  final List<MediaItem> live;
+  final List<MediaItem> movies;
+  final List<MediaItem> series;
+  final String? epgUrl;
+
+  const ContentCache({
+    required this.savedAt,
+    required this.live,
+    required this.movies,
+    required this.series,
+    this.epgUrl,
+  });
+
+  String encode() => jsonEncode({
+        'v': 1,
+        'savedAt': savedAt.toIso8601String(),
+        'epgUrl': epgUrl,
+        'live': live.map((e) => e.toJson()).toList(),
+        'movies': movies.map((e) => e.toJson()).toList(),
+        'series': series.map((e) => e.toJson()).toList(),
+      });
+
+  static ContentCache decode(String text) {
+    final j = jsonDecode(text) as Map<String, dynamic>;
+    List<MediaItem> items(String k) => (j[k] as List)
+        .map((e) => MediaItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    return ContentCache(
+      savedAt: DateTime.parse(j['savedAt'] as String),
+      epgUrl: j['epgUrl'] as String?,
+      live: items('live'),
+      movies: items('movies'),
+      series: items('series'),
+    );
+  }
+
+  bool isFresh(DateTime now) => now.difference(savedAt) < const Duration(hours: 24);
 }

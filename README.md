@@ -5,15 +5,20 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 
 ## Özellikler
 
-- **Ana ekran:** IPTV ve Listelerim bölümleri.
+- **Renkli ana ekran:** Karşılama, IPTV kartı ve Canlı TV, Rehber, Filmler, Diziler, Favoriler, Listelerim, Kaynaklar, Ayarlar kutuları.
 - **Kaynak ekleme:** M3U/M3U8 bağlantısı, cihazdaki M3U dosyası ya da Xtream Codes (sunucu, kullanıcı adı, şifre).
 - **İçerik:** Canlı TV, Filmler, Diziler (sezon ve bölümler) gruplara ayrılmış olarak.
+- **Favoriler:** Kanalın yanındaki yıldızla ekle, Favoriler sekmesinde gör.
+- **Kendi listelerin:** Kanala uzun bas, "Listeye ekle"yi seç. Listeleri yeniden adlandırabilir, sıralayabilir, silebilirsin.
+- **Yetişkin kilidi:** Ayarlar'dan şifre belirle. Adında XXX, +18, Adult gibi ifadeler olan gruplar kendiliğinden gizlenir;
+  istediğin grubu elle de gizleyebilirsin. Kilit simgesine dokunup şifreyi girince görünür olurlar.
+- **Otomatik güncelleme:** Kanal listesi cihazda saklanır; uygulama açılırken 24 saatten eskiyse yeni kanallar indirilir.
+- **Yayın rehberi (EPG):** Kanal satırında şimdi ve sonra ne olduğu, Rehber sekmesinde tüm kanalların akışı.
+  XMLTV bağlantısı (.xml ya da .xml.gz), listedeki `url-tvg` ya da Xtream sunucusunun rehberi kullanılır.
 - **Oynatıcı:** media_kit (libmpv) ile HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal.
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
-- **Favoriler:** Yıldızla ekle, Favoriler sekmesinde gör.
-- **Yayın rehberi (EPG):** XMLTV bağlantısı (.xml ya da .xml.gz), listedeki `url-tvg` ya da Xtream sunucusunun rehberi.
-- **Ayarlar:** Listeler, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
-- **Gizlilik:** Şifre dahil tüm bilgiler yalnızca cihazda, şifreli depoda saklanır.
+- **Ayarlar:** Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
+- **Gizlilik:** Kaynak şifreleri ve kilit şifresi (yalnızca özeti) cihazın şifreli deposunda saklanır.
 
 ## Hazır kurulum dosyaları (GitHub Actions)
 
@@ -46,7 +51,7 @@ flutter pub get
 flutter test
 ```
 
-Testler M3U, XMLTV ve Xtream okumayı ve ana ekranı dener (17 test).
+Testler M3U, XMLTV ve Xtream okumayı, listeleri, kilidi, otomatik güncellemeyi ve ekranları dener (34 test).
 
 ## Android
 
@@ -101,7 +106,9 @@ lib/
   services/storage.dart      Cihazda saklama
   state/iptv_controller.dart Uygulama durumu
   screens/                   Ekranlar (ana ekran, listeler, IPTV, arama, dizi, oynatıcı, ayarlar)
-  widgets/item_tile.dart     Kanal satırı
+  widgets/                   Kanal satırı, rehber, liste ve şifre pencereleri
+  theme.dart                 Renkler ve tema
 test/                        Ayrıştırıcı testleri ve örnek M3U/EPG dosyaları
+tool/icon.png               Uygulama simgesi
 tool/configure_platforms.dart Platform ayarları (flutter create ile klasörleri yeniden üretirsen çalıştır)
 ```

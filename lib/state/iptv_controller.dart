@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
@@ -19,38 +20,118 @@ class IptvController extends ChangeNotifier {
   IptvSource? active;
 
   bool loading = false;
+  bool refreshingInBackground = false;
   String? error;
 
-  List<MediaItem> live = [];
-  List<MediaItem> movies = [];
-  List<MediaItem> series = [];
+  /// Son güncellemeden sonra kullanıcıya gösterilecek kısa bilgi.
+  String? updateMessage;
+  DateTime? lastRefresh;
+
+  List<MediaItem> _live = [];
+  List<MediaItem> _movies = [];
+  List<MediaItem> _series = [];
   Set<String> favorites = {};
+  List<CustomList> customLists = [];
 
   Map<String, List<EpgProgram>> epg = {};
   bool epgLoading = false;
 
   XtreamClient? _xtream;
-
   AppSettings settings = const AppSettings();
 
+  // ---- Yetişkin kilidi ----
+  bool pinSet = false;
+  bool adultUnlocked = false;
+  Set<String> lockedGroups = {};
+  Set<String> unlockedGroups = {};
+
+  bool get adultLockActive => pinSet && !adultUnlocked;
+
+  /// Grup, kilit açıkken gizlenmesi gereken bir grup mu?
+  bool isGroupAdult(ContentType t, String group) {
+    final key = '${t.name}:$group';
+    if (lockedGroups.contains(key)) return true;
+    if (unlockedGroups.contains(key)) return false;
+    return AdultFilter.looksAdult(group);
+  }
+
+  bool isHidden(MediaItem i) =>
+      adultLockActive &&
+      (isGroupAdult(i.type, i.group) ||
+          (!unlockedGroups.contains(i.groupKey) &&
+              AdultFilter.looksAdult(i.name)));
+
+  List<MediaItem> _visible(List<MediaItem> l) =>
+      adultLockActive ? l.where((i) => !isHidden(i)).toList() : l;
+
+  List<MediaItem> get live => _visible(_live);
+  List<MediaItem> get movies => _visible(_movies);
+  List<MediaItem> get series => _visible(_series);
+
+  int get hiddenCount => adultLockActive
+      ? [..._live, ..._movies, ..._series].where(isHidden).length
+      : 0;
+
+  Future<void> setPin(String pin) async {
+    await storage.setPin(pin);
+    pinSet = true;
+    adultUnlocked = false;
+    notifyListeners();
+  }
+
+  Future<bool> removePin(String current) async {
+    if (!await storage.checkPin(current)) return false;
+    await storage.setPin(null);
+    pinSet = false;
+    adultUnlocked = false;
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> unlockAdult(String pin) async {
+    if (!await storage.checkPin(pin)) return false;
+    adultUnlocked = true;
+    notifyListeners();
+    return true;
+  }
+
+  void lockAdult() {
+    adultUnlocked = false;
+    notifyListeners();
+  }
+
+  /// Bir grubu elle yetişkin olarak işaretler ya da işareti kaldırır.
+  Future<void> setGroupAdult(ContentType t, String group, bool adult) async {
+    final key = '${t.name}:$group';
+    lockedGroups = {...lockedGroups}..remove(key);
+    unlockedGroups = {...unlockedGroups}..remove(key);
+    if (adult) {
+      lockedGroups.add(key);
+    } else if (AdultFilter.looksAdult(group)) {
+      unlockedGroups.add(key);
+    }
+    notifyListeners();
+    final s = active;
+    if (s != null) await storage.saveGroupLocks(s.id, lockedGroups, unlockedGroups);
+  }
+
+  // ---- Ayarlar ----
   Future<void> updateSettings(AppSettings next) async {
     final formatChanged = next.liveFormat != settings.liveFormat;
     final epgTurnedOn = next.autoEpg && !settings.autoEpg;
     settings = next;
     notifyListeners();
     await storage.saveSettings(next);
-    if (active != null && (formatChanged || epgTurnedOn)) await reload();
-  }
-
-  Future<void> clearFavorites() async {
-    final s = active;
-    favorites = {};
-    notifyListeners();
-    if (s != null) await storage.saveFavorites(s.id, {});
+    if (active != null && formatChanged) {
+      await reload();
+    } else if (active != null && epgTurnedOn) {
+      _loadEpg(_epgUrl);
+    }
   }
 
   Future<void> init() async {
     settings = await storage.loadSettings();
+    pinSet = await storage.hasPin();
     sources = await storage.loadSources();
     final id = await storage.activeSourceId();
     final match = sources.where((s) => s.id == id);
@@ -61,6 +142,7 @@ class IptvController extends ChangeNotifier {
     }
   }
 
+  // ---- Kaynaklar ----
   Future<void> addSource(IptvSource s) async {
     if (s.type == SourceType.xtream) {
       await XtreamClient(
@@ -72,13 +154,15 @@ class IptvController extends ChangeNotifier {
     }
     sources = [...sources.where((e) => e.id != s.id), s];
     await storage.saveSources(sources);
-    await select(s);
+    await select(s, forceRefresh: true);
   }
 
   Future<void> removeSource(IptvSource s) async {
     sources = sources.where((e) => e.id != s.id).toList();
     await storage.saveSources(sources);
     await storage.saveFavorites(s.id, {});
+    await storage.saveCustomLists(s.id, []);
+    await storage.deleteCache(s.id);
     if (active?.id == s.id) {
       active = null;
       _clear();
@@ -88,44 +172,100 @@ class IptvController extends ChangeNotifier {
   }
 
   void _clear() {
-    live = [];
-    movies = [];
-    series = [];
+    _live = [];
+    _movies = [];
+    _series = [];
     epg = {};
     favorites = {};
+    customLists = [];
+    lockedGroups = {};
+    unlockedGroups = {};
+    lastRefresh = null;
     _xtream = null;
   }
 
-  Future<void> select(IptvSource s) async {
+  String? _epgUrl;
+
+  /// Kaynağı açar. Önbellek 24 saatten yeniyse onu kullanır, değilse
+  /// listeyi sunucudan yeniden indirir.
+  Future<void> select(IptvSource s, {bool forceRefresh = false}) async {
     active = s;
     await storage.setActiveSourceId(s.id);
-    await reload();
+    _clear();
+    loading = true;
+    error = null;
+    updateMessage = null;
+    notifyListeners();
+
+    favorites = await storage.loadFavorites(s.id);
+    customLists = await storage.loadCustomLists(s.id);
+    final locks = await storage.loadGroupLocks(s.id);
+    lockedGroups = locks.$1;
+    unlockedGroups = locks.$2;
+    if (s.type == SourceType.xtream) _xtream = _xtreamFor(s);
+
+    final cache = forceRefresh ? null : await storage.loadCache(s.id);
+    if (cache != null) {
+      _apply(cache);
+      loading = false;
+      notifyListeners();
+      final stale = !cache.isFresh(DateTime.now());
+      if (stale && settings.autoRefreshDaily) {
+        // Eski liste gösterilirken arka planda güncelle.
+        _refreshFromNetwork(background: true);
+      } else {
+        _loadEpg(_epgUrl);
+      }
+      return;
+    }
+    await _refreshFromNetwork(background: false);
   }
 
+  /// Listeyi sunucudan yeniden indirir.
   Future<void> reload() async {
     final s = active;
     if (s == null) return;
     loading = true;
     error = null;
-    _clear();
     notifyListeners();
-    String? epgUrl = s.epgUrl;
+    await _refreshFromNetwork(background: false);
+  }
+
+  XtreamClient _xtreamFor(IptvSource s) => XtreamClient(
+      server: s.server!,
+      username: s.username!,
+      password: s.password!,
+      userAgent: settings.userAgent);
+
+  void _apply(ContentCache c) {
+    _live = c.live;
+    _movies = c.movies;
+    _series = c.series;
+    _epgUrl = active?.epgUrl ?? c.epgUrl;
+    lastRefresh = c.savedAt;
+  }
+
+  Future<void> _refreshFromNetwork({required bool background}) async {
+    final s = active;
+    if (s == null) return;
+    if (background) {
+      refreshingInBackground = true;
+      notifyListeners();
+    }
+    final oldIds = {for (final i in [..._live, ..._movies, ..._series]) i.favKey};
+    final hadOld = oldIds.isNotEmpty;
     try {
-      favorites = await storage.loadFavorites(s.id);
+      List<MediaItem> live, movies, series;
+      String? listEpg;
       if (s.type == SourceType.m3u) {
         final text = await _readM3u(s.m3uUrl!);
-        final r = M3uParser.parse(text);
+        final r = await Isolate.run(() => M3uParser.parse(text));
         live = r.items.where((e) => e.type == ContentType.live).toList();
         movies = r.items.where((e) => e.type == ContentType.movie).toList();
         series = r.items.where((e) => e.type == ContentType.series).toList();
-        epgUrl ??= r.epgUrl;
+        listEpg = r.epgUrl;
       } else {
-        final x = XtreamClient(
-            server: s.server!,
-            username: s.username!,
-            password: s.password!,
-            userAgent: settings.userAgent);
-        _xtream = x;
+        final x = _xtream = _xtreamFor(s);
         final results = await Future.wait([
           x.liveStreams(format: settings.liveFormat),
           x.movies().catchError((_) => <MediaItem>[]),
@@ -134,24 +274,51 @@ class IptvController extends ChangeNotifier {
         live = results[0];
         movies = results[1];
         series = results[2];
-        epgUrl ??= x.epgUrl;
+        listEpg = x.epgUrl;
       }
+      final cache = ContentCache(
+        savedAt: DateTime.now(),
+        live: live,
+        movies: movies,
+        series: series,
+        epgUrl: listEpg,
+      );
+      _apply(cache);
+      error = null;
+      if (hadOld) {
+        final added = [...live, ...movies, ...series]
+            .where((i) => !oldIds.contains(i.favKey) && !isHidden(i))
+            .length;
+        updateMessage = added > 0
+            ? 'Liste güncellendi: $added yeni içerik eklendi.'
+            : 'Liste güncellendi.';
+      }
+      await storage.saveCache(s.id, cache);
     } catch (e) {
-      error = '$e'.replaceFirst('Exception: ', '');
+      final msg = '$e'.replaceFirst('Exception: ', '');
+      if (background || _live.isNotEmpty) {
+        updateMessage = 'Liste güncellenemedi, kayıtlı liste gösteriliyor.';
+      } else {
+        error = msg;
+      }
     } finally {
       loading = false;
+      refreshingInBackground = false;
       notifyListeners();
     }
-    if (error == null && settings.autoEpg && epgUrl != null && epgUrl.isNotEmpty) {
-      _loadEpg(epgUrl);
-    }
+    if (error == null) _loadEpg(_epgUrl);
+  }
+
+  void clearUpdateMessage() {
+    updateMessage = null;
+    notifyListeners();
   }
 
   Future<String> _readM3u(String location) async {
     if (location.startsWith('http://') || location.startsWith('https://')) {
       final res = await http.get(Uri.parse(location), headers: {
         'User-Agent': settings.userAgent
-      }).timeout(const Duration(seconds: 60));
+      }).timeout(const Duration(seconds: 90));
       if (res.statusCode != 200) {
         throw Exception('Liste indirilemedi (${res.statusCode})');
       }
@@ -160,24 +327,29 @@ class IptvController extends ChangeNotifier {
     return File(location).readAsString();
   }
 
-  Future<void> _loadEpg(String url) async {
+  // ---- Yayın rehberi ----
+  Future<void> _loadEpg(String? url) async {
+    if (!settings.autoEpg || url == null || url.isEmpty) return;
     epgLoading = true;
     notifyListeners();
     try {
       final res = await http.get(Uri.parse(url), headers: {
         'User-Agent': settings.userAgent
-      }).timeout(const Duration(minutes: 2));
+      }).timeout(const Duration(minutes: 3));
       if (res.statusCode == 200) {
         final raw = res.bodyBytes;
-        // .gz sıkıştırılmış XMLTV dosyaları
-        final List<int> bytes =
-            (raw.length > 2 && raw[0] == 0x1f && raw[1] == 0x8b)
-                ? gzip.decode(raw)
-                : raw;
         final now = DateTime.now().toUtc();
-        epg = XmltvParser.parse(utf8.decode(bytes, allowMalformed: true),
-            from: now.subtract(const Duration(hours: 2)),
-            to: now.add(const Duration(hours: 24)));
+        final data = await Isolate.run(() {
+          final List<int> bytes =
+              (raw.length > 2 && raw[0] == 0x1f && raw[1] == 0x8b)
+                  ? gzip.decode(raw)
+                  : raw;
+          return EpgData.parse(utf8.decode(bytes, allowMalformed: true),
+              now.subtract(const Duration(hours: 3)),
+              now.add(const Duration(hours: 36)));
+        });
+        epg = data.programs;
+        _matchEpgByName(data.names);
       }
     } catch (_) {
       // Rehber isteğe bağlıdır; hata kanalları engellemez.
@@ -187,13 +359,29 @@ class IptvController extends ChangeNotifier {
     }
   }
 
+  /// Rehber kimliği olmayan ya da eşleşmeyen kanalları adından eşleştirir.
+  void _matchEpgByName(Map<String, String> names) {
+    if (names.isEmpty) return;
+    final byNorm = <String, String>{};
+    names.forEach((n, id) => byNorm.putIfAbsent(_epgNorm(n), () => id));
+    _live = [
+      for (final i in _live)
+        (i.epgId != null && epg.containsKey(i.epgId))
+            ? i
+            : (byNorm[_epgNorm(i.name)] != null
+                ? i.withEpgId(byNorm[_epgNorm(i.name)])
+                : i)
+    ];
+  }
+
+  static String _epgNorm(String s) => normalize(s)
+      .replaceAll(RegExp(r'\b(hd|fhd|uhd|sd|4k|tr|turkey|türkiye)\b'), '')
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
   /// Kanalın şu anki ve sonraki programları.
-  Future<List<EpgProgram>> programsFor(MediaItem item) async {
-    final now = DateTime.now().toUtc();
-    final list = item.epgId == null ? null : epg[item.epgId];
-    if (list != null && list.isNotEmpty) {
-      return list.where((p) => p.stop.isAfter(now)).take(6).toList();
-    }
+  Future<List<EpgProgram>> programsFor(MediaItem item, {int limit = 12}) async {
+    final local = upcoming(item, limit: limit);
+    if (local.isNotEmpty) return local;
     if (_xtream != null && item.type == ContentType.live) {
       try {
         return await _xtream!.shortEpg(item.id);
@@ -202,15 +390,26 @@ class IptvController extends ChangeNotifier {
     return [];
   }
 
-  EpgProgram? nowPlaying(MediaItem item) {
+  List<EpgProgram> upcoming(MediaItem item, {int limit = 12}) {
     final list = item.epgId == null ? null : epg[item.epgId];
-    if (list == null) return null;
+    if (list == null) return const [];
     final now = DateTime.now().toUtc();
-    for (final p in list) {
-      if (p.isNow(now)) return p;
-    }
-    return null;
+    return list.where((p) => p.stop.isAfter(now)).take(limit).toList();
   }
+
+  EpgProgram? nowPlaying(MediaItem item) {
+    final l = upcoming(item, limit: 1);
+    return l.isNotEmpty && l.first.isNow(DateTime.now().toUtc()) ? l.first : null;
+  }
+
+  EpgProgram? nextProgram(MediaItem item) {
+    final l = upcoming(item, limit: 2);
+    if (l.isEmpty) return null;
+    if (l.first.isNow(DateTime.now().toUtc())) return l.length > 1 ? l[1] : null;
+    return l.first;
+  }
+
+  bool get hasEpg => epg.isNotEmpty;
 
   Future<List<Episode>> episodesFor(MediaItem show) async {
     if (_xtream != null && show.seriesId != null) {
@@ -219,6 +418,7 @@ class IptvController extends ChangeNotifier {
     return [];
   }
 
+  // ---- Listeler ----
   List<MediaItem> itemsOf(ContentType t) => switch (t) {
         ContentType.live => live,
         ContentType.movie => movies,
@@ -232,6 +432,23 @@ class IptvController extends ChangeNotifier {
         if (seen.add(i.group)) i.group
     ];
   }
+
+  /// Kilit durumundan bağımsız tüm gruplar (Ayarlar'daki grup listesi için).
+  List<String> allGroupsOf(ContentType t) {
+    final src = switch (t) {
+      ContentType.live => _live,
+      ContentType.movie => _movies,
+      ContentType.series => _series,
+    };
+    final seen = <String>{};
+    return [
+      for (final i in src)
+        if (seen.add(i.group)) i.group
+    ];
+  }
+
+  Map<String, MediaItem> get _byKey =>
+      {for (final i in [..._live, ..._movies, ..._series]) i.favKey: i};
 
   List<MediaItem> get favoriteItems => [
         ...live,
@@ -248,6 +465,77 @@ class IptvController extends ChangeNotifier {
     if (!favorites.remove(i.favKey)) favorites.add(i.favKey);
     notifyListeners();
     await storage.saveFavorites(s.id, favorites);
+  }
+
+  Future<void> clearFavorites() async {
+    final s = active;
+    favorites = {};
+    notifyListeners();
+    if (s != null) await storage.saveFavorites(s.id, {});
+  }
+
+  List<MediaItem> itemsOfList(CustomList l) {
+    final map = _byKey;
+    return [
+      for (final k in l.keys)
+        if (map[k] != null && !isHidden(map[k]!)) map[k]!
+    ];
+  }
+
+  Future<void> _saveLists() async {
+    notifyListeners();
+    final s = active;
+    if (s != null) await storage.saveCustomLists(s.id, customLists);
+  }
+
+  Future<CustomList> createList(String name) async {
+    final l = CustomList(
+        id: DateTime.now().microsecondsSinceEpoch.toString(), name: name.trim());
+    customLists = [...customLists, l];
+    await _saveLists();
+    return l;
+  }
+
+  Future<void> renameList(CustomList l, String name) async {
+    customLists = [
+      for (final e in customLists) e.id == l.id ? e.copyWith(name: name.trim()) : e
+    ];
+    await _saveLists();
+  }
+
+  Future<void> deleteList(CustomList l) async {
+    customLists = customLists.where((e) => e.id != l.id).toList();
+    await _saveLists();
+  }
+
+  bool isInList(CustomList l, MediaItem i) => l.keys.contains(i.favKey);
+
+  Future<void> toggleInList(CustomList l, MediaItem i) async {
+    customLists = [
+      for (final e in customLists)
+        if (e.id != l.id)
+          e
+        else
+          e.copyWith(
+              keys: e.keys.contains(i.favKey)
+                  ? (List.of(e.keys)..remove(i.favKey))
+                  : [...e.keys, i.favKey])
+    ];
+    await _saveLists();
+  }
+
+  Future<void> moveInList(CustomList l, int from, int to) async {
+    final keys = List.of(itemsOfList(l).map((e) => e.favKey));
+    if (from < 0 || from >= keys.length) return;
+    final k = keys.removeAt(from);
+    keys.insert(to.clamp(0, keys.length), k);
+    // Gizli öğeleri listenin sonunda koru.
+    final rest = l.keys.where((x) => !keys.contains(x));
+    customLists = [
+      for (final e in customLists)
+        e.id == l.id ? e.copyWith(keys: [...keys, ...rest]) : e
+    ];
+    await _saveLists();
   }
 
   /// Türkçe karakterleri de dikkate alan basit arama.

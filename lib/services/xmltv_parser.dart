@@ -6,9 +6,11 @@ import '../models/models.dart';
 class XmltvParser {
   /// channelId -> başlangıç saatine göre sıralı programlar.
   static Map<String, List<EpgProgram>> parse(String xml,
-      {DateTime? from, DateTime? to}) {
+      {DateTime? from, DateTime? to, Map<String, String>? channelNames}) {
     final result = <String, List<EpgProgram>>{};
     String? channel;
+    String? channelTag; // <channel id="..."> içindeyken
+    bool inDisplayName = false;
     DateTime? start;
     DateTime? stop;
     String? title;
@@ -18,7 +20,15 @@ class XmltvParser {
 
     for (final event in parseEvents(xml)) {
       if (event is XmlStartElementEvent) {
-        if (event.name == 'programme') {
+        if (event.name == 'channel' && channelNames != null) {
+          for (final a in event.attributes) {
+            if (a.name == 'id') channelTag = a.value;
+          }
+          if (event.isSelfClosing) channelTag = null;
+        } else if (event.name == 'display-name' && channelTag != null) {
+          inDisplayName = true;
+          buffer.clear();
+        } else if (event.name == 'programme') {
           String? attr(String n) {
             for (final a in event.attributes) {
               if (a.name == n) return a.value;
@@ -38,13 +48,21 @@ class XmltvParser {
           buffer.clear();
         }
       } else if (event is XmlTextEvent || event is XmlCDATAEvent) {
-        if (currentTag != null) {
+        if (currentTag != null || inDisplayName) {
           buffer.write(event is XmlTextEvent
               ? event.value
               : (event as XmlCDATAEvent).value);
         }
       } else if (event is XmlEndElementEvent) {
-        if (event.name == 'title' && currentTag == 'title') {
+        if (event.name == 'display-name' && inDisplayName) {
+          inDisplayName = false;
+          final name = buffer.toString().trim();
+          if (name.isNotEmpty && channelTag != null) {
+            channelNames!.putIfAbsent(name, () => channelTag!);
+          }
+        } else if (event.name == 'channel') {
+          channelTag = null;
+        } else if (event.name == 'title' && currentTag == 'title') {
           title ??= buffer.toString().trim();
           currentTag = null;
         } else if (event.name == 'desc' && currentTag == 'desc') {
@@ -94,5 +112,19 @@ class XmltvParser {
     final minutes =
         int.parse(off.substring(1, 3)) * 60 + int.parse(off.substring(3, 5));
     return t.subtract(Duration(minutes: sign * minutes));
+  }
+}
+
+/// Rehber verisi ve kanal adı -> rehber kimliği eşlemesi.
+class EpgData {
+  final Map<String, List<EpgProgram>> programs;
+  final Map<String, String> names;
+  const EpgData(this.programs, this.names);
+
+  static EpgData parse(String xml, DateTime from, DateTime to) {
+    final names = <String, String>{};
+    final programs =
+        XmltvParser.parse(xml, from: from, to: to, channelNames: names);
+    return EpgData(programs, names);
   }
 }

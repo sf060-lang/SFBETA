@@ -3,6 +3,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'screens/home_screen.dart';
 import 'services/storage.dart';
+import 'theme.dart';
 import 'state/iptv_controller.dart';
 
 void main() {
@@ -24,15 +25,8 @@ class SfBetaApp extends StatelessWidget {
         title: 'SFBETA',
         debugShowCheckedModeBanner: false,
         themeMode: ThemeMode.dark,
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.dark,
-          colorSchemeSeed: const Color(0xFF00B4D8),
-        ),
-        theme: ThemeData(
-          useMaterial3: true,
-          colorSchemeSeed: const Color(0xFF00B4D8),
-        ),
+        darkTheme: buildTheme(),
+        theme: buildTheme(),
         home: const HomeScreen(),
       ),
     );

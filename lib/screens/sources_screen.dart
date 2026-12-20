@@ -13,19 +13,19 @@ class SourcesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = IptvScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Listelerim')),
+      appBar: AppBar(title: const Text('Kaynaklar')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddSourceScreen())),
         icon: const Icon(Icons.add),
-        label: const Text('Liste ekle'),
+        label: const Text('Kaynak ekle'),
       ),
       body: c.sources.isEmpty
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Text(
-                  'Henüz liste yok.\nM3U bağlantını ya da Xtream bilgilerini ekle.',
+                  'Henüz kaynak yok.\nM3U bağlantını ya da Xtream bilgilerini ekle.',
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -53,7 +53,7 @@ class SourcesScreen extends StatelessWidget {
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (_) => AlertDialog(
-                                title: const Text('Liste silinsin mi?'),
+                                title: const Text('Kaynak silinsin mi?'),
                                 content: Text(s.name),
                                 actions: [
                                   TextButton(
@@ -152,7 +152,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Liste ekle')),
+      appBar: AppBar(title: const Text('Kaynak ekle')),
       body: Form(
         key: _form,
         child: ListView(

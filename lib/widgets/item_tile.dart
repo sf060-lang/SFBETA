@@ -5,13 +5,22 @@ import '../models/models.dart';
 import '../screens/player_screen.dart';
 import '../screens/series_screen.dart';
 import '../state/iptv_controller.dart';
+import '../theme.dart';
+import 'epg_sheet.dart';
+import 'list_sheet.dart';
 
-/// Kanal, film ya da dizi satırı.
+/// Kanal, film ya da dizi satırı. Canlı kanallarda şu an ve sonra
+/// yayınlanacak programı gösterir.
 class ItemTile extends StatelessWidget {
   final MediaItem item;
   final List<MediaItem> playlist;
+  final Widget? trailingExtra;
 
-  const ItemTile({super.key, required this.item, this.playlist = const []});
+  const ItemTile(
+      {super.key,
+      required this.item,
+      this.playlist = const [],
+      this.trailingExtra});
 
   static void open(BuildContext context, MediaItem item,
       {List<MediaItem> playlist = const []}) {
@@ -33,57 +42,238 @@ class ItemTile extends StatelessWidget {
     );
   }
 
+  static void showMenu(BuildContext context, MediaItem item) {
+    final c = IptvScope.of(context);
+    final fav = c.isFavorite(item);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: SfColors.surface,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Logo(url: item.logo, type: item.type, name: item.name),
+              title: Text(item.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(item.group),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.play_circle_fill, color: SfColors.green),
+              title: const Text('Oynat'),
+              onTap: () {
+                Navigator.pop(sheet);
+                open(context, item);
+              },
+            ),
+            ListTile(
+              leading: Icon(fav ? Icons.star : Icons.star_border,
+                  color: SfColors.yellow),
+              title: Text(fav ? 'Favorilerden çıkar' : 'Favorilere ekle'),
+              onTap: () {
+                Navigator.pop(sheet);
+                c.toggleFavorite(item);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.playlist_add, color: SfColors.cyan),
+              title: const Text('Listeye ekle'),
+              onTap: () {
+                Navigator.pop(sheet);
+                showAddToListSheet(context, item);
+              },
+            ),
+            if (item.type == ContentType.live)
+              ListTile(
+                leading: const Icon(Icons.event_note, color: SfColors.orange),
+                title: const Text('Yayın akışı'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  showEpgSheet(context, item);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = IptvScope.of(context);
-    final now = item.type == ContentType.live ? c.nowPlaying(item) : null;
+    final isLive = item.type == ContentType.live;
+    final now = isLive ? c.nowPlaying(item) : null;
+    final next = isLive ? c.nextProgram(item) : null;
     final fav = c.isFavorite(item);
-    return ListTile(
-      leading: Logo(url: item.logo, type: item.type),
-      title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(now?.title ?? item.group,
-          maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: IconButton(
-        tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle',
-        icon: Icon(fav ? Icons.star : Icons.star_border,
-            color: fav ? Colors.amber : null),
-        onPressed: () => c.toggleFavorite(item),
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => open(context, item, playlist: playlist),
+          onLongPress: () => showMenu(context, item),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+            child: Row(
+              children: [
+                Logo(url: item.logo, type: item.type, name: item.name),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 15)),
+                      const SizedBox(height: 2),
+                      if (now != null) ...[
+                        Text('Şimdi: ${now.title}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: SfColors.cyan, fontSize: 13)),
+                        const SizedBox(height: 4),
+                        EpgProgress(program: now),
+                      ] else
+                        Text(item.group,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white60, fontSize: 13)),
+                      if (next != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                              'Sonra ${hm(next.start)}: ${next.title}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white54, fontSize: 12)),
+                        ),
+                    ],
+                  ),
+                ),
+                if (trailingExtra != null) trailingExtra!,
+                IconButton(
+                  tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                  icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: fav ? SfColors.yellow : Colors.white54),
+                  onPressed: () => c.toggleFavorite(item),
+                ),
+                IconButton(
+                  tooltip: 'Diğer',
+                  icon: const Icon(Icons.more_vert, color: Colors.white54),
+                  onPressed: () => showMenu(context, item),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      onTap: () => open(context, item, playlist: playlist),
     );
   }
+}
+
+/// Programın ne kadarının geçtiğini gösteren çubuk.
+class EpgProgress extends StatelessWidget {
+  final EpgProgram program;
+  const EpgProgress({super.key, required this.program});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now().toUtc();
+    final total = program.stop.difference(program.start).inSeconds;
+    final done = now.difference(program.start).inSeconds;
+    final v = total <= 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
+    return Row(
+      children: [
+        Text(hm(program.start),
+            style: const TextStyle(fontSize: 11, color: Colors.white54)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: v,
+              minHeight: 4,
+              backgroundColor: Colors.white12,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(hm(program.stop),
+            style: const TextStyle(fontSize: 11, color: Colors.white54)),
+      ],
+    );
+  }
+}
+
+String hm(DateTime utc) {
+  final t = utc.toLocal();
+  return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }
 
 class Logo extends StatelessWidget {
   final String? url;
   final ContentType type;
+  final String name;
   final double size;
-  const Logo({super.key, this.url, required this.type, this.size = 48});
+  const Logo(
+      {super.key, this.url, required this.type, this.name = '', this.size = 50});
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Icon(
-      switch (type) {
-        ContentType.live => Icons.tv,
-        ContentType.movie => Icons.movie_outlined,
-        ContentType.series => Icons.video_library_outlined,
-      },
-      size: size * 0.6,
+    final colors = SfColors.forText(name.isEmpty ? type.name : name);
+    final letter = name.trim().isEmpty ? '' : name.trim()[0].toUpperCase();
+    final fallback = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: colors),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      alignment: Alignment.center,
+      child: letter.isEmpty
+          ? Icon(
+              switch (type) {
+                ContentType.live => Icons.live_tv,
+                ContentType.movie => Icons.movie,
+                ContentType.series => Icons.video_library,
+              },
+              color: Colors.white,
+              size: size * 0.5)
+          : Text(letter,
+              style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: size * 0.42)),
     );
     return SizedBox(
       width: size,
       height: size,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: url == null
-            ? Center(child: fallback)
-            : CachedNetworkImage(
-                imageUrl: url!,
-                fit: BoxFit.contain,
-                errorWidget: (_, __, ___) => Center(child: fallback),
-                placeholder: (_, __) => Center(child: fallback),
+      child: url == null
+          ? fallback
+          : Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
               ),
-      ),
+              padding: const EdgeInsets.all(3),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: CachedNetworkImage(
+                  imageUrl: url!,
+                  fit: BoxFit.contain,
+                  errorWidget: (_, __, ___) => fallback,
+                  placeholder: (_, __) => fallback,
+                ),
+              ),
+            ),
     );
   }
 }

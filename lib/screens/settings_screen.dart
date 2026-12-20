@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
+import '../theme.dart';
+import '../widgets/item_tile.dart';
+import '../widgets/pin_dialog.dart';
 import 'sources_screen.dart';
 
 /// Ayarlar: listeler, canlı yayın biçimi, tarayıcı kimliği, rehber.
@@ -23,12 +26,42 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ayarlar')),
-      body: ListView(
+      body: GradientBackground(
+        child: ListView(
         children: [
-          header('IPTV listeleri'),
+          header('Yetişkin içerik kilidi'),
+          ..._lockSection(context, c),
+          header('Otomatik güncelleme'),
+          SwitchListTile(
+            secondary: const Icon(Icons.update_rounded, color: SfColors.green),
+            title: const Text('Kanalları 24 saatte bir güncelle'),
+            subtitle: const Text(
+                'Uygulama açılırken liste 24 saatten eskiyse yeni kanallar indirilir.'),
+            value: s.autoRefreshDaily,
+            onChanged: (v) => c.updateSettings(s.copyWith(autoRefreshDaily: v)),
+          ),
+          if (c.active != null)
+            ListTile(
+              leading: const Icon(Icons.history_rounded),
+              title: const Text('Son güncelleme'),
+              subtitle: Text(c.lastRefresh == null
+                  ? 'Henüz yok'
+                  : '${c.lastRefresh!.day}.${c.lastRefresh!.month}.${c.lastRefresh!.year} ${hm(c.lastRefresh!.toUtc())}'),
+              trailing: FilledButton.tonal(
+                onPressed: c.loading || c.refreshingInBackground
+                    ? null
+                    : () {
+                        c.reload();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Liste güncelleniyor...')));
+                      },
+                child: const Text('Şimdi güncelle'),
+              ),
+            ),
+          header('IPTV kaynakları'),
           ListTile(
-            leading: const Icon(Icons.playlist_play),
-            title: const Text('Listelerim'),
+            leading: const Icon(Icons.dns_rounded),
+            title: const Text('Kaynaklar'),
             subtitle: Text(c.active == null
                 ? '${c.sources.length} kayıtlı liste'
                 : 'Etkin: ${c.active!.name} · ${c.sources.length} kayıtlı liste'),
@@ -42,17 +75,6 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const AddSourceScreen())),
           ),
-          if (c.active != null)
-            ListTile(
-              leading: const Icon(Icons.refresh),
-              title: const Text('Listeyi yenile'),
-              subtitle: const Text('Kanalları ve rehberi yeniden indirir'),
-              onTap: () {
-                c.reload();
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Liste yenileniyor...')));
-              },
-            ),
           header('Oynatma'),
           const ListTile(
             leading: Icon(Icons.live_tv),
@@ -167,13 +189,142 @@ class SettingsScreen extends StatelessWidget {
           const AboutListTile(
             icon: Icon(Icons.info_outline),
             applicationName: 'SFBETA',
-            applicationVersion: '1.1.0',
+            applicationVersion: '1.2.0',
             applicationLegalese:
                 'Kendi IPTV listeni oynatır. Uygulamada kanal ya da yayın yoktur.',
             child: Text('Hakkında'),
           ),
           const SizedBox(height: 24),
         ],
+      ),
+      ),
+    );
+  }
+
+  List<Widget> _lockSection(BuildContext context, IptvController c) {
+    void toast(String t) =>
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+    if (!c.pinSet) {
+      return [
+        ListTile(
+          leading: const Icon(Icons.shield_outlined, color: SfColors.pink),
+          title: const Text('Şifre belirle'),
+          subtitle: const Text(
+              'Yetişkin kanalları şifreyle gizlenir. Adında XXX, +18, Adult gibi ifadeler olan gruplar kendiliğinden bulunur.'),
+          onTap: () async {
+            final pin = await askPin(context,
+                title: 'Yeni şifre',
+                message: 'En az 4 rakamlı bir şifre belirle.',
+                confirm: true);
+            if (pin == null) return;
+            await c.setPin(pin);
+            toast('Kilit açıldı: yetişkin kanallar artık gizli.');
+          },
+        ),
+      ];
+    }
+    return [
+      ListTile(
+        leading: Icon(
+            c.adultUnlocked ? Icons.lock_open_rounded : Icons.lock_rounded,
+            color: c.adultUnlocked ? SfColors.orange : SfColors.green),
+        title: Text(c.adultUnlocked
+            ? 'Kilit geçici olarak açık'
+            : 'Kilit açık: ${c.hiddenCount} içerik gizli'),
+        subtitle: Text(c.adultUnlocked
+            ? 'Gizli kanallar görünüyor. Uygulama kapanınca yeniden kilitlenir.'
+            : 'Görmek için IPTV ekranındaki kilit simgesine dokun.'),
+        trailing: c.adultUnlocked
+            ? TextButton(onPressed: c.lockAdult, child: const Text('Kilitle'))
+            : TextButton(
+                onPressed: () => unlockWithPin(context),
+                child: const Text('Kilidi aç')),
+      ),
+      ListTile(
+        leading: const Icon(Icons.checklist_rounded),
+        title: const Text('Gizlenen grupları seç'),
+        subtitle: const Text('Hangi grupların gizleneceğini elle değiştir'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          if (!await unlockWithPin(context)) return;
+          if (!context.mounted) return;
+          Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const AdultGroupsScreen()));
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.password_rounded),
+        title: const Text('Şifreyi değiştir'),
+        onTap: () async {
+          final old = await askPin(context, title: 'Mevcut şifre');
+          if (old == null) return;
+          if (!await c.storage.checkPin(old)) {
+            toast('Şifre yanlış.');
+            return;
+          }
+          if (!context.mounted) return;
+          final pin =
+              await askPin(context, title: 'Yeni şifre', confirm: true);
+          if (pin == null) return;
+          await c.setPin(pin);
+          toast('Şifre değiştirildi.');
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.no_encryption_gmailerrorred_rounded,
+            color: Colors.redAccent),
+        title: const Text('Kilidi kaldır'),
+        subtitle: const Text('Tüm kanallar herkese görünür'),
+        onTap: () async {
+          final old = await askPin(context, title: 'Mevcut şifre');
+          if (old == null) return;
+          final ok = await c.removePin(old);
+          toast(ok ? 'Kilit kaldırıldı.' : 'Şifre yanlış.');
+        },
+      ),
+    ];
+  }
+}
+
+/// Grupların yetişkin olarak işaretlenip işaretlenmediğini düzenler.
+class AdultGroupsScreen extends StatelessWidget {
+  const AdultGroupsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = IptvScope.of(context);
+    const types = [
+      (ContentType.live, 'Canlı TV'),
+      (ContentType.movie, 'Filmler'),
+      (ContentType.series, 'Diziler'),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Gizlenen gruplar')),
+      body: GradientBackground(
+        child: ListView(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                  'İşaretli gruplar şifre girilmeden görünmez. Adı yetişkin içeriği andıran gruplar kendiliğinden işaretlenir.'),
+            ),
+            for (final (type, label) in types)
+              if (c.allGroupsOf(type).isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Text(label,
+                      style: const TextStyle(
+                          color: SfColors.pink, fontWeight: FontWeight.bold)),
+                ),
+                for (final g in c.allGroupsOf(type))
+                  SwitchListTile(
+                    title: Text(g),
+                    value: c.isGroupAdult(type, g),
+                    onChanged: (v) => c.setGroupAdult(type, g, v),
+                  ),
+              ],
+          ],
+        ),
       ),
     );
   }

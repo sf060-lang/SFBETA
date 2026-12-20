@@ -1,148 +1,296 @@
 import 'package:flutter/material.dart';
 
 import '../state/iptv_controller.dart';
+import '../theme.dart';
+import '../widgets/item_tile.dart';
 import 'iptv_screen.dart';
+import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'sources_screen.dart';
 
-/// Ana ekran: bölümler arasından seçim yapılır.
+/// Ana ekran: karşılama, IPTV bölümü ve hızlı geçiş kutuları.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  static String greeting() {
+    final h = DateTime.now().hour;
+    if (h < 6) return 'İyi geceler';
+    if (h < 12) return 'Günaydın';
+    if (h < 18) return 'İyi günler';
+    return 'İyi akşamlar';
+  }
+
+  void _openIptv(BuildContext context, int tab) {
+    final c = IptvScope.of(context);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => c.active == null
+            ? const SourcesScreen()
+            : IptvScreen(initialTab: tab),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = IptvScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final tiles = [
+      _Tile('Canlı TV', Icons.live_tv_rounded, '${c.live.length} kanal',
+          SfColors.palette[0], () => _openIptv(context, IptvScreen.tabLive)),
+      _Tile('Rehber', Icons.event_note_rounded,
+          c.hasEpg ? 'Şimdi ve sonra' : 'Yayın akışı', SfColors.palette[2],
+          () => _openIptv(context, IptvScreen.tabGuide)),
+      _Tile('Filmler', Icons.movie_rounded, '${c.movies.length} film',
+          SfColors.palette[1], () => _openIptv(context, IptvScreen.tabMovies)),
+      _Tile('Diziler', Icons.video_library_rounded, '${c.series.length} dizi',
+          SfColors.palette[4], () => _openIptv(context, IptvScreen.tabSeries)),
+      _Tile('Favoriler', Icons.star_rounded, '${c.favoriteItems.length} içerik',
+          SfColors.palette[5], () => _openIptv(context, IptvScreen.tabFav)),
+      _Tile('Listelerim', Icons.queue_music_rounded,
+          '${c.customLists.length} liste', SfColors.palette[3],
+          () => _openIptv(context, IptvScreen.tabLists)),
+      _Tile('Kaynaklar', Icons.dns_rounded, '${c.sources.length} kaynak',
+          SfColors.palette[6], () {
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const SourcesScreen()));
+      }),
+      _Tile('Ayarlar', Icons.settings_rounded, 'Kilit, güncelleme, oynatma',
+          SfColors.palette[7], () {
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const SettingsScreen()));
+      }),
+    ];
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('SFBETA',
-            style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 2)),
-        centerTitle: true,
-        actions: [
+      body: GradientBackground(
+        child: SafeArea(
+          child: LayoutBuilder(builder: (context, box) {
+            final width = box.maxWidth.clamp(0.0, 1100.0) - 32;
+            final cols = width > 900 ? 4 : (width > 560 ? 3 : 2);
+            return Center(
+              child: SizedBox(
+                width: width,
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(child: _header(context, c)),
+                    SliverToBoxAdapter(child: _hero(context, c)),
+                    if (c.updateMessage != null)
+                      SliverToBoxAdapter(child: _updateBanner(c)),
+                    SliverPadding(
+                      padding: const EdgeInsets.only(top: 12, bottom: 24),
+                      sliver: SliverGrid.count(
+                        crossAxisCount: cols,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: 1.25,
+                        children: [for (final t in tiles) _TileCard(t)],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, IptvController c) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const GradientText('SFBETA',
+                    style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3)),
+                Text('${greeting()}, hoş geldin!',
+                    style: const TextStyle(color: Colors.white70, fontSize: 15)),
+              ],
+            ),
+          ),
+          if (c.active != null)
+            IconButton(
+              tooltip: 'Ara',
+              icon: const Icon(Icons.search_rounded, size: 28),
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SearchScreen())),
+            ),
           IconButton(
             tooltip: 'Ayarlar',
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Icons.settings_rounded, size: 28),
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
       ),
-      body: LayoutBuilder(builder: (context, box) {
-        final cards = [
-          _SectionCard(
-            icon: Icons.live_tv_rounded,
-            title: 'IPTV',
-            subtitle: c.active == null
-                ? 'Kendi listeni ekle'
-                : '${c.active!.name} · ${c.live.length} kanal',
-            color: scheme.primary,
-            onTap: () {
-              if (c.active == null) {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const SourcesScreen()));
-              } else {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const IptvScreen()));
-              }
-            },
-          ),
-          _SectionCard(
-            icon: Icons.playlist_add_rounded,
-            title: 'Listelerim',
-            subtitle: '${c.sources.length} kayıtlı kaynak',
-            color: scheme.tertiary,
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SourcesScreen())),
-          ),
-          _SectionCard(
-            icon: Icons.settings_rounded,
-            title: 'Ayarlar',
-            subtitle: 'Liste, oynatma ve rehber ayarları',
-            color: scheme.secondary,
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          ),
-        ];
-        final width = box.maxWidth.clamp(0.0, 1000.0) - 40;
-        final columns = width > 760 ? 3 : (width > 480 ? 2 : 1);
-        return Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: SizedBox(
-              width: width,
-              child: Wrap(
-                children: [
-                  for (final card in cards)
-                    SizedBox(width: width / columns, child: card),
-                ],
-              ),
-            ),
-          ),
-        );
-      }),
     );
   }
-}
 
-class _SectionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _SectionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            height: 180,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0.08)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            padding: const EdgeInsets.all(20),
+  Widget _hero(BuildContext context, IptvController c) {
+    final hasSource = c.active != null;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: SfColors.brand,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+              color: SfColors.pink.withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, 10)),
+        ],
+      ),
+      padding: const EdgeInsets.all(22),
+      child: Row(
+        children: [
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(icon, size: 48, color: color),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold)),
-                      Text(subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium),
-                    ],
+                const Text('IPTV',
+                    style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white)),
+                const SizedBox(height: 4),
+                Text(
+                  !hasSource
+                      ? 'Başlamak için kendi IPTV listeni ekle.'
+                      : c.loading
+                          ? 'Kanallar yükleniyor...'
+                          : '${c.active!.name} · ${c.live.length} canlı kanal',
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                ),
+                if (hasSource && c.lastRefresh != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      c.refreshingInBackground
+                          ? 'Liste güncelleniyor...'
+                          : 'Son güncelleme: ${_when(c.lastRefresh!)}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
                   ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: SfColors.purple,
+                  ),
+                  onPressed: () => _openIptv(context, IptvScreen.tabLive),
+                  icon: Icon(hasSource ? Icons.play_arrow_rounded : Icons.add),
+                  label: Text(hasSource ? 'İzlemeye başla' : 'Liste ekle'),
                 ),
               ],
             ),
+          ),
+          const Icon(Icons.connected_tv_rounded,
+              size: 84, color: Colors.white24),
+        ],
+      ),
+    );
+  }
+
+  Widget _updateBanner(IptvController c) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        decoration: BoxDecoration(
+          color: SfColors.green.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: SfColors.green.withValues(alpha: 0.5)),
+        ),
+        child: ListTile(
+          leading: const Icon(Icons.auto_awesome, color: SfColors.green),
+          title: Text(c.updateMessage!),
+          trailing: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: c.clearUpdateMessage,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _when(DateTime t) {
+    final now = DateTime.now();
+    final sameDay =
+        t.year == now.year && t.month == now.month && t.day == now.day;
+    final time = hm(t.toUtc());
+    return sameDay ? 'bugün $time' : '${t.day}.${t.month}.${t.year} $time';
+  }
+}
+
+class _Tile {
+  final String title;
+  final IconData icon;
+  final String subtitle;
+  final List<Color> colors;
+  final VoidCallback onTap;
+  _Tile(this.title, this.icon, this.subtitle, this.colors, this.onTap);
+}
+
+class _TileCard extends StatelessWidget {
+  final _Tile t;
+  const _TileCard(this.t);
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: t.onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                t.colors[0].withValues(alpha: 0.85),
+                t.colors[1].withValues(alpha: 0.85),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.all(8),
+                child: Icon(t.icon, color: Colors.white, size: 26),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(t.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white)),
+                  Text(t.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                ],
+              ),
+            ],
           ),
         ),
       ),
