@@ -201,6 +201,10 @@ enum LiveFormat { ts, m3u8 }
 /// Yayın isteklerinde gönderilecek tarayıcı kimliği (User-Agent).
 enum UserAgentMode { vlc, player, custom }
 
+/// Oynatıcı motoru. Otomatik: Android'de canlı kanallar ExoPlayer ile,
+/// diğerleri MPV ile oynar.
+enum PlayerEngine { auto, exo, mpv }
+
 class AppSettings {
   final LiveFormat liveFormat;
   final UserAgentMode userAgentMode;
@@ -210,6 +214,7 @@ class AppSettings {
   final int networkTimeoutSeconds;
   final bool autoRefreshDaily;
   final bool autoUpdateCheck;
+  final PlayerEngine playerEngine;
 
   const AppSettings({
     this.liveFormat = LiveFormat.ts,
@@ -220,6 +225,7 @@ class AppSettings {
     this.networkTimeoutSeconds = 30,
     this.autoRefreshDaily = true,
     this.autoUpdateCheck = true,
+    this.playerEngine = PlayerEngine.auto,
   });
 
   static const vlcUserAgent = 'VLC/3.0.21 LibVLC/3.0.21';
@@ -242,6 +248,7 @@ class AppSettings {
     int? networkTimeoutSeconds,
     bool? autoRefreshDaily,
     bool? autoUpdateCheck,
+    PlayerEngine? playerEngine,
   }) =>
       AppSettings(
         liveFormat: liveFormat ?? this.liveFormat,
@@ -253,6 +260,7 @@ class AppSettings {
             networkTimeoutSeconds ?? this.networkTimeoutSeconds,
         autoRefreshDaily: autoRefreshDaily ?? this.autoRefreshDaily,
         autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
+        playerEngine: playerEngine ?? this.playerEngine,
       );
 
   Map<String, dynamic> toJson() => {
@@ -264,6 +272,7 @@ class AppSettings {
         'networkTimeoutSeconds': networkTimeoutSeconds,
         'autoRefreshDaily': autoRefreshDaily,
         'autoUpdateCheck': autoUpdateCheck,
+        'playerEngine': playerEngine.name,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -281,6 +290,9 @@ class AppSettings {
       networkTimeoutSeconds:
           (j['networkTimeoutSeconds'] as int?) ?? d.networkTimeoutSeconds,
       autoRefreshDaily: (j['autoRefreshDaily'] as bool?) ?? d.autoRefreshDaily,
+      autoUpdateCheck: (j['autoUpdateCheck'] as bool?) ?? d.autoUpdateCheck,
+      playerEngine:
+          pick(PlayerEngine.values, j['playerEngine'], d.playerEngine),
     );
   }
 

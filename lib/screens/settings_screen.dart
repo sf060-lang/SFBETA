@@ -169,6 +169,34 @@ class SettingsScreen extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const AddSourceScreen())),
             ),
             header('Oynatma'),
+            Column(
+              children: [
+                const ListTile(
+                  leading: Icon(Icons.smart_display_rounded),
+                  title: Text('Oynatıcı motoru'),
+                  subtitle: Text(
+                      'Otomatik: Android\'de canlı kanallar ExoPlayer ile donanım hızlandırmalı oynar, '
+                      'açılmazsa MPV denenir. Kanal ağır çekim gibi oynarsa ya da açılmazsa diğerini seç.'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: SegmentedButton<PlayerEngine>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                          value: PlayerEngine.auto, label: Text('Otomatik')),
+                      ButtonSegment(
+                          value: PlayerEngine.exo, label: Text('ExoPlayer')),
+                      ButtonSegment(
+                          value: PlayerEngine.mpv, label: Text('MPV')),
+                    ],
+                    selected: {s.playerEngine},
+                    onSelectionChanged: (v) =>
+                        c.updateSettings(s.copyWith(playerEngine: v.first)),
+                  ),
+                ),
+              ],
+            ),
             Column(children: [
               const ListTile(
                 leading: Icon(Icons.live_tv),

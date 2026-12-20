@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sfbeta/services/playback.dart';
 import 'package:sfbeta/models/models.dart';
 import 'package:sfbeta/services/m3u_parser.dart';
 
@@ -48,5 +49,37 @@ http://example.com/c.ts
     expect(items[1].headers['User-Agent'], 'Kodi/20');
     expect(items[1].headers['Referer'], 'http://example.com/b');
     expect(items[2].headers, isEmpty);
+  });
+
+  test('oynatıcı motoru kaydedilir ve canlı kanallar için seçilir', () {
+    final s = AppSettings.fromJson(const AppSettings(
+            playerEngine: PlayerEngine.mpv, autoUpdateCheck: false)
+        .toJson());
+    expect(s.playerEngine, PlayerEngine.mpv);
+    expect(s.autoUpdateCheck, isFalse);
+
+    const live = MediaItem(
+        id: 'l',
+        name: 'K',
+        url: 'http://x/live/a/b/1.ts',
+        group: 'g',
+        type: ContentType.live);
+    const movie = MediaItem(
+        id: 'm',
+        name: 'F',
+        url: 'http://x/movie/a/b/1.mkv',
+        group: 'g',
+        type: ContentType.movie);
+    final auto = Playback(const AppSettings(), exoAvailable: true);
+    expect(auto.prefersExo(live), isTrue);
+    expect(auto.prefersExo(movie), isFalse);
+    final mpv = Playback(const AppSettings(playerEngine: PlayerEngine.mpv),
+        exoAvailable: true);
+    expect(mpv.prefersExo(live), isFalse);
+    final desktop = Playback(const AppSettings(), exoAvailable: false);
+    expect(desktop.prefersExo(live), isFalse);
+    final exo = Playback(const AppSettings(playerEngine: PlayerEngine.exo),
+        exoAvailable: true);
+    expect(exo.prefersExo(movie), isTrue);
   });
 }

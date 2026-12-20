@@ -15,7 +15,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Otomatik güncelleme:** Kanal listesi cihazda saklanır; uygulama açılırken 24 saatten eskiyse yeni kanallar indirilir.
 - **Yayın rehberi (EPG):** Kanal satırında şimdi ve sonra ne olduğu, Rehber sekmesinde tüm kanalların akışı.
   XMLTV bağlantısı (.xml ya da .xml.gz), listedeki `url-tvg` ya da Xtream sunucusunun rehberi kullanılır.
-- **Oynatıcı:** media_kit (libmpv) ile HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal.
+- **Oynatıcı:** Android'de canlı kanallar ExoPlayer ile donanım hızlandırmalı oynar (açılmazsa MPV denenir); filmler, diziler ve Windows/iOS'ta media_kit (libmpv). HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal. Ayarlar'dan motor seçilebilir.
 - **Hava durumu:** İlk açılışta konum sorulur (cihaz konumu ya da şehir seçimi); ana sayfada anlık hava durumu
   gösterilir. Konum yalnızca cihazda saklanır, veriler anahtarsız Open-Meteo servisinden gelir.
 - **İnternet hız testi:** Ayarlar'da gecikme, indirme ve yükleme hızını ölçer; bağlantının IPTV için yeterli olup olmadığını söyler.

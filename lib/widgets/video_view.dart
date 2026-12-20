@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:video_player/video_player.dart';
 
 import '../models/models.dart';
 import '../services/playback.dart';
@@ -29,11 +30,16 @@ class VideoView extends StatelessWidget {
           children: [
             ColoredBox(
               color: Colors.black,
-              child: Video(
-                controller: p.video,
-                controls:
-                    showControls ? AdaptiveVideoControls : NoVideoControls,
-              ),
+              child: p.usingExo
+                  ? (p.exo == null
+                      ? const SizedBox.shrink()
+                      : _ExoView(controller: p.exo!))
+                  : Video(
+                      controller: p.video,
+                      controls: showControls
+                          ? AdaptiveVideoControls
+                          : NoVideoControls,
+                    ),
             ),
             if (!p.started && p.error == null && p.url.isNotEmpty)
               const Center(child: CircularProgressIndicator()),
@@ -82,6 +88,29 @@ class VideoView extends StatelessWidget {
                 ),
               ),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// ExoPlayer görüntüsü: en-boy oranını koruyarak ortalar.
+class _ExoView extends StatelessWidget {
+  final VideoPlayerController controller;
+  const _ExoView({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, v, _) {
+        final ratio =
+            v.isInitialized && v.aspectRatio > 0 ? v.aspectRatio : 16 / 9;
+        return Center(
+          child: AspectRatio(
+            aspectRatio: ratio,
+            child: VideoPlayer(controller),
+          ),
         );
       },
     );

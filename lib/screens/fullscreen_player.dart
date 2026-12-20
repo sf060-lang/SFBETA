@@ -87,8 +87,9 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
             (k == LogicalKeyboardKey.select ||
                 k == LogicalKeyboardKey.enter ||
                 k == LogicalKeyboardKey.space))) {
-      p.player.playOrPause();
-      _showInfo(p.player.state.playing ? 'Duraklatıldı' : 'Oynatılıyor');
+      final wasPlaying = p.playing;
+      p.playOrPause();
+      _showInfo(wasPlaying ? 'Duraklatıldı' : 'Oynatılıyor');
       return KeyEventResult.handled;
     }
     if (_live &&
@@ -194,6 +195,9 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
                                 if (_osd != null)
                                   Text(_osd!,
                                       style: const TextStyle(fontSize: 15)),
+                                Text('Oynatıcı: ${p.engineName}',
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Colors.white60)),
                                 if (now != null) ...[
                                   Text('Şimdi: ${now.title}',
                                       maxLines: 1,
