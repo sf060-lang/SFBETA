@@ -4,6 +4,7 @@ import '../state/iptv_controller.dart';
 import '../theme.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/update_dialog.dart';
+import '../widgets/weather_card.dart';
 import 'iptv_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
@@ -81,6 +82,7 @@ class HomeScreen extends StatelessWidget {
                 child: CustomScrollView(
                   slivers: [
                     SliverToBoxAdapter(child: _header(context, c)),
+                    SliverToBoxAdapter(child: WeatherCard(weather: c.weather)),
                     SliverToBoxAdapter(child: _hero(context, c)),
                     if (c.availableUpdate != null)
                       SliverToBoxAdapter(child: _appUpdateBanner(context, c)),

@@ -53,7 +53,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(_label(), 'yazi:Kullanıcı adı');
     expect(tester.testTextInput.isVisible, isTrue);
-    await tester.enterText(find.widgetWithText(TextField, 'Kullanıcı adı'), 'serkan');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Kullanıcı adı'), 'serkan');
 
     // Yazarken aşağı ok da sonraki alana geçer.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

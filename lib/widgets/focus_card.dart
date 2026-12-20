@@ -176,3 +176,91 @@ class _FocusColumnState extends State<FocusColumn> {
     );
   }
 }
+
+/// Ayarlar gibi listelerde bir satırı sarar: satırın içindeki herhangi bir
+/// öğe (anahtar, düğme, kaydırıcı) kumandayla seçildiğinde bütün satır
+/// pembe-mor zemin, beyaz çerçeve ve parıltıyla öne çıkar.
+class FocusRow extends StatefulWidget {
+  final Widget child;
+  final EdgeInsetsGeometry margin;
+  const FocusRow(
+      {super.key,
+      required this.child,
+      this.margin = const EdgeInsets.symmetric(horizontal: 10, vertical: 3)});
+
+  @override
+  State<FocusRow> createState() => _FocusRowState();
+}
+
+class _FocusRowState extends State<FocusRow> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = _focused;
+    final theme = Theme.of(context);
+    final radius = BorderRadius.circular(16);
+    Widget child = widget.child;
+    if (f) {
+      child = Theme(
+        data: theme.copyWith(focusColor: Colors.transparent),
+        child: ListTileTheme.merge(
+          textColor: Colors.white,
+          iconColor: Colors.white,
+          titleTextStyle: theme.textTheme.titleMedium
+              ?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+          subtitleTextStyle: theme.textTheme.bodyMedium
+              ?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: Colors.white),
+            child: child,
+          ),
+        ),
+      );
+    }
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (v) => setState(() => _focused = v),
+      child: Padding(
+        padding: widget.margin,
+        child: AnimatedScale(
+          scale: f ? 1.02 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              gradient: f
+                  ? const LinearGradient(
+                      colors: [SfColors.pink, SfColors.purple],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    )
+                  : null,
+              color: f ? null : Colors.white.withValues(alpha: 0.04),
+              border: Border.all(
+                color: f ? Colors.white : Colors.transparent,
+                width: 3,
+              ),
+              boxShadow: f
+                  ? [
+                      BoxShadow(
+                          color: SfColors.pink.withValues(alpha: 0.6),
+                          blurRadius: 18,
+                          spreadRadius: 1),
+                    ]
+                  : null,
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

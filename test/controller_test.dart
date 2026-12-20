@@ -52,7 +52,11 @@ void main() {
       savedAt: DateTime.now().subtract(const Duration(hours: 2)),
       live: const [
         MediaItem(
-            id: 'a', name: 'Önbellek', url: 'u', group: 'G', type: ContentType.live)
+            id: 'a',
+            name: 'Önbellek',
+            url: 'u',
+            group: 'G',
+            type: ContentType.live)
       ],
       movies: const [],
       series: const [],
@@ -63,7 +67,8 @@ void main() {
     expect(c.error, isNull);
   });
 
-  test('24 saatten eski önbellek güncellenir ve yeni kanallar sayılır', () async {
+  test('24 saatten eski önbellek güncellenir ve yeni kanallar sayılır',
+      () async {
     storage.caches['s1'] = ContentCache(
       savedAt: DateTime.now().subtract(const Duration(hours: 30)),
       live: const [
@@ -85,12 +90,15 @@ void main() {
     }
     expect(c.live.length, 5);
     expect(c.updateMessage, contains('4 yeni içerik'));
-    expect(storage.caches['s1']!.savedAt.isAfter(
-        DateTime.now().subtract(const Duration(minutes: 1))), isTrue);
+    expect(
+        storage.caches['s1']!.savedAt
+            .isAfter(DateTime.now().subtract(const Duration(minutes: 1))),
+        isTrue);
   });
 
   test('otomatik güncelleme kapalıysa eski önbellek kullanılır', () async {
-    storage.settings = const AppSettings(autoEpg: false, autoRefreshDaily: false);
+    storage.settings =
+        const AppSettings(autoEpg: false, autoRefreshDaily: false);
     storage.caches['s1'] = ContentCache(
       savedAt: DateTime.now().subtract(const Duration(days: 3)),
       live: const [],
@@ -133,7 +141,8 @@ void main() {
     expect(c.live.length, 5);
   });
 
-  test('kendi listeleri oluşturulur, gizli kanallar listede görünmez', () async {
+  test('kendi listeleri oluşturulur, gizli kanallar listede görünmez',
+      () async {
     await c.init();
     await c.select(withFile(file.path));
     final l = await c.createList('Akşam');

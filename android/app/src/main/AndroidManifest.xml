@@ -5,6 +5,11 @@
     <!-- Android TV ve Fire TV: dokunmatik ekran zorunlu değil -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <!-- Yalnızca ana sayfadaki hava durumu için yaklaşık konum. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.network" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <application
         android:usesCleartextTraffic="true"
         android:label="SFBETA"

@@ -27,7 +27,11 @@ Future<IptvController> _controller() async {
       ],
       movies: const [
         MediaItem(
-            id: 'm1', name: 'Film', url: 'u', group: 'Aksiyon', type: ContentType.movie)
+            id: 'm1',
+            name: 'Film',
+            url: 'u',
+            group: 'Aksiyon',
+            type: ContentType.movie)
       ],
       series: const [],
     );

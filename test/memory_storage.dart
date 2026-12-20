@@ -1,5 +1,6 @@
 import 'package:sfbeta/models/models.dart';
 import 'package:sfbeta/services/storage.dart';
+import 'package:sfbeta/services/weather.dart';
 
 /// Testler için cihaz deposu yerine bellek kullanan depo.
 class MemoryStorage extends Storage {
@@ -56,4 +57,14 @@ class MemoryStorage extends Storage {
       caches[sourceId] = cache;
   @override
   Future<void> deleteCache(String sourceId) async => caches.remove(sourceId);
+  WeatherPlace? place;
+  bool asked = false;
+  @override
+  Future<WeatherPlace?> loadWeatherPlace() async => place;
+  @override
+  Future<void> saveWeatherPlace(WeatherPlace? p) async => place = p;
+  @override
+  Future<bool> weatherAsked() async => asked;
+  @override
+  Future<void> setWeatherAsked() async => asked = true;
 }

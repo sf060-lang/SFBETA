@@ -22,7 +22,10 @@ void main() {
               title: 'Gruplar',
               icon: Icons.folder,
               child: ListView(children: [
-                FocusCard(autofocus: true, onTap: () {}, builder: (_, __) => const Text('A')),
+                FocusCard(
+                    autofocus: true,
+                    onTap: () {},
+                    builder: (_, __) => const Text('A')),
                 FocusCard(onTap: () {}, builder: (_, __) => const Text('B')),
               ]),
             ),

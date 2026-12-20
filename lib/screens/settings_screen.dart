@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
+import '../widgets/focus_card.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/pin_dialog.dart';
 import '../widgets/update_dialog.dart';
 import 'sources_screen.dart';
+import 'speed_test_screen.dart';
+import '../widgets/weather_card.dart';
 import '../widgets/tv_field.dart';
 
 /// Ayarlar: listeler, canlı yayın biçimi, tarayıcı kimliği, rehber.
@@ -18,19 +21,13 @@ class SettingsScreen extends StatelessWidget {
     final c = IptvScope.of(context);
     final s = c.settings;
 
-    Widget header(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-          child: Text(text,
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.bold)),
-        );
+    Widget header(String text) => _Header(text);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ayarlar')),
       body: GradientBackground(
         child: ListView(
-          children: [
+          children: _rows([
             header('Uygulama sürümü'),
             ListTile(
               leading: const Icon(Icons.system_update_rounded,
@@ -72,6 +69,43 @@ class SettingsScreen extends StatelessWidget {
               value: s.autoUpdateCheck,
               onChanged: (v) =>
                   c.updateSettings(s.copyWith(autoUpdateCheck: v)),
+            ),
+            header('İnternet'),
+            ListTile(
+              leading: const Icon(Icons.speed_rounded, color: SfColors.cyan),
+              title: const Text('İnternet hız testi'),
+              subtitle: const Text(
+                  'Gecikme, indirme ve yükleme hızını ölç; IPTV için yeterli mi gör.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SpeedTestScreen())),
+            ),
+            header('Hava durumu'),
+            ListenableBuilder(
+              listenable: c.weather,
+              builder: (context, _) {
+                final w = c.weather;
+                return ListTile(
+                  leading: const Icon(Icons.location_on_rounded,
+                      color: SfColors.yellow),
+                  title: const Text('Hava durumu konumu'),
+                  subtitle: Text(w.locating
+                      ? 'Konum bulunuyor...'
+                      : w.place?.label ?? 'Belirlenmedi'),
+                  trailing: const Icon(Icons.edit_location_alt_rounded),
+                  onTap: () => askWeatherLocation(context, w),
+                );
+              },
+            ),
+            ListenableBuilder(
+              listenable: c.weather,
+              builder: (context, _) => ListTile(
+                leading: const Icon(Icons.location_off_rounded),
+                title: const Text('Konumu kaldır'),
+                subtitle: const Text('Ana sayfada hava durumu gösterilmez.'),
+                enabled: c.weather.place != null,
+                onTap: c.weather.clearPlace,
+              ),
             ),
             header('Yetişkin içerik kilidi'),
             ..._lockSection(context, c),
@@ -123,25 +157,27 @@ class SettingsScreen extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const AddSourceScreen())),
             ),
             header('Oynatma'),
-            const ListTile(
-              leading: Icon(Icons.live_tv),
-              title: Text('Canlı yayın biçimi (Xtream)'),
-              subtitle: Text(
-                  'Kanallar açılmıyorsa diğer biçimi dene. TS çoğu sunucuda çalışır.'),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SegmentedButton<LiveFormat>(
-                segments: const [
-                  ButtonSegment(value: LiveFormat.ts, label: Text('TS')),
-                  ButtonSegment(
-                      value: LiveFormat.m3u8, label: Text('HLS (m3u8)')),
-                ],
-                selected: {s.liveFormat},
-                onSelectionChanged: (v) =>
-                    c.updateSettings(s.copyWith(liveFormat: v.first)),
+            Column(children: [
+              const ListTile(
+                leading: Icon(Icons.live_tv),
+                title: Text('Canlı yayın biçimi (Xtream)'),
+                subtitle: Text(
+                    'Kanallar açılmıyorsa diğer biçimi dene. TS çoğu sunucuda çalışır.'),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: SegmentedButton<LiveFormat>(
+                  segments: const [
+                    ButtonSegment(value: LiveFormat.ts, label: Text('TS')),
+                    ButtonSegment(
+                        value: LiveFormat.m3u8, label: Text('HLS (m3u8)')),
+                  ],
+                  selected: {s.liveFormat},
+                  onSelectionChanged: (v) =>
+                      c.updateSettings(s.copyWith(liveFormat: v.first)),
+                ),
+              ),
+            ]),
             SwitchListTile(
               secondary: const Icon(Icons.swap_horiz),
               title: const Text('Açılmazsa diğer biçimi otomatik dene'),
@@ -149,29 +185,31 @@ class SettingsScreen extends StatelessWidget {
               onChanged: (v) =>
                   c.updateSettings(s.copyWith(autoRetryOtherFormat: v)),
             ),
-            ListTile(
-              leading: const Icon(Icons.badge_outlined),
-              title: const Text('Oynatıcı kimliği (User-Agent)'),
-              subtitle: Text(s.userAgent),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SegmentedButton<UserAgentMode>(
-                segments: const [
-                  ButtonSegment(value: UserAgentMode.vlc, label: Text('VLC')),
-                  ButtonSegment(
-                      value: UserAgentMode.player, label: Text('SFBETA')),
-                  ButtonSegment(
-                      value: UserAgentMode.custom, label: Text('Özel')),
-                ],
-                selected: {s.userAgentMode},
-                onSelectionChanged: (v) =>
-                    c.updateSettings(s.copyWith(userAgentMode: v.first)),
+            Column(children: [
+              ListTile(
+                leading: const Icon(Icons.badge_outlined),
+                title: const Text('Oynatıcı kimliği (User-Agent)'),
+                subtitle: Text(s.userAgent),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: SegmentedButton<UserAgentMode>(
+                  segments: const [
+                    ButtonSegment(value: UserAgentMode.vlc, label: Text('VLC')),
+                    ButtonSegment(
+                        value: UserAgentMode.player, label: Text('SFBETA')),
+                    ButtonSegment(
+                        value: UserAgentMode.custom, label: Text('Özel')),
+                  ],
+                  selected: {s.userAgentMode},
+                  onSelectionChanged: (v) =>
+                      c.updateSettings(s.copyWith(userAgentMode: v.first)),
+                ),
+              ),
+            ]),
             if (s.userAgentMode == UserAgentMode.custom)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: TvField(
                     label: 'Özel User-Agent',
                     builder: (context, node) => TextFormField(
@@ -187,20 +225,23 @@ class SettingsScreen extends StatelessWidget {
                               c.updateSettings(s.copyWith(customUserAgent: v)),
                         )),
               ),
-            ListTile(
-              leading: const Icon(Icons.timer_outlined),
-              title: const Text('Bağlantı bekleme süresi'),
-              subtitle: Text('${s.networkTimeoutSeconds} saniye'),
-            ),
-            Slider(
-              min: 10,
-              max: 60,
-              divisions: 10,
-              value: s.networkTimeoutSeconds.toDouble(),
-              label: '${s.networkTimeoutSeconds} sn',
-              onChanged: (v) => c
-                  .updateSettings(s.copyWith(networkTimeoutSeconds: v.round())),
-            ),
+            Column(children: [
+              ListTile(
+                leading: const Icon(Icons.timer_outlined),
+                title: const Text('Bağlantı bekleme süresi'),
+                subtitle: Text(
+                    '${s.networkTimeoutSeconds} saniye · sağ/sol okla değiştir'),
+              ),
+              Slider(
+                min: 10,
+                max: 60,
+                divisions: 10,
+                value: s.networkTimeoutSeconds.toDouble(),
+                label: '${s.networkTimeoutSeconds} sn',
+                onChanged: (v) => c.updateSettings(
+                    s.copyWith(networkTimeoutSeconds: v.round())),
+              ),
+            ]),
             header('Yayın rehberi'),
             SwitchListTile(
               secondary: const Icon(Icons.event_note),
@@ -246,8 +287,8 @@ class SettingsScreen extends StatelessWidget {
                   'Kendi IPTV listeni oynatır. Uygulamada kanal ya da yayın yoktur.',
               child: Text('Hakkında'),
             ),
-            const SizedBox(height: 24),
-          ],
+            const _Header(''),
+          ]),
         ),
       ),
     );
@@ -353,20 +394,13 @@ class AdultGroupsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Gizlenen gruplar')),
       body: GradientBackground(
         child: ListView(
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                  'İşaretli gruplar şifre girilmeden görünmez. Adı yetişkin içeriği andıran gruplar kendiliğinden işaretlenir.'),
-            ),
+          children: _rows([
+            const _Header(
+                'İşaretli gruplar şifre girilmeden görünmez. Adı yetişkin içeriği andıran gruplar kendiliğinden işaretlenir.',
+                plain: true),
             for (final (type, label) in types)
               if (c.allGroupsOf(type).isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(label,
-                      style: const TextStyle(
-                          color: SfColors.pink, fontWeight: FontWeight.bold)),
-                ),
+                _Header(label),
                 for (final g in c.allGroupsOf(type))
                   SwitchListTile(
                     title: Text(g),
@@ -374,9 +408,35 @@ class AdultGroupsScreen extends StatelessWidget {
                     onChanged: (v) => c.setGroupAdult(type, g, v),
                   ),
               ],
-          ],
+          ]),
         ),
       ),
+    );
+  }
+}
+
+/// Başlık dışındaki her satırı kumandada belirgin görünecek şekilde sarar.
+List<Widget> _rows(List<Widget> children) => [
+      for (final w in children) w is _Header ? w : FocusRow(child: w),
+    ];
+
+class _Header extends StatelessWidget {
+  final String text;
+  final bool plain;
+  const _Header(this.text, {this.plain = false});
+
+  @override
+  Widget build(BuildContext context) {
+    if (text.isEmpty) return const SizedBox(height: 24);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, plain ? 16 : 22, 16, 6),
+      child: plain
+          ? Text(text)
+          : Text(text,
+              style: const TextStyle(
+                  color: SfColors.pink,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15)),
     );
   }
 }

@@ -16,6 +16,10 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Yayın rehberi (EPG):** Kanal satırında şimdi ve sonra ne olduğu, Rehber sekmesinde tüm kanalların akışı.
   XMLTV bağlantısı (.xml ya da .xml.gz), listedeki `url-tvg` ya da Xtream sunucusunun rehberi kullanılır.
 - **Oynatıcı:** media_kit (libmpv) ile HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal.
+- **Hava durumu:** İlk açılışta konum sorulur (cihaz konumu ya da şehir seçimi); ana sayfada anlık hava durumu
+  gösterilir. Konum yalnızca cihazda saklanır, veriler anahtarsız Open-Meteo servisinden gelir.
+- **İnternet hız testi:** Ayarlar'da gecikme, indirme ve yükleme hızını ölçer; bağlantının IPTV için yeterli olup olmadığını söyler.
+- **Kumandaya uygun:** Seçili satır, sütun ve ayar seçeneği renkli zemin ve beyaz çerçeveyle belirgin görünür.
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
 - **Ayarlar:** Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
 - **Uygulama içi güncelleme:** Açılışta ve Ayarlar > Uygulama sürümü'nden yeni sürüm denetlenir. Android'de "Güncelle" ile APK indirilir ve kurulum ekranı açılır

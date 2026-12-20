@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import 'weather.dart';
 
 /// Kaynaklar (şifreler dahil) cihazın güvenli deposunda, favoriler ise
 /// yerel ayarlarda tutulur. Hiçbir bilgi başka bir sunucuya gönderilmez.
@@ -159,6 +160,35 @@ class Storage {
       await f.writeAsString(text, flush: true);
     } catch (_) {}
   }
+
+  // ---- Hava durumu konumu (yalnızca bu cihazda) ----
+  static const _placeKey = 'sfbeta.weather_place';
+  static const _placeAskedKey = 'sfbeta.weather_asked';
+
+  Future<WeatherPlace?> loadWeatherPlace() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_placeKey);
+    if (raw == null) return null;
+    try {
+      return WeatherPlace.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveWeatherPlace(WeatherPlace? place) async {
+    final p = await SharedPreferences.getInstance();
+    if (place == null) {
+      await p.remove(_placeKey);
+    } else {
+      await p.setString(_placeKey, jsonEncode(place.toJson()));
+    }
+  }
+
+  Future<bool> weatherAsked() async =>
+      (await SharedPreferences.getInstance()).getBool(_placeAskedKey) ?? false;
+
+  Future<void> setWeatherAsked() async =>
+      (await SharedPreferences.getInstance()).setBool(_placeAskedKey, true);
 
   Future<void> deleteCache(String sourceId) async {
     try {

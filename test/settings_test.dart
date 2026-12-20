@@ -8,7 +8,8 @@ void main() {
         'http://a.com:80/live/u/p/123.m3u8');
     expect(AppSettings.alternateLiveUrl('http://a.com/live/u/p/123.m3u8'),
         'http://a.com/live/u/p/123.ts');
-    expect(AppSettings.alternateLiveUrl('http://a.com/movie/u/p/1.mp4'), isNull);
+    expect(
+        AppSettings.alternateLiveUrl('http://a.com/movie/u/p/1.mp4'), isNull);
     expect(AppSettings.alternateLiveUrl('http://a.com/kanal.m3u8'), isNull);
   });
 

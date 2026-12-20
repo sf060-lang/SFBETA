@@ -12,6 +12,7 @@ import '../services/storage.dart';
 import '../services/updater.dart';
 import '../services/xmltv_parser.dart';
 import '../services/xtream_client.dart';
+import 'weather_controller.dart';
 
 /// Uygulamanın IPTV durumunu tutan denetleyici.
 class IptvController extends ChangeNotifier {
@@ -20,8 +21,11 @@ class IptvController extends ChangeNotifier {
   /// Uygulama sürümünü okuyup yeni sürümü denetlesin mi (testlerde kapalı).
   final bool appUpdates;
   final Updater updater;
-  IptvController(this.storage, {this.appUpdates = false, Updater? updater})
-      : updater = updater ?? Updater();
+  final WeatherController weather;
+  IptvController(this.storage,
+      {this.appUpdates = false, Updater? updater, WeatherController? weather})
+      : updater = updater ?? Updater(),
+        weather = weather ?? WeatherController(storage, online: appUpdates);
 
   // ---- Uygulama güncellemesi ----
   String appVersion = '';
@@ -173,6 +177,7 @@ class IptvController extends ChangeNotifier {
 
   Future<void> init() async {
     settings = await storage.loadSettings();
+    weather.init();
     if (appUpdates) {
       await _loadAppInfo();
       if (settings.autoUpdateCheck) checkForUpdate();
