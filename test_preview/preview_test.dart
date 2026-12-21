@@ -45,7 +45,7 @@ void main() {
       ..caches['s'] = ContentCache(
         savedAt: DateTime.now(),
         live: [
-          for (final (n, g) in [('TRT 1 HD', 'Ulusal'), ('Show TV', 'Ulusal'), ('Kanal D', 'Ulusal'), ('ATV', 'Ulusal'), ('Star TV', 'Ulusal'), ('TRT Spor', 'Spor'), ('beIN Sports 1', 'Spor'), ('CNN Türk', 'Haber'), ('NTV', 'Haber')])
+          for (final (n, g) in [('TRT 1 HD', 'Ulusal'), ('Show TV', 'Ulusal'), ('TR: Kanal D HD 1080p Yedek Yayın (Avrupa)', 'Ulusal'), ('ATV', 'Ulusal'), ('Star TV', 'Ulusal'), ('TRT Spor', 'Spor'), ('beIN Sports 1', 'Spor'), ('CNN Türk', 'Haber'), ('NTV', 'Haber')])
             MediaItem(id: n, name: n, url: 'http://example.com/live/u/p/$n.ts', group: g, type: ContentType.live),
         ],
         movies: const [],

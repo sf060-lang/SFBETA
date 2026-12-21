@@ -82,4 +82,27 @@ http://example.com/c.ts
         exoAvailable: true);
     expect(exo.prefersExo(movie), isTrue);
   });
+
+  test('ExoPlayer\'da sesi çıkmayan kanal MPV ile açılmak üzere hatırlanır',
+      () {
+    const live = MediaItem(
+        id: 'l',
+        name: 'K',
+        url: 'http://x/live/a/b/7.ts',
+        group: 'g',
+        type: ContentType.live);
+    Set<String>? saved;
+    Playback.mpvChannels.clear();
+    Playback.onMpvChannelsChanged = (u) => saved = u;
+    final p = Playback(const AppSettings(), exoAvailable: true);
+    expect(p.prefersExo(live), isTrue);
+    Playback.mpvChannels.add(live.url);
+    expect(p.prefersExo(live), isFalse);
+    expect(p.canSwitchEngine, isTrue);
+    expect(Playback(const AppSettings(), exoAvailable: false).canSwitchEngine,
+        isFalse);
+    Playback.mpvChannels.clear();
+    Playback.onMpvChannelsChanged = null;
+    expect(saved, isNull);
+  });
 }

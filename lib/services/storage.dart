@@ -161,6 +161,17 @@ class Storage {
     } catch (_) {}
   }
 
+  // ---- MPV ile açılacak kanallar (ExoPlayer'da sesi çıkmayanlar) ----
+  static const _mpvKey = 'sfbeta.mpv_channels';
+
+  Future<Set<String>> loadMpvChannels() async =>
+      ((await SharedPreferences.getInstance()).getStringList(_mpvKey) ?? [])
+          .toSet();
+
+  Future<void> saveMpvChannels(Set<String> urls) async =>
+      (await SharedPreferences.getInstance())
+          .setStringList(_mpvKey, urls.take(2000).toList());
+
   // ---- Hava durumu konumu (yalnızca bu cihazda) ----
   static const _placeKey = 'sfbeta.weather_place';
   static const _placeAskedKey = 'sfbeta.weather_asked';

@@ -257,7 +257,7 @@ class _GroupsViewState extends State<_GroupsView>
         return Row(
           children: [
             SizedBox(
-                width: isLive ? 250 : 300,
+                width: isLive ? 270 : 300,
                 child: FocusColumn(
                     title: 'Gruplar',
                     icon: Icons.folder_rounded,
@@ -300,7 +300,7 @@ class _GroupsViewState extends State<_GroupsView>
         const SizedBox(width: 12),
         Expanded(
           child: Text(label,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: focused ? 16 : 15,

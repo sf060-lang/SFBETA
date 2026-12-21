@@ -130,8 +130,8 @@ class ItemTile extends StatelessWidget {
       onLongPress: () => showMenu(context, item),
       builder: (context, focused) => Row(
         children: [
-          Logo(url: item.logo, type: item.type, name: item.name),
-          const SizedBox(width: 12),
+          Logo(url: item.logo, type: item.type, name: item.name, size: 44),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,13 +154,16 @@ class ItemTile extends StatelessWidget {
                     const SizedBox(width: 6),
                   ],
                   Expanded(
+                    // Uzun kanal adları iki satıra sığar.
                     child: Text(item.name,
-                        maxLines: 1,
+                        maxLines: 2,
+                        softWrap: true,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
+                            height: 1.15,
                             fontWeight:
                                 focused ? FontWeight.w800 : FontWeight.w600,
-                            fontSize: focused ? 16 : 15)),
+                            fontSize: 15)),
                   ),
                 ]),
                 const SizedBox(height: 2),
@@ -196,6 +199,9 @@ class ItemTile extends StatelessWidget {
           if (trailingExtra != null) trailingExtra!,
           IconButton(
             style: tvIconStyle,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle',
             icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded,
                 color: fav ? SfColors.yellow : Colors.white54),
@@ -203,6 +209,9 @@ class ItemTile extends StatelessWidget {
           ),
           IconButton(
             style: tvIconStyle,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             tooltip: 'Diğer',
             icon: const Icon(Icons.more_vert, color: Colors.white54),
             onPressed: () => showMenu(context, item),
@@ -355,7 +364,7 @@ class ItemGridTile extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(item.name,
-              maxLines: 2,
+              maxLines: 3,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

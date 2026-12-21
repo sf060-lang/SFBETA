@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/models.dart';
 import '../services/m3u_parser.dart';
+import '../services/playback.dart';
 import '../services/storage.dart';
 import '../services/updater.dart';
 import '../services/xmltv_parser.dart';
@@ -178,6 +179,10 @@ class IptvController extends ChangeNotifier {
   Future<void> init() async {
     settings = await storage.loadSettings();
     weather.init();
+    Playback.mpvChannels
+      ..clear()
+      ..addAll(await storage.loadMpvChannels());
+    Playback.onMpvChannelsChanged = storage.saveMpvChannels;
     if (appUpdates) {
       await _loadAppInfo();
       if (settings.autoUpdateCheck) checkForUpdate();

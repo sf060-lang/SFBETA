@@ -125,7 +125,7 @@ class _LiveBrowserState extends State<LiveBrowser> {
             SizedBox(
                 width: widget.grid
                     ? (box.maxWidth * 0.6).clamp(300.0, 700.0)
-                    : (box.maxWidth * 0.45).clamp(260.0, 440.0),
+                    : (box.maxWidth * 0.5).clamp(300.0, 560.0),
                 child: FocusColumn(
                     title: 'Kanallar (${widget.items.length})',
                     icon: Icons.live_tv_rounded,
@@ -226,10 +226,20 @@ class _Preview extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (p.canSwitchEngine)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: OutlinedButton.icon(
+                            onPressed: () => p.switchEngine(),
+                            icon: const Icon(Icons.volume_up_rounded),
+                            label: Text(
+                                'Ses ya da görüntü sorunu mu var? ${p.usingExo ? 'MPV' : 'ExoPlayer'} ile aç'),
+                          ),
+                        ),
                       Row(children: [
                         Expanded(
                           child: Text(item.name,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                   fontSize: 18, fontWeight: FontWeight.bold)),

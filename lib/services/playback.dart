@@ -79,9 +79,29 @@ class Playback extends ChangeNotifier {
 
   Playback(this.settings, {this.exoAvailable});
 
+  /// ExoPlayer'da sesi çıkmadığı için MPV ile açılacak kanalların adresleri.
+  /// Uygulama açılırken cihazdan yüklenir.
+  static final mpvChannels = <String>{};
+
+  /// Yeni bir kanal [mpvChannels] listesine eklenince çağrılır (kaydetmek için).
+  static void Function(Set<String> urls)? onMpvChannelsChanged;
+
+  static void _rememberMpv(String url) {
+    if (url.isEmpty || !mpvChannels.add(url)) return;
+    onMpvChannelsChanged?.call({...mpvChannels});
+  }
+
+  static void _forgetMpv(String url) {
+    if (!mpvChannels.remove(url)) return;
+    onMpvChannelsChanged?.call({...mpvChannels});
+  }
+
+  Timer? _audioCheck;
+
   /// Testlerde ExoPlayer'ı kapatmak için; null ise platforma göre karar verilir.
   final bool? exoAvailable;
   bool _forceMpv = false;
+  bool _forceExo = false;
   int _exoReconnects = 0;
 
   bool prefersExo(MediaItem? i) {
@@ -89,12 +109,14 @@ class Playback extends ChangeNotifier {
     final android = exoAvailable ??
         (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
     if (!android) return false;
+    if (_forceExo) return true;
     return switch (settings.playerEngine) {
       PlayerEngine.mpv => false,
       PlayerEngine.exo => true,
       // Canlı kanallar ExoPlayer ile; film ve diziler MPV ile (daha çok
       // biçim ve ileri/geri sarma denetimleri).
-      PlayerEngine.auto => i == null || i.type == ContentType.live,
+      PlayerEngine.auto => (i == null || i.type == ContentType.live) &&
+          !mpvChannels.contains(i?.url ?? url),
     };
   }
 
@@ -200,6 +222,11 @@ class Playback extends ChangeNotifier {
         'vd-lavc-skiploopfilter': 'nonref',
         'cache': 'yes',
         'demuxer-readahead-secs': '5',
+        // Çok kanallı (AC3 5.1 vb.) sesi stereoya indir; bazı TV kutuları
+        // çok kanallı sesi sessiz çalar.
+        'audio-channels': 'stereo',
+        // Ses aygıtı açılamazsa görüntü yine de oynasın, sonra yeniden denensin.
+        'audio-fallback-to-null': 'yes',
       };
       for (final e in props.entries) {
         try {
@@ -257,6 +284,7 @@ class Playback extends ChangeNotifier {
     if (list != null) playlist = list;
     _triedAlternate = false;
     _forceMpv = false;
+    _forceExo = false;
     _exoReconnects = 0;
     log.clear();
     await _openUrl(i.url);
@@ -266,6 +294,7 @@ class Playback extends ChangeNotifier {
   Future<void> openUrl(String u) async {
     _triedAlternate = false;
     _forceMpv = false;
+    _forceExo = false;
     _exoReconnects = 0;
     log.clear();
     await _openUrl(u);
@@ -344,10 +373,68 @@ class Playback extends ChangeNotifier {
       if (exo != c || _disposed) return;
       await c.play();
       _onExoChange();
+      _scheduleAudioCheck(c);
     } catch (e) {
       if (exo == c && !_disposed) _onExoError('$e');
     }
   }
+
+  /// ExoPlayer bazı ses biçimlerini (MP2, AC3 vb.) her cihazda çözemez;
+  /// görüntü gelir ama ses çıkmaz. Ses parçası olduğu halde hiçbiri
+  /// seçilemediyse kanal MPV ile yeniden açılır ve bu kanal için hatırlanır.
+  void _scheduleAudioCheck(VideoPlayerController c) {
+    _audioCheck?.cancel();
+    var tries = 0;
+    _audioCheck = Timer.periodic(const Duration(seconds: 2), (t) async {
+      tries++;
+      if (exo != c || _disposed || !usingExo) {
+        t.cancel();
+        return;
+      }
+      if (!started) {
+        if (tries > 10) t.cancel();
+        return;
+      }
+      try {
+        final tracks = await c.getAudioTracks();
+        if (exo != c) return t.cancel();
+        if (tracks.isEmpty) {
+          // Parça bilgisi henüz gelmemiş olabilir; birkaç kez bak.
+          if (tries > 6) t.cancel();
+          return;
+        }
+        t.cancel();
+        if (!tracks.any((a) => a.isSelected)) {
+          final codecs = tracks.map((a) => a.codec ?? '?').toSet().join(', ');
+          _addLog('ExoPlayer bu sesi çalamıyor ($codecs); MPV ile açılıyor');
+          await switchEngine(remember: true);
+        }
+      } catch (_) {
+        t.cancel();
+      }
+    });
+  }
+
+  /// Bu kanalı diğer oynatıcı motoruyla yeniden açar (ses ya da görüntü
+  /// sorunu olan kanallar için). [remember] ise seçim bu kanal için saklanır.
+  Future<void> switchEngine({bool remember = true}) async {
+    if (url.isEmpty) return;
+    if (usingExo) {
+      if (remember) _rememberMpv(item?.url ?? url);
+      _forceMpv = true;
+    } else {
+      if (remember) _forgetMpv(item?.url ?? url);
+      _forceMpv = false;
+      _forceExo = true;
+    }
+    _exoReconnects = 0;
+    await _openUrl(url);
+  }
+
+  /// Diğer motor bu cihazda kullanılabilir mi?
+  bool get canSwitchEngine =>
+      exoAvailable ??
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
 
   /// Oynat/duraklat.
   Future<void> playOrPause() async {
@@ -390,6 +477,7 @@ class Playback extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _audioCheck?.cancel();
     _watchdog?.cancel();
     _errorDelay?.cancel();
     for (final s in _subs) {

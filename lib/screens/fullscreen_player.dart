@@ -92,6 +92,15 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
       _showInfo(wasPlaying ? 'Duraklatıldı' : 'Oynatılıyor');
       return KeyEventResult.handled;
     }
+    if (p.canSwitchEngine &&
+        (k == LogicalKeyboardKey.contextMenu ||
+            k == LogicalKeyboardKey.f1 ||
+            k == LogicalKeyboardKey.colorF0Red)) {
+      final to = p.usingExo ? 'MPV' : 'ExoPlayer';
+      p.switchEngine();
+      _showInfo('$to ile açılıyor');
+      return KeyEventResult.handled;
+    }
     if (_live &&
         (k == LogicalKeyboardKey.select ||
             k == LogicalKeyboardKey.enter ||
@@ -187,7 +196,7 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(widget.title ?? item?.name ?? '',
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                         fontSize: 20,
@@ -195,7 +204,8 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
                                 if (_osd != null)
                                   Text(_osd!,
                                       style: const TextStyle(fontSize: 15)),
-                                Text('Oynatıcı: ${p.engineName}',
+                                Text(
+                                    'Oynatıcı: ${p.engineName}${p.canSwitchEngine ? ' · Ses sorunu varsa Menü ya da kırmızı tuş: diğer oynatıcı' : ''}',
                                     style: const TextStyle(
                                         fontSize: 12, color: Colors.white60)),
                                 if (now != null) ...[
