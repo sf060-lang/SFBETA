@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -7,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/models.dart';
+import '../services/announcements.dart';
 import '../services/m3u_parser.dart';
 import '../services/playback.dart';
 import '../services/storage.dart';
@@ -23,9 +25,14 @@ class IptvController extends ChangeNotifier {
   final bool appUpdates;
   final Updater updater;
   final WeatherController weather;
+  final AnnouncementService announcementService;
   IptvController(this.storage,
-      {this.appUpdates = false, Updater? updater, WeatherController? weather})
+      {this.appUpdates = false,
+      Updater? updater,
+      WeatherController? weather,
+      AnnouncementService? announcements})
       : updater = updater ?? Updater(),
+        announcementService = announcements ?? AnnouncementService(),
         weather = weather ?? WeatherController(storage, online: appUpdates);
 
   // ---- Uygulama güncellemesi ----
@@ -60,6 +67,41 @@ class IptvController extends ChangeNotifier {
       notifyListeners();
     }
     return availableUpdate;
+  }
+
+  // ---- Duyurular ----
+  List<Announcement> _announcements = [];
+  Set<String> _dismissed = {};
+  Timer? _announcementTimer;
+
+  /// Süresi geçmemiş ve bu cihazda kapatılmamış duyurular.
+  List<Announcement> visibleAnnouncements(DateTime now) => [
+        for (final a in _announcements)
+          if (a.isActive(now) && !_dismissed.contains(a.id)) a
+      ];
+
+  Future<void> loadAnnouncements() async {
+    try {
+      _dismissed = await storage.loadDismissedAnnouncements();
+      _announcements = await announcementService.fetch();
+      notifyListeners();
+    } catch (_) {
+      // Duyurular isteğe bağlıdır; hata uygulamayı etkilemez.
+    }
+  }
+
+  Future<void> dismissAnnouncement(Announcement a) async {
+    // Yayından kalkmış duyuruların kaydı birikmesin.
+    final known = {for (final e in _announcements) e.id};
+    _dismissed = {..._dismissed.where(known.contains), a.id};
+    notifyListeners();
+    await storage.saveDismissedAnnouncements(_dismissed);
+  }
+
+  @override
+  void dispose() {
+    _announcementTimer?.cancel();
+    super.dispose();
   }
 
   List<IptvSource> sources = [];
@@ -185,6 +227,9 @@ class IptvController extends ChangeNotifier {
       ..addAll(await storage.loadMpvChannels());
     Playback.onMpvChannelsChanged = storage.saveMpvChannels;
     if (appUpdates) {
+      loadAnnouncements();
+      _announcementTimer ??= Timer.periodic(
+          const Duration(hours: 1), (_) => loadAnnouncements());
       await _loadAppInfo();
       if (settings.autoUpdateCheck) checkForUpdate();
     }

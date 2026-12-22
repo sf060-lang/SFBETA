@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
+import '../widgets/announcement_card.dart';
 import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/update_dialog.dart';
+import '../widgets/voice_button.dart';
 import '../widgets/weather_card.dart';
 import 'iptv_screen.dart';
 import 'search_screen.dart';
@@ -85,6 +87,7 @@ class HomeScreen extends StatelessWidget {
                   slivers: [
                     SliverToBoxAdapter(child: _header(context, c, width > 680)),
                     SliverToBoxAdapter(child: _expiryWarnings(c)),
+                    SliverToBoxAdapter(child: _announcements(c)),
                     SliverToBoxAdapter(child: WeatherCard(weather: c.weather)),
                     SliverToBoxAdapter(child: _hero(context, c)),
                     if (c.availableUpdate != null)
@@ -181,6 +184,14 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Widget _announcements(IptvController c) => Column(children: [
+        for (final a in c.visibleAnnouncements(DateTime.now()).take(3))
+          AnnouncementCard(
+              key: ValueKey('duyuru:${a.id}'),
+              announcement: a,
+              onDismiss: () => c.dismissAnnouncement(a)),
+      ]);
+
   static Color _expiryColor(AccountInfo a, DateTime now) => a.isExpired(now)
       ? Colors.redAccent
       : (a.needsWarning(now) ? SfColors.yellow : SfColors.green);
@@ -205,6 +216,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         ...corner,
+        if (c.active != null) const VoiceButton(),
         if (c.active != null)
           IconButton(
             style: tvIconStyle,

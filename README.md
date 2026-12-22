@@ -26,6 +26,9 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Filmler ve diziler kutucuk görünümünde:** Afişler yan yana dizilir; favorilerin köşesinde yıldız görünür. Favorilere eklemek için kutucuğa uzun bas.
 - **Yetişkin grupları kutucuk görünümünde:** Kilit açıkken yetişkin bir grup seçilince kanallar sağda yan yana kutucuklar olarak gelir; diğer canlı kanal grupları sıralı listede kalır.
 - **Kumandaya uygun:** Seçili satır, sütun ve ayar seçeneği renkli zemin ve beyaz çerçeveyle belirgin görünür.
+- **Sesli komut (Android):** Mikrofon düğmesine basıp "TRT 1 aç", "spor kanallarını göster", "sonraki kanal" gibi komutlar ver. Android'in konuşma penceresi
+  kullanılır; cihazda konuşma tanıma yoksa (ör. Fire TV) düğme görünmez. Kilitli yetişkin kanalları sesle bulunmaz.
+- **Duyurular:** Ana sayfada `duyurular.json` dosyasındaki duyurular görünür (aşağıda "Duyuru yayınlama").
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
 - **Ayarlar:** Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
 - **Uygulama içi güncelleme:** Açılışta ve Ayarlar > Uygulama sürümü'nden yeni sürüm denetlenir. Android'de "Güncelle" ile APK indirilir ve kurulum ekranı açılır
@@ -68,6 +71,32 @@ Adres her sürümde aynı kalır, bu yüzden kısa kod da değişmez.
 - **Kanal +/-:** Kanal değiştirir.
 - **Geri:** Tam ekrandan kanal listesine döner.
 
+
+## Duyuru yayınlama
+
+`duyurular.json` dosyasını GitHub'da kalem simgesiyle açıp düzenle ve kaydet. Yeni sürüm gerekmez; uygulamalar açılışta ve saatte bir
+dosyayı okur. Dosya herkese açıktır, kişisel bilgi yazma.
+
+```json
+{
+  "duyurular": [
+    {
+      "id": "2027-01-bakim",
+      "baslik": "Bakım çalışması",
+      "mesaj": "Bu gece 02.00-04.00 arasında kısa kesintiler olabilir.",
+      "tur": "uyari",
+      "baslangic": "2027-01-05",
+      "bitis": "2027-01-06",
+      "baglanti": ""
+    }
+  ]
+}
+```
+
+- `id`: Her duyuruda farklı olmalı. Kullanıcı kapattığı duyuruyu bir daha görmez; aynı duyuruyu yeniden göstermek için `id`'yi değiştir.
+- `tur`: `bilgi`, `yenilik` ya da `uyari`.
+- `baslangic`, `bitis`, `baglanti` isteğe bağlıdır. Bitiş günü dahildir; bağlantı `https` ile başlamalıdır.
+- Aynı anda en çok 3 duyuru görünür.
 
 ## Kendin derlemek istersen
 

@@ -63,6 +63,12 @@ class MemoryStorage extends Storage {
   @override
   Future<void> saveAccounts(Map<String, AccountInfo> a) async =>
       accounts = {...a};
+  Set<String> dismissed = {};
+  @override
+  Future<Set<String>> loadDismissedAnnouncements() async => {...dismissed};
+  @override
+  Future<void> saveDismissedAnnouncements(Set<String> ids) async =>
+      dismissed = {...ids};
   WeatherPlace? place;
   bool asked = false;
   @override

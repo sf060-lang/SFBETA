@@ -1,7 +1,7 @@
 name: sfbeta
 description: SFBETA - kendi IPTV listenizi oynatan çok platformlu uygulama.
 publish_to: 'none'
-version: 1.12.2+16
+version: 1.13.0+17
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

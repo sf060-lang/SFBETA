@@ -291,13 +291,15 @@ class _Preview extends StatelessWidget {
 /// rehber, kendi listeler için).
 class LiveBrowserScreen extends StatelessWidget {
   final List<MediaItem> items;
-  final MediaItem initial;
+  final MediaItem? initial;
   final String title;
+  final bool grid;
   const LiveBrowserScreen(
       {super.key,
       required this.items,
-      required this.initial,
-      this.title = 'Canlı TV'});
+      this.initial,
+      this.title = 'Canlı TV',
+      this.grid = false});
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +307,9 @@ class LiveBrowserScreen extends StatelessWidget {
       appBar: AppBar(title: Text(title)),
       body: GradientBackground(
         child: LiveBrowser(
-            items: items.isEmpty ? [initial] : items, initial: initial),
+            items: items.isEmpty && initial != null ? [initial!] : items,
+            initial: initial,
+            grid: grid),
       ),
     );
   }

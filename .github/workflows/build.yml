@@ -6,6 +6,10 @@ name: SFBETA derleme
 on:
   push:
     branches: [main]
+    # Duyuru ya da yalnızca açıklama değişince yeni sürüm derlenmesin.
+    paths-ignore:
+      - 'duyurular.json'
+      - '**.md'
   workflow_dispatch:
 
 permissions:

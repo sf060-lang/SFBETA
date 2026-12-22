@@ -10,6 +10,7 @@ import '../widgets/item_tile.dart';
 import '../widgets/list_sheet.dart';
 import '../widgets/live_browser.dart';
 import '../widgets/pin_dialog.dart';
+import '../widgets/voice_button.dart';
 import 'custom_list_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
@@ -62,6 +63,7 @@ class IptvScreen extends StatelessWidget {
                   }
                 },
               ),
+            const VoiceButton(),
             IconButton(
               style: tvIconStyle,
               tooltip: 'Ara',

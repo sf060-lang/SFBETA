@@ -190,6 +190,18 @@ class Storage {
       (await SharedPreferences.getInstance()).setString(_accountsKey,
           jsonEncode(accounts.map((k, v) => MapEntry(k, v.toJson()))));
 
+  // ---- Kapatılan duyurular ----
+  static const _dismissedKey = 'sfbeta.dismissed_announcements';
+
+  Future<Set<String>> loadDismissedAnnouncements() async =>
+      ((await SharedPreferences.getInstance()).getStringList(_dismissedKey) ??
+              const [])
+          .toSet();
+
+  Future<void> saveDismissedAnnouncements(Set<String> ids) async =>
+      (await SharedPreferences.getInstance())
+          .setStringList(_dismissedKey, ids.toList());
+
   // ---- Hava durumu konumu (yalnızca bu cihazda) ----
   static const _placeKey = 'sfbeta.weather_place';
   static const _placeAskedKey = 'sfbeta.weather_asked';
