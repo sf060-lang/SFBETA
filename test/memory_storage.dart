@@ -57,6 +57,12 @@ class MemoryStorage extends Storage {
       caches[sourceId] = cache;
   @override
   Future<void> deleteCache(String sourceId) async => caches.remove(sourceId);
+  Map<String, AccountInfo> accounts = {};
+  @override
+  Future<Map<String, AccountInfo>> loadAccounts() async => {...accounts};
+  @override
+  Future<void> saveAccounts(Map<String, AccountInfo> a) async =>
+      accounts = {...a};
   WeatherPlace? place;
   bool asked = false;
   @override

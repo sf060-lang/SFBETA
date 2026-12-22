@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
+import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/weather_card.dart';
@@ -81,7 +83,8 @@ class HomeScreen extends StatelessWidget {
                 width: width,
                 child: CustomScrollView(
                   slivers: [
-                    SliverToBoxAdapter(child: _header(context, c)),
+                    SliverToBoxAdapter(child: _header(context, c, width > 680)),
+                    SliverToBoxAdapter(child: _expiryWarnings(c)),
                     SliverToBoxAdapter(child: WeatherCard(weather: c.weather)),
                     SliverToBoxAdapter(child: _hero(context, c)),
                     if (c.availableUpdate != null)
@@ -108,43 +111,116 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _header(BuildContext context, IptvController c) {
+  Widget _header(BuildContext context, IptvController c, bool wide) {
+    const clock = ClockText(style: TextStyle(fontSize: 26));
+    final account = c.activeAccount;
+    final expiry = account == null ? null : _ExpiryChip(account);
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const GradientText('SFBETA',
-                    style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3)),
-                Text('${greeting()}, hoş geldin!',
-                    style:
-                        const TextStyle(color: Colors.white70, fontSize: 15)),
-              ],
+      child: Column(children: [
+        _headerRow(context, c, [
+          if (wide)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  clock,
+                  if (expiry != null) ...[const SizedBox(height: 4), expiry],
+                ],
+              ),
+            ),
+        ]),
+        // Telefonda başlığın yanında yer kalmadığı için alt satırda.
+        if (!wide)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              clock,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Align(
+                    alignment: Alignment.centerRight,
+                    child: expiry ?? const SizedBox.shrink()),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  /// Süresi 7 günden az kalan her kaynak için bir uyarı.
+  Widget _expiryWarnings(IptvController c) {
+    return MinuteBuilder(
+      builder: (context, now) => Column(children: [
+        for (final (source, account) in c.expiringSources(now))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Container(
+              decoration: BoxDecoration(
+                color: _expiryColor(account, now).withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _expiryColor(account, now)),
+              ),
+              child: ListTile(
+                leading: Icon(Icons.warning_amber_rounded,
+                    color: _expiryColor(account, now), size: 32),
+                title: Text(
+                    account.isExpired(now)
+                        ? '${source.name}: IPTV süresi doldu'
+                        : '${source.name}: IPTV süresi bitiyor, ${account.remainingText(now)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: account.expiresAt == null
+                    ? null
+                    : Text('Bitiş: ${account.dateText} '
+                        '${hm(account.expiresAt!.toUtc())}'),
+              ),
             ),
           ),
-          if (c.active != null)
-            IconButton(
-              style: tvIconStyle,
-              tooltip: 'Ara',
-              icon: const Icon(Icons.search_rounded, size: 28),
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SearchScreen())),
-            ),
+      ]),
+    );
+  }
+
+  static Color _expiryColor(AccountInfo a, DateTime now) => a.isExpired(now)
+      ? Colors.redAccent
+      : (a.needsWarning(now) ? SfColors.yellow : SfColors.green);
+
+  Widget _headerRow(
+      BuildContext context, IptvController c, List<Widget> corner) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const GradientText('SFBETA',
+                  style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 3)),
+              Text('${greeting()}, hoş geldin!',
+                  style:
+                      const TextStyle(color: Colors.white70, fontSize: 15)),
+            ],
+          ),
+        ),
+        ...corner,
+        if (c.active != null)
           IconButton(
             style: tvIconStyle,
-            tooltip: 'Ayarlar',
-            icon: const Icon(Icons.settings_rounded, size: 28),
+            tooltip: 'Ara',
+            icon: const Icon(Icons.search_rounded, size: 28),
             onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                MaterialPageRoute(builder: (_) => const SearchScreen())),
           ),
-        ],
-      ),
+        IconButton(
+          style: tvIconStyle,
+          tooltip: 'Ayarlar',
+          icon: const Icon(Icons.settings_rounded, size: 28),
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen())),
+        ),
+      ],
     );
   }
 
@@ -274,6 +350,34 @@ class HomeScreen extends StatelessWidget {
         t.year == now.year && t.month == now.month && t.day == now.day;
     final time = hm(t.toUtc());
     return sameDay ? 'bugün $time' : '${t.day}.${t.month}.${t.year} $time';
+  }
+}
+
+/// Köşedeki IPTV bitiş tarihi.
+class _ExpiryChip extends StatelessWidget {
+  final AccountInfo account;
+  const _ExpiryChip(this.account);
+
+  @override
+  Widget build(BuildContext context) {
+    return MinuteBuilder(builder: (context, now) {
+      final color = HomeScreen._expiryColor(account, now);
+      final left = account.remainingText(now);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.7)),
+        ),
+        child: Text(
+          'IPTV bitiş: ${account.dateText}${left.isEmpty ? '' : ' · $left'}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+      );
+    });
   }
 }
 

@@ -189,6 +189,8 @@ class IptvController extends ChangeNotifier {
     }
     pinSet = await storage.hasPin();
     sources = await storage.loadSources();
+    accounts = await storage.loadAccounts();
+    if (sources.isNotEmpty) refreshAccounts();
     final id = await storage.activeSourceId();
     final match = sources.where((s) => s.id == id);
     if (match.isNotEmpty) {
@@ -196,6 +198,40 @@ class IptvController extends ChangeNotifier {
     } else {
       notifyListeners();
     }
+  }
+
+  // ---- Abonelik süresi ----
+  Map<String, AccountInfo> accounts = {};
+
+  /// Açık olan kaynağın abonelik bilgisi.
+  AccountInfo? get activeAccount => accounts[active?.id];
+
+  /// Süresi 7 günden az kalan ya da dolan kaynaklar.
+  List<(IptvSource, AccountInfo)> expiringSources(DateTime now) => [
+        for (final s in sources)
+          if (accounts[s.id]?.needsWarning(now) ?? false) (s, accounts[s.id]!)
+      ];
+
+  /// Tüm kaynakların bitiş tarihini sunucudan okur. Okunamayanlar için
+  /// kayıtlı bilgi kalır.
+  Future<void> refreshAccounts() async {
+    await Future.wait([
+      for (final s in sources)
+        () async {
+          try {
+            final info = await XtreamClient.forSource(s,
+                    userAgent: settings.userAgent)
+                ?.accountInfo();
+            if (info != null && sources.any((e) => e.id == s.id)) {
+              accounts = {...accounts, s.id: info};
+              notifyListeners();
+            }
+          } catch (_) {
+            // Süre bilgisi isteğe bağlıdır; hata kanalları engellemez.
+          }
+        }()
+    ]);
+    await storage.saveAccounts(accounts);
   }
 
   // ---- Kaynaklar ----
@@ -210,6 +246,7 @@ class IptvController extends ChangeNotifier {
     }
     sources = [...sources.where((e) => e.id != s.id), s];
     await storage.saveSources(sources);
+    refreshAccounts();
     await select(s, forceRefresh: true);
   }
 
@@ -219,6 +256,8 @@ class IptvController extends ChangeNotifier {
     await storage.saveFavorites(s.id, {});
     await storage.saveCustomLists(s.id, []);
     await storage.deleteCache(s.id);
+    accounts = {...accounts}..remove(s.id);
+    await storage.saveAccounts(accounts);
     if (active?.id == s.id) {
       active = null;
       _clear();
@@ -284,6 +323,7 @@ class IptvController extends ChangeNotifier {
     loading = true;
     error = null;
     notifyListeners();
+    refreshAccounts();
     await _refreshFromNetwork(background: false);
   }
 

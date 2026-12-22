@@ -21,6 +21,40 @@ class XtreamClient {
   })  : server = normalizeServer(server),
         _http = client ?? http.Client();
 
+  /// Kaynağın Xtream istemcisi. M3U bağlantısı da bir Xtream sunucusunun
+  /// get.php adresiyse aynı sunucudan bilgi okunabilir; değilse null döner.
+  static XtreamClient? forSource(IptvSource s,
+      {String? userAgent, http.Client? client}) {
+    if (s.type == SourceType.xtream) {
+      return XtreamClient(
+          server: s.server!,
+          username: s.username!,
+          password: s.password!,
+          userAgent: userAgent,
+          client: client);
+    }
+    final uri = Uri.tryParse(s.m3uUrl?.trim() ?? '');
+    if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
+      return null;
+    }
+    if (uri.host.isEmpty || !uri.path.endsWith('/get.php')) return null;
+    final Map<String, String> q;
+    try {
+      q = uri.queryParameters;
+    } catch (_) {
+      return null;
+    }
+    final u = q['username'] ?? '', p = q['password'] ?? '';
+    if (u.isEmpty || p.isEmpty) return null;
+    final base = uri.path.substring(0, uri.path.length - '/get.php'.length);
+    return XtreamClient(
+        server: '${uri.origin}$base',
+        username: u,
+        password: p,
+        userAgent: userAgent,
+        client: client);
+  }
+
   static String normalizeServer(String s) {
     var v = s.trim();
     if (!v.startsWith('http://') && !v.startsWith('https://')) {
@@ -63,6 +97,28 @@ class XtreamClient {
     if (auth != 1 && auth != '1') {
       throw Exception('Kullanıcı adı veya şifre hatalı');
     }
+  }
+
+  /// Aboneliğin bitiş tarihi. Sunucu bilgi vermezse null döner.
+  Future<AccountInfo?> accountInfo() async {
+    final data = await _get({});
+    final info = data is Map ? data['user_info'] : null;
+    if (info is! Map || !info.containsKey('exp_date')) return null;
+    return AccountInfo(
+      expiresAt: _expDate(info['exp_date']),
+      status: _str(info['status']) ?? '',
+    );
+  }
+
+  /// Genelde saniye cinsinden zaman damgası, bazı panellerde tarih yazısı.
+  static DateTime? _expDate(dynamic v) {
+    final s = _str(v)?.trim();
+    if (s == null) return null;
+    final n = int.tryParse(s);
+    if (n == null) return DateTime.tryParse(s);
+    return n <= 0
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(n * 1000, isUtc: true);
   }
 
   Future<Map<String, String>> _categories(String action) async {

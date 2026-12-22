@@ -6,6 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/models.dart';
+import 'speed_monitor.dart';
 
 /// Tek bir oynatıcı: önizleme penceresi ile tam ekran aynı oynatıcıyı
 /// paylaşır, böylece tam ekrana geçince yayın yeniden açılmaz.
@@ -97,6 +98,18 @@ class Playback extends ChangeNotifier {
   }
 
   Timer? _audioCheck;
+
+  // ---- Ağır çekim denetimi ----
+  final _speed = SpeedMonitor();
+  Timer? _speedCheck;
+
+  /// MPV'de çözme yükü hafifletilsin mi? Ağır çekimde kalan yayınlar için
+  /// açılır, yeni kanala geçince kapanır.
+  bool _lightDecode = false;
+
+  /// ExoPlayer'da ağır kaldığı için MPV'ye geçildi; MPV gerçek hızda
+  /// oynatırsa kanal hatırlanır.
+  bool _movedForSpeed = false;
 
   /// Testlerde ExoPlayer'ı kapatmak için; null ise platforma göre karar verilir.
   final bool? exoAvailable;
@@ -285,6 +298,8 @@ class Playback extends ChangeNotifier {
     _triedAlternate = false;
     _forceMpv = false;
     _forceExo = false;
+    _lightDecode = false;
+    _movedForSpeed = false;
     _exoReconnects = 0;
     log.clear();
     await _openUrl(i.url);
@@ -295,6 +310,8 @@ class Playback extends ChangeNotifier {
     _triedAlternate = false;
     _forceMpv = false;
     _forceExo = false;
+    _lightDecode = false;
+    _movedForSpeed = false;
     _exoReconnects = 0;
     log.clear();
     await _openUrl(u);
@@ -311,6 +328,7 @@ class Playback extends ChangeNotifier {
     if (!keepStarted) started = false;
     error = null;
     buffering = true;
+    _stopSpeedCheck();
     _firstPos = Duration.zero;
     _watchdog?.cancel();
     _errorDelay?.cancel();
@@ -334,15 +352,83 @@ class Playback extends ChangeNotifier {
       await _disposeExo();
       _notify();
     }
+    // Görüntü denetleyicisi yayından önce kurulmalı: donanım çözücüyü o
+    // ayarlar. Yoksa yayın yazılımla çözülür ve ağır çekimde kalabilir.
+    video;
     await _prepare();
     final native = player.platform;
     if (native is NativePlayer) {
-      try {
-        await native.setProperty('user-agent', ua);
-      } catch (_) {}
+      final props = <String, String>{
+        'user-agent': ua,
+        'vd-lavc-skiploopfilter': _lightDecode ? 'all' : 'nonref',
+        'vd-lavc-skipframe': _lightDecode ? 'nonref' : 'default',
+      };
+      for (final e in props.entries) {
+        try {
+          await native.setProperty(e.key, e.value);
+        } catch (_) {}
+      }
     }
     if (_disposed) return;
     await player.open(Media(u, httpHeaders: headers));
+    if (!_disposed && !usingExo && url == u) _startSpeedCheck();
+  }
+
+  /// Canlı yayının gerçek hızda ilerleyip ilerlemediğini izler.
+  void _startSpeedCheck() {
+    _stopSpeedCheck();
+    if (item?.type != ContentType.live) return;
+    final clock = Stopwatch()..start();
+    _speedCheck = Timer.periodic(const Duration(seconds: 1), (t) async {
+      final c = usingExo ? exo : null;
+      Duration? position;
+      try {
+        position = usingExo ? await c?.position : _mpv?.state.position;
+      } catch (_) {
+        return;
+      }
+      // Beklerken kanal ya da motor değişmiş olabilir.
+      if (_disposed || !t.isActive || position == null) return;
+      final result = _speed.add(position, clock.elapsed,
+          steady: started && playing && !_waitingForData);
+      if (result == PlaybackSpeed.slow) {
+        _onSlow();
+      } else if (result == PlaybackSpeed.normal &&
+          !usingExo &&
+          _movedForSpeed) {
+        _movedForSpeed = false;
+        _rememberMpv(item?.url ?? url);
+      }
+    });
+  }
+
+  bool get _waitingForData => usingExo
+      ? (exo?.value.isBuffering ?? true)
+      : (_mpv?.state.buffering ?? true);
+
+  void _stopSpeedCheck() {
+    _speedCheck?.cancel();
+    _speedCheck = null;
+    _speed.reset();
+  }
+
+  /// Yayın ağır çekimde: önce diğer motoru, sonra hafif çözmeyi dene.
+  /// Her adım kanal başına bir kez denenir; kullanıcının seçtiği motor
+  /// değiştirilmez.
+  void _onSlow() {
+    _stopSpeedCheck();
+    if (usingExo) {
+      if (settings.playerEngine != PlayerEngine.auto || _forceExo) return;
+      _addLog('Yayın ağır ilerliyor; MPV ile açılıyor');
+      _movedForSpeed = true;
+      switchEngine(remember: false);
+      return;
+    }
+    _movedForSpeed = false;
+    if (_lightDecode) return;
+    _addLog('Yayın ağır ilerliyor; hafif çözme ile açılıyor');
+    _lightDecode = true;
+    _openUrl(url);
   }
 
   Future<void> _openExo(
@@ -374,6 +460,7 @@ class Playback extends ChangeNotifier {
       await c.play();
       _onExoChange();
       _scheduleAudioCheck(c);
+      _startSpeedCheck();
     } catch (e) {
       if (exo == c && !_disposed) _onExoError('$e');
     }
@@ -477,6 +564,7 @@ class Playback extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _speedCheck?.cancel();
     _audioCheck?.cancel();
     _watchdog?.cancel();
     _errorDelay?.cancel();

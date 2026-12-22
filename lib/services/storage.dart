@@ -172,6 +172,24 @@ class Storage {
       (await SharedPreferences.getInstance())
           .setStringList(_mpvKey, urls.take(2000).toList());
 
+  // ---- Abonelik bitiş tarihleri (kaynak kimliğine göre) ----
+  static const _accountsKey = 'sfbeta.accounts';
+
+  Future<Map<String, AccountInfo>> loadAccounts() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_accountsKey);
+    if (raw == null) return {};
+    try {
+      return (jsonDecode(raw) as Map).map((k, v) => MapEntry('$k',
+          AccountInfo.fromJson(Map<String, dynamic>.from(v as Map))));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveAccounts(Map<String, AccountInfo> accounts) async =>
+      (await SharedPreferences.getInstance()).setString(_accountsKey,
+          jsonEncode(accounts.map((k, v) => MapEntry(k, v.toJson()))));
+
   // ---- Hava durumu konumu (yalnızca bu cihazda) ----
   static const _placeKey = 'sfbeta.weather_place';
   static const _placeAskedKey = 'sfbeta.weather_asked';

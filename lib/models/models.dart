@@ -56,6 +56,61 @@ class IptvSource {
       );
 }
 
+/// Aboneliğin sunucudan okunan süre bilgisi.
+class AccountInfo {
+  /// Bitiş tarihi; null ise süresizdir.
+  final DateTime? expiresAt;
+
+  /// Sunucunun bildirdiği durum (Active, Expired, Banned...).
+  final String status;
+
+  const AccountInfo({this.expiresAt, this.status = ''});
+
+  /// Bu süreden az kalınca uyarı gösterilir.
+  static const warnBefore = Duration(days: 7);
+
+  bool isExpired(DateTime now) =>
+      status.toLowerCase() == 'expired' ||
+      (expiresAt != null && !expiresAt!.isAfter(now));
+
+  bool needsWarning(DateTime now) =>
+      isExpired(now) ||
+      (expiresAt != null && expiresAt!.difference(now) < warnBefore);
+
+  /// 28.12.2026 biçiminde bitiş tarihi.
+  String get dateText {
+    final t = expiresAt?.toLocal();
+    if (t == null) return 'Süresiz';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(t.day)}.${two(t.month)}.${t.year}';
+  }
+
+  /// Kalan süre: "6 gün kaldı", "5 saat kaldı", "süresi doldu".
+  String remainingText(DateTime now) {
+    if (isExpired(now)) return 'süresi doldu';
+    if (expiresAt == null) return '';
+    final left = expiresAt!.difference(now);
+    if (left.inDays > 0) return '${left.inDays} gün kaldı';
+    if (left.inHours > 0) return '${left.inHours} saat kaldı';
+    return '1 saatten az kaldı';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'expiresAt': expiresAt?.millisecondsSinceEpoch,
+        'status': status,
+      };
+
+  factory AccountInfo.fromJson(Map<String, dynamic> j) {
+    final ms = j['expiresAt'] as int?;
+    return AccountInfo(
+      expiresAt: ms == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+      status: (j['status'] as String?) ?? '',
+    );
+  }
+}
+
 /// Canlı kanal, film ya da (M3U'da) tek bir dizi bölümü.
 class MediaItem {
   final String id;

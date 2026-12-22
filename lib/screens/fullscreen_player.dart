@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../models/models.dart';
 import '../services/playback.dart';
 import '../state/iptv_controller.dart';
+import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/video_view.dart';
 
@@ -205,7 +206,7 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
                                   Text(_osd!,
                                       style: const TextStyle(fontSize: 15)),
                                 Text(
-                                    'Oynatıcı: ${p.engineName}${p.canSwitchEngine ? ' · Ses sorunu varsa Menü ya da kırmızı tuş: diğer oynatıcı' : ''}',
+                                    'Oynatıcı: ${p.engineName}${p.canSwitchEngine ? ' · Ses ya da görüntü sorunu varsa Menü ya da kırmızı tuş: diğer oynatıcı' : ''}',
                                     style: const TextStyle(
                                         fontSize: 12, color: Colors.white60)),
                                 if (now != null) ...[
@@ -224,6 +225,8 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
                               ],
                             ),
                           ),
+                          const SizedBox(width: 14),
+                          const ClockText(style: TextStyle(fontSize: 24)),
                         ],
                       ),
                     );

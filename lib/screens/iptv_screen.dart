@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
+import '../widgets/clock.dart';
 import '../widgets/epg_sheet.dart';
 import '../widgets/focus_card.dart';
 import '../widgets/item_tile.dart';
@@ -37,6 +38,12 @@ class IptvScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(c.active?.name ?? 'IPTV'),
           actions: [
+            if (MediaQuery.sizeOf(context).width >= 600)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Center(
+                    child: ClockText(style: TextStyle(fontSize: 20))),
+              ),
             if (c.pinSet)
               IconButton(
                 style: tvIconStyle,
