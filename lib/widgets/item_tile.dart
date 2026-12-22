@@ -323,7 +323,8 @@ class Logo extends StatelessWidget {
   }
 }
 
-/// Yetişkin gruplarında kullanılan, yan yana dizilen kanal kutucuğu.
+/// Yan yana dizilen kutucuk. Yetişkin kanallarında logo, film ve dizilerde
+/// kutucuğu dolduran afiş gösterir.
 class ItemGridTile extends StatelessWidget {
   final MediaItem item;
   final List<MediaItem> playlist;
@@ -341,6 +342,7 @@ class ItemGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final poster = item.type != ContentType.live;
     return FocusCard(
       selected: selected,
       autofocus: autofocus,
@@ -352,19 +354,23 @@ class ItemGridTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => Center(
-                child: Logo(
-                    url: item.logo,
-                    type: item.type,
-                    name: item.name,
-                    size: box.biggest.shortestSide.clamp(24.0, 96.0)),
-              ),
-            ),
+            child: poster
+                ? _Poster(
+                    item: item,
+                    favorite: IptvScope.of(context).isFavorite(item))
+                : LayoutBuilder(
+                    builder: (context, box) => Center(
+                      child: Logo(
+                          url: item.logo,
+                          type: item.type,
+                          name: item.name,
+                          size: box.biggest.shortestSide.clamp(24.0, 96.0)),
+                    ),
+                  ),
           ),
           const SizedBox(height: 6),
           Text(item.name,
-              maxLines: 3,
+              maxLines: poster ? 2 : 3,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -390,19 +396,90 @@ class ItemGridTile extends StatelessWidget {
   }
 }
 
+/// Film ya da dizi afişi. Afiş yoksa ya da yüklenemezse renkli zemin üzerinde
+/// adın ilk harfi görünür. Favorilerde köşede yıldız çıkar.
+class _Poster extends StatelessWidget {
+  final MediaItem item;
+  final bool favorite;
+  const _Poster({required this.item, required this.favorite});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = item.name.trim();
+    final fallback = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: SfColors.forText(name.isEmpty ? item.type.name : name),
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Center(
+        child: name.isEmpty
+            ? const Icon(Icons.movie_rounded, color: Colors.white, size: 40)
+            : Text(name[0].toUpperCase(),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 40)),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (item.logo == null)
+            fallback
+          else
+            CachedNetworkImage(
+              imageUrl: item.logo!,
+              fit: BoxFit.cover,
+              // Büyük afişler TV kutularında belleği doldurmasın.
+              memCacheWidth: 320,
+              errorWidget: (_, __, ___) => fallback,
+              placeholder: (_, __) => fallback,
+            ),
+          if (favorite)
+            const Positioned(
+              top: 4,
+              right: 4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: Colors.black54, shape: BoxShape.circle),
+                child: Padding(
+                  padding: EdgeInsets.all(3),
+                  child: Icon(Icons.star_rounded,
+                      size: 18, color: SfColors.yellow),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Kutucukları ekran genişliğine göre yan yana dizer.
 class ItemGrid extends StatelessWidget {
   final List<MediaItem> items;
   final Widget Function(BuildContext context, MediaItem item) tile;
-  const ItemGrid({super.key, required this.items, required this.tile});
+
+  /// Film ve dizi afişleri için dikey, uzun kutucuklar.
+  final bool posters;
+  const ItemGrid(
+      {super.key,
+      required this.items,
+      required this.tile,
+      this.posters = false});
 
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
       padding: const EdgeInsets.all(8),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 160,
-        childAspectRatio: 0.95,
+        childAspectRatio: posters ? 0.6 : 0.95,
       ),
       itemCount: items.length,
       itemBuilder: (context, i) => tile(context, items[i]),

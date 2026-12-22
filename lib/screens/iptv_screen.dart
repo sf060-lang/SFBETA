@@ -259,8 +259,10 @@ class _GroupsViewState extends State<_GroupsView>
       if (wide) {
         final items = itemsFor(_selected);
         final isLive = widget.type == ContentType.live;
-        final grid =
-            _selected != null && c.isGroupAdult(widget.type, _selected!);
+        // Film ve diziler her zaman, canlı kanallar yalnızca yetişkin
+        // gruplarında kutucuk olarak dizilir.
+        final grid = !isLive ||
+            (_selected != null && c.isGroupAdult(widget.type, _selected!));
         return Row(
           children: [
             SizedBox(
@@ -276,7 +278,11 @@ class _GroupsViewState extends State<_GroupsView>
                     : FocusColumn(
                         title: _selected ?? 'Tümü',
                         icon: Icons.movie_rounded,
-                        child: ItemList(items: items, grid: grid))),
+                        // Grup değişince liste baştan başlasın.
+                        child: ItemList(
+                            key: ValueKey('kutular:$_selected'),
+                            items: items,
+                            grid: grid))),
           ],
         );
       }
@@ -340,8 +346,9 @@ class _GroupsViewState extends State<_GroupsView>
                             .itemsOf(widget.type)
                             .where((i) => i.group == g)
                             .toList();
-                    final grid = g != null &&
-                        IptvScope.of(ctx).isGroupAdult(widget.type, g);
+                    final grid = widget.type != ContentType.live ||
+                        (g != null &&
+                            IptvScope.of(ctx).isGroupAdult(widget.type, g));
                     return widget.type == ContentType.live
                         ? LiveBrowser(items: items, grid: grid)
                         : ItemList(items: items, grid: grid);
@@ -359,7 +366,7 @@ class _GroupsViewState extends State<_GroupsView>
 class ItemList extends StatelessWidget {
   final List<MediaItem> items;
 
-  /// Yan yana kutucuklar (yetişkin grupları için).
+  /// Yan yana kutucuklar (filmler, diziler ve yetişkin grupları için).
   final bool grid;
   const ItemList({super.key, required this.items, this.grid = false});
 
@@ -373,6 +380,7 @@ class ItemList extends StatelessWidget {
     if (grid) {
       return ItemGrid(
           items: items,
+          posters: items.first.type != ContentType.live,
           tile: (_, item) => ItemGridTile(item: item, playlist: items));
     }
     return ListView.builder(

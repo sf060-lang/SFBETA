@@ -33,9 +33,30 @@ Future<IptvController> _controller() async {
             name: 'Film',
             url: 'u',
             group: 'Aksiyon',
-            type: ContentType.movie)
+            type: ContentType.movie),
+        MediaItem(
+            id: 'm2',
+            name: 'Çok uzun adlı bir örnek film, ikinci bölüm (2026)',
+            url: 'u2',
+            group: 'Aksiyon',
+            type: ContentType.movie),
       ],
-      series: const [],
+      series: const [
+        MediaItem(
+            id: 'd1',
+            name: 'Dizi bir',
+            url: '',
+            group: 'Dram',
+            type: ContentType.series,
+            seriesId: '1'),
+        MediaItem(
+            id: 'd2',
+            name: 'Dizi iki',
+            url: '',
+            group: 'Dram',
+            type: ContentType.series,
+            seriesId: '2'),
+      ],
     );
   final c = IptvController(s);
   await c.init();
@@ -115,4 +136,42 @@ void main() {
     expect(a.dy, b.dy);
     expect(b.dx, greaterThan(a.dx));
   });
+
+  for (final size in const [Size(390, 844), Size(1280, 800)]) {
+    for (final (tab, group) in const [
+      ('Filmler', 'Aksiyon'),
+      ('Diziler', 'Dram')
+    ]) {
+      testWidgets('$tab kutucuk olarak dizilir (${size.width.toInt()})',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final c = await _controller();
+        await tester.pumpWidget(SfBetaApp(controller: c));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('İzlemeye başla'));
+        await tester.pumpAndSettle();
+        final t = find.textContaining(tab).first;
+        await tester.ensureVisible(t);
+        await tester.pumpAndSettle();
+        await tester.tap(t);
+        await tester.pumpAndSettle();
+        if (size.width > 1000) {
+          // Geniş ekranda "Tümü" seçiliyken de kutucuk.
+          expect(find.byType(ItemGridTile), findsNWidgets(2));
+        }
+        await tester.tap(find.text(group));
+        await tester.pumpAndSettle();
+        expect(find.byType(ItemGridTile), findsNWidgets(2));
+        expect(find.byType(ItemTile), findsNothing);
+        final a = tester.getRect(find.byType(ItemGridTile).at(0));
+        final b = tester.getRect(find.byType(ItemGridTile).at(1));
+        expect(a.top, b.top);
+        expect(b.left, greaterThan(a.left));
+        // Afiş biçimi: boyu eninden uzun.
+        expect(a.height, greaterThan(a.width));
+      });
+    }
+  }
 }

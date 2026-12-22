@@ -22,7 +22,8 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
   her kaynak için uyarı çıkar. Tarih, Xtream hesabından ya da `get.php` biçimindeki M3U bağlantısının sunucusundan okunur.
 - **Ağır çekim denetimi:** Canlı yayın gerçek hızın gerisinde kalırsa kanal kendiliğinden diğer oynatıcıyla ya da daha hafif çözmeyle yeniden açılır.
 - **İnternet hız testi:** Ayarlar'da gecikme, indirme ve yükleme hızını ölçer; bağlantının IPTV için yeterli olup olmadığını söyler.
-- **Yetişkin grupları kutucuk görünümünde:** Kilit açıkken yetişkin bir grup seçilince kanallar sağda yan yana kutucuklar olarak gelir; diğer gruplar sıralı listede kalır.
+- **Filmler ve diziler kutucuk görünümünde:** Afişler yan yana dizilir; favorilerin köşesinde yıldız görünür. Favorilere eklemek için kutucuğa uzun bas.
+- **Yetişkin grupları kutucuk görünümünde:** Kilit açıkken yetişkin bir grup seçilince kanallar sağda yan yana kutucuklar olarak gelir; diğer canlı kanal grupları sıralı listede kalır.
 - **Kumandaya uygun:** Seçili satır, sütun ve ayar seçeneği renkli zemin ve beyaz çerçeveyle belirgin görünür.
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
 - **Ayarlar:** Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
