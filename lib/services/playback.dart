@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:media_kit/media_kit.dart' hide NativePlayer;
+import 'package:media_kit/media_kit.dart' as mk show NativePlayer;
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/models.dart';
+import 'native_player.dart';
 import 'speed_monitor.dart';
 
 /// Tek bir oynatıcı: önizleme penceresi ile tam ekran aynı oynatıcıyı
@@ -52,11 +54,19 @@ class Playback extends ChangeNotifier {
   /// Android'de canlı kanalları oynatan ExoPlayer (donanım hızlandırmalı).
   VideoPlayerController? exo;
 
-  /// Şu an ExoPlayer mı kullanılıyor?
-  bool usingExo = false;
+  /// VLC ya da Android'in kendi oynatıcısı (yedek).
+  NativePlayer? native;
 
-  /// Oynatıcı motorunun adı (bilgi için).
-  String get engineName => usingExo ? 'ExoPlayer' : 'MPV';
+  /// Yayını açan ya da açmaya çalışan oynatıcı.
+  VideoEngine engine = VideoEngine.mpv;
+
+  bool get usingExo => engine == VideoEngine.exo;
+  bool get usingMpv =>
+      engine == VideoEngine.mpv || engine == VideoEngine.mpvSoft;
+  bool get usingNative => !usingExo && !usingMpv;
+
+  /// Oynatıcının adı (bilgi için).
+  String get engineName => engine.label;
 
   MediaItem? item;
   String url = '';
@@ -72,7 +82,6 @@ class Playback extends ChangeNotifier {
 
   final _subs = <StreamSubscription>[];
   Timer? _watchdog;
-  Timer? _errorDelay;
   bool _triedAlternate = false;
   Duration _firstPos = Duration.zero;
   bool _ready = false;
@@ -93,6 +102,27 @@ class Playback extends ChangeNotifier {
   int _vodTries = 0;
   Timer? _vodRetry;
 
+  // ---- Oynatıcılar arasında geçiş ----
+  /// Kanalın sağlayıcıdan gelen adresi (diğer biçim denense de değişmez).
+  String _baseUrl = '';
+
+  /// Bu yayını açamayan oynatıcılar.
+  final _tried = <VideoEngine>{};
+
+  /// Varsayılanın yerine kullanılacak oynatıcı.
+  VideoEngine? _forced;
+
+  /// Oynatıcıyı kullanıcı mı değiştirdi?
+  bool _manual = false;
+
+  /// Varsayılan oynatıcı açamadığı için başka birine geçildi mi?
+  bool _failedOver = false;
+  Timer? _rememberTimer;
+
+  /// MPV yeni yayına geçerken eskisinden kalan hatalar dikkate alınmaz.
+  bool _mpvOpening = false;
+  String? _hwdec;
+
   bool get _isLive => item?.type == ContentType.live;
 
   /// Yayını durdurup sunucu bağlantısını bırakır. Açık yayın varsa true.
@@ -107,13 +137,10 @@ class Playback extends ChangeNotifier {
     _stopSpeedCheck();
     _audioCheck?.cancel();
     _watchdog?.cancel();
-    _errorDelay?.cancel();
     _vodRetry?.cancel();
+    _rememberTimer?.cancel();
     _notify();
-    await _disposeExo();
-    try {
-      await _mpv?.stop();
-    } catch (_) {}
+    await _stopPlayers();
     return true;
   }
 
@@ -129,6 +156,7 @@ class Playback extends ChangeNotifier {
         if (p._disposed) continue;
         p.exo?.setVolume(muted ? 0 : 1);
         p._mpv?.setVolume(muted ? 0 : 100);
+        p.native?.setVolume(muted ? 0 : 100).ignore();
       }
     }
 
@@ -144,21 +172,29 @@ class Playback extends ChangeNotifier {
     return any;
   }
 
-  /// ExoPlayer'da sesi çıkmadığı için MPV ile açılacak kanalların adresleri.
+  /// Varsayılandan başka bir oynatıcıyla açılan kanallar (adres -> oynatıcı).
   /// Uygulama açılırken cihazdan yüklenir.
-  static final mpvChannels = <String>{};
+  static final channelEngines = <String, VideoEngine>{};
 
-  /// Yeni bir kanal [mpvChannels] listesine eklenince çağrılır (kaydetmek için).
-  static void Function(Set<String> urls)? onMpvChannelsChanged;
+  /// [channelEngines] değişince çağrılır (kaydetmek için).
+  static void Function(Map<String, VideoEngine> engines)?
+      onChannelEnginesChanged;
 
-  static void _rememberMpv(String url) {
-    if (url.isEmpty || !mpvChannels.add(url)) return;
-    onMpvChannelsChanged?.call({...mpvChannels});
+  void _remember(VideoEngine e) {
+    final u = item?.url ?? _baseUrl;
+    if (u.isEmpty) return;
+    if (e == _plainDefault(item)) {
+      _forget(u);
+    } else if (channelEngines[u] != e) {
+      channelEngines[u] = e;
+      onChannelEnginesChanged?.call({...channelEngines});
+    }
   }
 
-  static void _forgetMpv(String url) {
-    if (!mpvChannels.remove(url)) return;
-    onMpvChannelsChanged?.call({...mpvChannels});
+  static void _forget(String u) {
+    if (channelEngines.remove(u) != null) {
+      onChannelEnginesChanged?.call({...channelEngines});
+    }
   }
 
   Timer? _audioCheck;
@@ -175,31 +211,63 @@ class Playback extends ChangeNotifier {
   /// oynatırsa kanal hatırlanır.
   bool _movedForSpeed = false;
 
-  /// Testlerde ExoPlayer'ı kapatmak için; null ise platforma göre karar verilir.
+  /// Testlerde Android oynatıcılarını açıp kapatmak için; null ise platforma
+  /// göre karar verilir.
   final bool? exoAvailable;
-  bool _forceMpv = false;
-  bool _forceExo = false;
-  int _exoReconnects = 0;
+  int _reconnects = 0;
 
-  bool prefersExo(MediaItem? i) {
-    if (_forceMpv) return false;
-    final android = exoAvailable ??
-        (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
-    if (!android) return false;
-    if (_forceExo) return true;
+  bool get _android =>
+      exoAvailable ??
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  /// Bu cihazdaki oynatıcılar, deneme sırasıyla.
+  List<VideoEngine> get engines => _android
+      ? const [
+          VideoEngine.exo,
+          VideoEngine.mpv,
+          VideoEngine.vlc,
+          VideoEngine.mpvSoft,
+          VideoEngine.system,
+        ]
+      : const [VideoEngine.mpv, VideoEngine.mpvSoft];
+
+  /// Henüz denenmemiş ilk oynatıcı.
+  static VideoEngine? firstUntried(
+          List<VideoEngine> engines, Set<VideoEngine> tried) =>
+      engines.where((e) => !tried.contains(e)).firstOrNull;
+
+  /// Ayarlara göre ilk denenecek oynatıcı. Otomatik: canlı kanallar ExoPlayer
+  /// ile; film ve diziler MPV ile (daha çok biçim, ileri/geri sarma).
+  VideoEngine _plainDefault(MediaItem? i) {
+    if (!_android) return VideoEngine.mpv;
     return switch (settings.playerEngine) {
-      PlayerEngine.mpv => false,
-      PlayerEngine.exo => true,
-      // Canlı kanallar ExoPlayer ile; film ve diziler MPV ile (daha çok
-      // biçim ve ileri/geri sarma denetimleri).
+      PlayerEngine.exo => VideoEngine.exo,
+      PlayerEngine.mpv => VideoEngine.mpv,
+      PlayerEngine.vlc => VideoEngine.vlc,
       PlayerEngine.auto =>
-        i?.type == ContentType.live && !mpvChannels.contains(i?.url ?? url),
+        i?.type == ContentType.live ? VideoEngine.exo : VideoEngine.mpv,
     };
   }
 
+  /// İçeriğin açılacağı oynatıcı.
+  VideoEngine engineFor(MediaItem? i) {
+    if (_forced != null) return _forced!;
+    if (settings.playerEngine == PlayerEngine.auto) {
+      final known = channelEngines[i?.url ?? _baseUrl];
+      if (known != null && engines.contains(known)) return known;
+    }
+    return _plainDefault(i);
+  }
+
+  /// Yükleniyor işaretinin altında gösterilen bilgi.
+  String? get attemptText => _failedOver && !started && error == null
+      ? 'Açılmadı, ${engine.label} ile deneniyor '
+          '(${_tried.length + 1}/${engines.length})'
+      : null;
+
   void _listenMpv(Player player) {
     _subs.add(player.stream.error.listen((e) {
-      if (!usingExo) _onError(e);
+      _onMpvError(e);
     }));
     _subs.add(player.stream.log.listen((l) {
       if (l.level == 'error' || l.level == 'fatal') {
@@ -207,24 +275,30 @@ class Playback extends ChangeNotifier {
       }
     }));
     _subs.add(player.stream.buffering.listen((b) {
+      if (!usingMpv) return;
       buffering = b;
       _notify();
     }));
     // Görüntü boyutu, ses ya da ilerleyen zaman: yayın oynuyor demektir.
     _subs.add(player.stream.width.listen((w) {
-      if (w != null && w > 0) _markStarted();
+      if (w != null && w > 0) _mpvStarted();
     }));
     _subs.add(player.stream.audioParams.listen((p) {
-      if ((p.sampleRate ?? 0) > 0) _markStarted();
+      if ((p.sampleRate ?? 0) > 0) _mpvStarted();
     }));
     _subs.add(player.stream.position.listen((p) {
       if (p == Duration.zero) return;
       if (_firstPos == Duration.zero) {
         _firstPos = p;
       } else if (p != _firstPos) {
-        _markStarted();
+        _mpvStarted();
       }
     }));
+  }
+
+  /// Bırakılan yayından geç gelen bilgi yeni yayını başlamış göstermesin.
+  void _mpvStarted() {
+    if (usingMpv && !_mpvOpening) _markStarted();
   }
 
   void _onExoChange() {
@@ -256,33 +330,88 @@ class Playback extends ChangeNotifier {
   }
 
   void _onExoError(String e) {
-    final failed = exo;
-    _addLog('ExoPlayer: $e');
     // Hata veren denetleyiciyi bırak; aynı hata tekrar tekrar gelmesin.
-    failed?.removeListener(_onExoChange);
-    if (started && _exoReconnects < 3) {
-      // Oynayan yayın koptu: aynı motorla yeniden bağlan.
-      _exoReconnects++;
+    exo?.removeListener(_onExoChange);
+    _onEngineError('ExoPlayer: $e');
+  }
+
+  /// ExoPlayer, VLC ya da sistem oynatıcısı hata verdi.
+  void _onEngineError(String e) {
+    if (url.isEmpty) return;
+    _addLog(e);
+    if (started && _reconnects < 3) {
+      // Oynayan yayın koptu: aynı oynatıcıyla yeniden bağlan.
+      _reconnects++;
       _addLog('Yayın koptu, yeniden bağlanılıyor');
       _openUrl(url, keepStarted: true);
       return;
     }
-    if (settings.playerEngine == PlayerEngine.auto &&
-        (_isLive || _vodTries < 2)) {
-      // ExoPlayer bu yayını açamadı: MPV ile dene.
-      _forceMpv = true;
-      _addLog('MPV ile deneniyor');
-      _openUrl(url);
+    _advance(e);
+  }
+
+  void _onNativeEvent(NativePlayer from, String type, String? message) {
+    if (from != native || _disposed || !usingNative) return;
+    switch (type) {
+      case 'started':
+        if (started && !buffering) return;
+        buffering = false;
+        _markStarted();
+      case 'error':
+        _onEngineError(message ?? '${engine.label} hatası');
+        return;
+      case 'ended':
+        // Canlı yayın bitmez; bağlantı kopmuştur.
+        if (_isLive) {
+          _onEngineError('${engine.label}: yayın kesildi');
+          return;
+        }
+      default:
+        buffering = from.buffering;
+    }
+    _notify();
+  }
+
+  Future<void> _disposeNative() async {
+    final n = native;
+    native = null;
+    await n?.dispose();
+  }
+
+  Future<void> _stopPlayers() async {
+    await _disposeExo();
+    await _disposeNative();
+    try {
+      await _mpv?.stop();
+    } catch (_) {}
+  }
+
+  /// Bu oynatıcı yayını açamadı: sıradakine geç. Hepsi denendiyse hatayı
+  /// göster.
+  void _advance(String e) {
+    if (_disposed || url.isEmpty) return;
+    _tried.add(engine);
+    final u = item?.url ?? _baseUrl;
+    if (channelEngines[u] == engine) _forget(u);
+    final next = firstUntried(engines, _tried);
+    if (next == null) {
+      _watchdog?.cancel();
+      _addLog('${_tried.length} oynatıcı denendi');
+      error = e;
+      buffering = false;
+      _notify();
       return;
     }
-    _onError(e, fatal: true);
+    _addLog('${next.label} ile deneniyor');
+    _failedOver = true;
+    _forced = next;
+    _openUrl(_baseUrl);
   }
 
   Future<void> _prepare() async {
     if (_ready) return;
     _ready = true;
-    final native = player.platform;
-    if (native is NativePlayer) {
+    final mpv = player.platform;
+    if (mpv is mk.NativePlayer) {
       final props = <String, String>{
         'network-timeout': '${settings.networkTimeoutSeconds}',
         // Kopan yayınlara yeniden bağlan.
@@ -308,7 +437,7 @@ class Playback extends ChangeNotifier {
       };
       for (final e in props.entries) {
         try {
-          await native.setProperty(e.key, e.value);
+          await mpv.setProperty(e.key, e.value);
         } catch (_) {}
       }
     }
@@ -326,11 +455,19 @@ class Playback extends ChangeNotifier {
 
   void _markStarted() {
     _watchdog?.cancel();
-    _errorDelay?.cancel();
     if (started && error == null) return;
     started = true;
     error = null;
     _notify();
+    if (_failedOver && _isLive && settings.playerEngine == PlayerEngine.auto) {
+      // Bir süre sorunsuz oynarsa kanal bir dahaki sefere doğrudan bu
+      // oynatıcıyla açılır.
+      final id = _openId;
+      _rememberTimer?.cancel();
+      _rememberTimer = Timer(const Duration(seconds: 10), () {
+        if (!_disposed && started && id == _openId) _remember(engine);
+      });
+    }
   }
 
   /// mpv'nin dosyayı hiç açamadığını bildiren hataları.
@@ -340,103 +477,82 @@ class Playback extends ChangeNotifier {
 
   static bool isOpenFailure(String e) => _openFailed.hasMatch(e);
 
-  void _onError(String e, {bool fatal = false}) {
-    // Durdurulan yayının geç gelen hatası.
-    if (url.isEmpty) return;
+  void _onMpvError(String e) {
+    // Durdurulan ya da bırakılan yayının geç gelen hatası.
+    if (url.isEmpty || !usingMpv || _mpvOpening) return;
     _addLog(e);
     // Yayın oynuyorsa mpv'nin ara hataları (bozuk bir parça, altyazı vb.)
-    // ekrana yazılmaz.
-    if (started) return;
-    if (!_isLive) {
-      _onVodError(e, fatal: fatal || isOpenFailure(e));
-      return;
-    }
-    final alt = AppSettings.alternateLiveUrl(url);
-    if (settings.autoRetryOtherFormat && !_triedAlternate && alt != null) {
-      _triedAlternate = true;
-      _addLog('Diğer biçim deneniyor: ${alt.split('.').last}');
-      _openUrl(alt);
-      return;
-    }
-    // Hatayı hemen göstermeyip birkaç saniye bekle; bu sürede yayın
-    // başlarsa uyarı hiç çıkmaz.
-    _errorDelay?.cancel();
-    _errorDelay = Timer(const Duration(seconds: 4), () {
-      if (!started) {
-        error = e;
-        _notify();
+    // ekrana yazılmaz. Açılışı engellemeyen hatalarda da beklenir; yayın
+    // hiç başlamazsa zaman aşımı devreye girer.
+    if (started || !isOpenFailure(e)) return;
+    if (_vodRetry?.isActive ?? false) return;
+    if (_isLive) {
+      final alt = AppSettings.alternateLiveUrl(url);
+      if (settings.autoRetryOtherFormat && !_triedAlternate && alt != null) {
+        _triedAlternate = true;
+        _addLog('Diğer biçim deneniyor: ${alt.split('.').last}');
+        _openUrl(alt);
+        return;
       }
-    });
-  }
-
-  /// Film ya da bölüm açılamadı: önce kısa bir bekleyişle yeniden dene
-  /// (sunucu önceki bağlantıyı henüz kapatmamış olabilir), sonra Android'de
-  /// ExoPlayer'a geç. İkisi de olmazsa hatayı göster.
-  void _onVodError(String e, {required bool fatal}) {
-    // Ara hatalar dosyanın açılmasını engellemez; hiç başlamazsa
-    // zaman aşımı uyarısı çıkar.
-    if (!fatal || (_vodRetry?.isActive ?? false)) return;
-    final useExo = _vodTries == 1 &&
-        !usingExo &&
-        canSwitchEngine &&
-        settings.playerEngine == PlayerEngine.auto;
-    if (_vodTries == 0 || useExo) {
+    } else if (_vodTries == 0) {
+      // Sunucu önceki bağlantıyı henüz kapatmamış olabilir; bir kez daha dene.
       _vodTries++;
-      _addLog(useExo ? 'ExoPlayer ile deneniyor' : 'Yeniden deneniyor');
+      _addLog('Yeniden deneniyor');
       final id = _openId;
       _vodRetry = Timer(const Duration(milliseconds: 1500), () {
-        if (_disposed || started || id != _openId) return;
-        if (useExo) {
-          _forceMpv = false;
-          _forceExo = true;
-        }
-        _openUrl(url);
+        if (!_disposed && !started && id == _openId) _openUrl(url);
       });
       return;
     }
-    _watchdog?.cancel();
-    error = e;
-    _notify();
+    _advance(e);
+  }
+
+  void _resetAttempts() {
+    _triedAlternate = false;
+    _tried.clear();
+    _forced = null;
+    _manual = false;
+    _failedOver = false;
+    _lightDecode = false;
+    _movedForSpeed = false;
+    _vodTries = 0;
+    _reconnects = 0;
   }
 
   /// Bir kanalı ya da filmi açar.
   Future<void> openItem(MediaItem i, {List<MediaItem>? list}) async {
     item = i;
     if (list != null) playlist = list;
-    _triedAlternate = false;
-    _forceMpv = false;
-    _forceExo = false;
-    _lightDecode = false;
-    _movedForSpeed = false;
-    _vodTries = 0;
-    _exoReconnects = 0;
+    _resetAttempts();
     log.clear();
+    _baseUrl = i.url;
     await _openUrl(i.url);
   }
 
   /// Adresi doğrudan açar (dizi bölümleri gibi).
   Future<void> openUrl(String u) async {
-    _triedAlternate = false;
-    _forceMpv = false;
-    _forceExo = false;
-    _lightDecode = false;
-    _movedForSpeed = false;
-    _vodTries = 0;
-    _exoReconnects = 0;
+    _resetAttempts();
     log.clear();
+    _baseUrl = u;
     await _openUrl(u);
   }
 
   Future<void> retry({bool otherFormat = false}) async {
     final alt = AppSettings.alternateLiveUrl(url);
-    _triedAlternate = true;
-    _vodTries = 0;
-    await _openUrl(otherFormat && alt != null ? alt : url);
+    _resetAttempts();
+    _triedAlternate = otherFormat;
+    await _openUrl(otherFormat && alt != null ? alt : _baseUrl);
   }
 
   Future<void> _openUrl(String u, {bool keepStarted = false}) async {
     final id = ++_openId;
+    final before = engine;
+    final target = engineFor(item);
+    _mpvOpening = true;
+    engine = target;
     _vodRetry?.cancel();
+    _rememberTimer?.cancel();
+    _audioCheck?.cancel();
     url = u;
     if (!keepStarted) started = false;
     error = null;
@@ -444,52 +560,92 @@ class Playback extends ChangeNotifier {
     _stopSpeedCheck();
     _firstPos = Duration.zero;
     _watchdog?.cancel();
-    _errorDelay?.cancel();
     _notify();
 
     final headers = <String, String>{...item?.headers ?? const {}};
     final ua = headers.remove('User-Agent') ?? settings.userAgent;
-    _watchdog =
-        Timer(Duration(seconds: settings.networkTimeoutSeconds + 10), () {
-      if (!started && error == null) {
-        error = 'Yayın ${settings.networkTimeoutSeconds} saniyede başlamadı.';
-        _notify();
-      }
+    // Denenecek başka oynatıcı varsa kanalda uzun süre beklenmez.
+    final hasNext = firstUntried(engines, {..._tried, target}) != null;
+    final timeout = settings.networkTimeoutSeconds;
+    final limit = _isLive && hasNext
+        ? (timeout ~/ 2 < 12 ? 12 : timeout ~/ 2)
+        : timeout + 10;
+    _watchdog = Timer(Duration(seconds: limit), () {
+      if (_disposed || started || error != null || id != _openId) return;
+      _advance('${target.label}: yayın $limit saniyede başlamadı.');
     });
-    if (await _suspendOthers()) {
+
+    final others = await _suspendOthers();
+    await _disposeExo();
+    await _disposeNative();
+    final switching = before != target && (_failedOver || _manual);
+    if (!target.isMpv && _mpv != null) {
+      try {
+        await _mpv!.stop();
+      } catch (_) {}
+    }
+    if (others || switching) {
       // Sunucunun önceki bağlantıyı kapatmasına kısa bir süre tanı.
       await Future<void>.delayed(const Duration(milliseconds: 700));
     }
     if (_disposed || id != _openId) return;
-    if (prefersExo(item)) {
-      await _openExo(u, headers, ua, id);
-      return;
+    switch (target) {
+      case VideoEngine.exo:
+        await _openExo(u, headers, ua, id);
+      case VideoEngine.vlc || VideoEngine.system:
+        await _openNative(target, u, headers, ua, id);
+      case VideoEngine.mpv || VideoEngine.mpvSoft:
+        await _openMpv(target, u, headers, ua, id);
     }
-    if (usingExo) {
-      usingExo = false;
-      await _disposeExo();
-      _notify();
-    }
+  }
+
+  Future<void> _openMpv(VideoEngine target, String u,
+      Map<String, String> headers, String ua, int id) async {
     // Görüntü denetleyicisi yayından önce kurulmalı: donanım çözücüyü o
     // ayarlar. Yoksa yayın yazılımla çözülür ve ağır çekimde kalabilir.
     video;
     await _prepare();
-    final native = player.platform;
-    if (native is NativePlayer) {
+    final mpv = player.platform;
+    if (mpv is mk.NativePlayer) {
+      try {
+        _hwdec ??= await mpv.getProperty('hwdec');
+      } catch (_) {}
       final props = <String, String>{
         'user-agent': ua,
+        // Yazılımla çözme: donanım çözücünün açamadığı yayınlar için.
+        if (target == VideoEngine.mpvSoft)
+          'hwdec': 'no'
+        else if (_hwdec?.isNotEmpty ?? false)
+          'hwdec': _hwdec!,
         'vd-lavc-skiploopfilter': _lightDecode ? 'all' : 'nonref',
         'vd-lavc-skipframe': _lightDecode ? 'nonref' : 'default',
       };
       for (final e in props.entries) {
         try {
-          await native.setProperty(e.key, e.value);
+          await mpv.setProperty(e.key, e.value);
         } catch (_) {}
       }
     }
     if (_disposed || id != _openId) return;
     await player.open(Media(u, httpHeaders: headers));
-    if (!_disposed && !usingExo && id == _openId) _startSpeedCheck();
+    if (_disposed || id != _openId) return;
+    _mpvOpening = false;
+    _startSpeedCheck();
+  }
+
+  Future<void> _openNative(VideoEngine target, String u,
+      Map<String, String> headers, String ua, int id) async {
+    late final NativePlayer n;
+    n = NativePlayer((type, message) => _onNativeEvent(n, type, message));
+    native = n;
+    try {
+      await n.open(target.name, u,
+          headers: {...headers, 'User-Agent': ua},
+          timeout: settings.networkTimeoutSeconds);
+      if (native == n && !_disposed) _notify();
+    } catch (e) {
+      if (native == n && !_disposed) _onEngineError('${target.label}: $e');
+    }
   }
 
   /// Canlı yayının gerçek hızda ilerleyip ilerlemediğini izler.
@@ -512,10 +668,10 @@ class Playback extends ChangeNotifier {
       if (result == PlaybackSpeed.slow) {
         _onSlow();
       } else if (result == PlaybackSpeed.normal &&
-          !usingExo &&
+          usingMpv &&
           _movedForSpeed) {
         _movedForSpeed = false;
-        _rememberMpv(item?.url ?? url);
+        _remember(engine);
       }
     });
   }
@@ -536,10 +692,11 @@ class Playback extends ChangeNotifier {
   void _onSlow() {
     _stopSpeedCheck();
     if (usingExo) {
-      if (settings.playerEngine != PlayerEngine.auto || _forceExo) return;
+      if (settings.playerEngine != PlayerEngine.auto || _manual) return;
       _addLog('Yayın ağır ilerliyor; MPV ile açılıyor');
       _movedForSpeed = true;
-      switchEngine(remember: false);
+      _forced = VideoEngine.mpv;
+      _openUrl(url);
       return;
     }
     _movedForSpeed = false;
@@ -551,14 +708,6 @@ class Playback extends ChangeNotifier {
 
   Future<void> _openExo(
       String u, Map<String, String> headers, String ua, int id) async {
-    // MPV çalıyorsa durdur; aynı anda iki yayın çalmasın.
-    if (_mpv != null) {
-      try {
-        await _mpv!.stop();
-      } catch (_) {}
-    }
-    await _disposeExo();
-    if (_disposed || id != _openId) return;
     final lower = u.toLowerCase();
     final c = VideoPlayerController.networkUrl(
       Uri.parse(u),
@@ -569,7 +718,6 @@ class Playback extends ChangeNotifier {
       videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
     );
     exo = c;
-    usingExo = true;
     _notify();
     c.addListener(_onExoChange);
     try {
@@ -612,7 +760,10 @@ class Playback extends ChangeNotifier {
         if (!tracks.any((a) => a.isSelected)) {
           final codecs = tracks.map((a) => a.codec ?? '?').toSet().join(', ');
           _addLog('ExoPlayer bu sesi çalamıyor ($codecs); MPV ile açılıyor');
-          await switchEngine(remember: true);
+          _tried.add(VideoEngine.exo);
+          _forced = VideoEngine.mpv;
+          _remember(VideoEngine.mpv);
+          await _openUrl(url);
         }
       } catch (_) {
         t.cancel();
@@ -620,26 +771,23 @@ class Playback extends ChangeNotifier {
     });
   }
 
-  /// Bu kanalı diğer oynatıcı motoruyla yeniden açar (ses ya da görüntü
-  /// sorunu olan kanallar için). [remember] ise seçim bu kanal için saklanır.
-  Future<void> switchEngine({bool remember = true}) async {
+  /// Elle geçişte sıradaki oynatıcı.
+  VideoEngine get nextEngine =>
+      engines[(engines.indexOf(engine) + 1) % engines.length];
+
+  /// Bu kanalı sıradaki oynatıcıyla yeniden açar (ses ya da görüntü sorunu
+  /// olan kanallar için) ve seçimi bu kanal için saklar.
+  Future<void> switchEngine() async {
     if (url.isEmpty) return;
-    if (usingExo) {
-      if (remember) _rememberMpv(item?.url ?? url);
-      _forceMpv = true;
-    } else {
-      if (remember) _forgetMpv(item?.url ?? url);
-      _forceMpv = false;
-      _forceExo = true;
-    }
-    _exoReconnects = 0;
-    await _openUrl(url);
+    final next = nextEngine;
+    _resetAttempts();
+    _manual = true;
+    _forced = next;
+    _remember(next);
+    await _openUrl(_baseUrl);
   }
 
-  /// Diğer motor bu cihazda kullanılabilir mi?
-  bool get canSwitchEngine =>
-      exoAvailable ??
-      (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+  bool get canSwitchEngine => engines.length > 1;
 
   /// Oynat/duraklat.
   Future<void> playOrPause() async {
@@ -650,12 +798,20 @@ class Playback extends ChangeNotifier {
       _notify();
       return;
     }
+    if (usingNative) {
+      final n = native;
+      if (n == null) return;
+      n.playing ? await n.pause() : await n.play();
+      return;
+    }
     await player.playOrPause();
   }
 
   bool get playing => usingExo
       ? (exo?.value.isPlaying ?? false)
-      : (_mpv?.state.playing ?? false);
+      : usingNative
+          ? (native?.playing ?? false)
+          : (_mpv?.state.playing ?? false);
 
   /// Listede önceki/sonraki kanala geçer.
   MediaItem? zap(int delta) {
@@ -675,6 +831,10 @@ class Playback extends ChangeNotifier {
       await c.seekTo(pos < Duration.zero ? Duration.zero : pos);
       return;
     }
+    if (usingNative) {
+      await native?.seekBy(seconds);
+      return;
+    }
     final pos = player.state.position + Duration(seconds: seconds);
     await player.seek(pos < Duration.zero ? Duration.zero : pos);
   }
@@ -684,15 +844,16 @@ class Playback extends ChangeNotifier {
     _disposed = true;
     _all.remove(this);
     _vodRetry?.cancel();
+    _rememberTimer?.cancel();
     _speedCheck?.cancel();
     _audioCheck?.cancel();
     _watchdog?.cancel();
-    _errorDelay?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
     _mpv?.dispose();
     _disposeExo();
+    _disposeNative();
     super.dispose();
   }
 }

@@ -97,7 +97,7 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
         (k == LogicalKeyboardKey.contextMenu ||
             k == LogicalKeyboardKey.f1 ||
             k == LogicalKeyboardKey.colorF0Red)) {
-      final to = p.usingExo ? 'MPV' : 'ExoPlayer';
+      final to = p.nextEngine.label;
       p.switchEngine();
       _showInfo('$to ile açılıyor');
       return KeyEventResult.handled;
@@ -206,7 +206,7 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
                                   Text(_osd!,
                                       style: const TextStyle(fontSize: 15)),
                                 Text(
-                                    'Oynatıcı: ${p.engineName}${p.canSwitchEngine ? ' · Ses ya da görüntü sorunu varsa Menü ya da kırmızı tuş: diğer oynatıcı' : ''}',
+                                    'Oynatıcı: ${p.engineName}${p.canSwitchEngine ? ' · Ses ya da görüntü sorunu varsa Menü ya da kırmızı tuş: ${p.nextEngine.label}' : ''}',
                                     style: const TextStyle(
                                         fontSize: 12, color: Colors.white60)),
                                 if (now != null) ...[

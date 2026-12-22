@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../services/privacy.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
 import '../widgets/clock.dart';
@@ -136,7 +137,8 @@ class IptvScreen extends StatelessWidget {
                   ),
                 )
               : c.error != null
-                  ? _ErrorView(message: c.error!, onRetry: c.reload)
+                  ? _ErrorView(
+                      message: withoutAddresses(c.error!), onRetry: c.reload)
                   : const TabBarView(
                       children: [
                         _GroupsView(type: ContentType.live),

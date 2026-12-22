@@ -4,6 +4,7 @@ import 'package:video_player/video_player.dart';
 
 import '../models/models.dart';
 import '../services/playback.dart';
+import '../services/privacy.dart';
 
 /// Oynatıcının görüntüsü: yükleniyor işareti ve gerçekten açılamayan
 /// yayınlar için hata kutusu.
@@ -34,7 +35,9 @@ class VideoView extends StatelessWidget {
                   ? (p.exo == null
                       ? const SizedBox.shrink()
                       : _ExoView(controller: p.exo!))
-                  : Video(
+                  : p.usingNative
+                      ? _NativeView(playback: p)
+                      : Video(
                       controller: p.video,
                       controls: showControls
                           ? AdaptiveVideoControls
@@ -42,7 +45,23 @@ class VideoView extends StatelessWidget {
                     ),
             ),
             if (!p.started && p.error == null && p.url.isNotEmpty)
-              const Center(child: CircularProgressIndicator()),
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    if (p.attemptText != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: Text(p.attemptText!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: compact ? 13 : 16)),
+                      ),
+                  ],
+                ),
+              ),
             if (p.error != null && !p.started)
               Container(
                 color: Colors.black87,
@@ -76,10 +95,10 @@ class VideoView extends StatelessWidget {
                       if (!compact) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'Ayrıntı:\n${[
+                          'Ayrıntı:\n${withoutAddresses([
                             ...p.log,
                             if (!p.log.contains(p.error)) p.error!
-                          ].join('\n')}',
+                          ].join('\n'))}',
                           style: const TextStyle(fontSize: 12),
                         ),
                       ],
@@ -90,6 +109,22 @@ class VideoView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// VLC ya da sistem oynatıcısının görüntüsü.
+class _NativeView extends StatelessWidget {
+  final Playback playback;
+  const _NativeView({required this.playback});
+
+  @override
+  Widget build(BuildContext context) {
+    final n = playback.native;
+    final id = n?.textureId;
+    if (n == null || id == null) return const SizedBox.shrink();
+    return Center(
+      child: AspectRatio(aspectRatio: n.aspect, child: Texture(textureId: id)),
     );
   }
 }

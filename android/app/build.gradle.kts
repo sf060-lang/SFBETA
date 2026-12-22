@@ -34,6 +34,16 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles("proguard-rules.pro")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Yerel kitaplıklar APK içinde sıkıştırılsın; indirme küçülür.
+            useLegacyPackaging = true
+            // Intel işlemcili cihaz çok az; VLC orada yer kaplamasın.
+            excludes += setOf("lib/x86_64/libvlc.so", "lib/x86_64/libvlcjni.so")
         }
     }
 }
@@ -50,4 +60,6 @@ flutter {
 
 dependencies {
     implementation("androidx.core:core:1.13.1")
+    // Yedek oynatıcı
+    implementation("org.videolan.android:libvlc-all:3.6.3")
 }

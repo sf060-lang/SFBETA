@@ -22,6 +22,25 @@ class IptvSource {
   /// İsteğe bağlı XMLTV yayın rehberi adresi.
   final String? epgUrl;
 
+  /// SFBETA aboneliği mi? Sunucu adresi uygulamadan gelir, kullanıcıya
+  /// gösterilmez.
+  final bool subscription;
+
+  /// SFBETA abonelerinin sunucusu.
+  static const subscriptionServer = 'http://sunucu.example:80';
+
+  /// Yalnızca kullanıcı adı ve parolayla açılan SFBETA aboneliği.
+  const IptvSource.subscription({
+    required this.id,
+    required this.name,
+    required String this.username,
+    required String this.password,
+  })  : type = SourceType.xtream,
+        server = subscriptionServer,
+        m3uUrl = null,
+        epgUrl = null,
+        subscription = true;
+
   const IptvSource({
     required this.id,
     required this.name,
@@ -31,6 +50,7 @@ class IptvSource {
     this.username,
     this.password,
     this.epgUrl,
+    this.subscription = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -38,18 +58,23 @@ class IptvSource {
         'name': name,
         'type': type.name,
         'm3uUrl': m3uUrl,
-        'server': server,
+        // Abonelikte adres saklanmaz; sunucu değişirse yeni sürümle güncellenir.
+        'server': subscription ? null : server,
+        if (subscription) 'subscription': true,
         'username': username,
         'password': password,
         'epgUrl': epgUrl,
       };
 
   factory IptvSource.fromJson(Map<String, dynamic> j) => IptvSource(
+        subscription: j['subscription'] == true,
         id: j['id'] as String,
         name: j['name'] as String,
         type: SourceType.values.byName(j['type'] as String),
         m3uUrl: j['m3uUrl'] as String?,
-        server: j['server'] as String?,
+        server: j['subscription'] == true
+            ? subscriptionServer
+            : j['server'] as String?,
         username: j['username'] as String?,
         password: j['password'] as String?,
         epgUrl: j['epgUrl'] as String?,
@@ -258,7 +283,25 @@ enum UserAgentMode { vlc, player, custom }
 
 /// Oynatıcı motoru. Otomatik: Android'de canlı kanallar ExoPlayer ile,
 /// diğerleri MPV ile oynar.
-enum PlayerEngine { auto, exo, mpv }
+enum PlayerEngine { auto, exo, mpv, vlc }
+
+/// Yayını açabilen oynatıcılar.
+enum VideoEngine {
+  exo('ExoPlayer'),
+  mpv('MPV'),
+  vlc('VLC'),
+
+  /// MPV, donanım çözücü kullanmadan.
+  mpvSoft('MPV (yazılım)'),
+
+  /// Android'in kendi oynatıcısı.
+  system('Android oynatıcı');
+
+  final String label;
+  const VideoEngine(this.label);
+
+  bool get isMpv => this == mpv || this == mpvSoft;
+}
 
 class AppSettings {
   final LiveFormat liveFormat;

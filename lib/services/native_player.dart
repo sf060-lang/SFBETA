@@ -1,0 +1,82 @@
+import 'package:flutter/services.dart';
+
+/// Android'deki yedek oynatıcılardan biri (VLC ya da sistem oynatıcısı).
+/// Görüntü [textureId] dokusuna çizilir.
+class NativePlayer {
+  static const _channel = MethodChannel('sfbeta/players');
+  static final _open = <int, NativePlayer>{};
+  static int _nextId = 1;
+
+  final int _id = _nextId++;
+
+  /// Olay türü (playing, paused, started, buffering, size, ended, error) ve
+  /// varsa hata metni.
+  final void Function(String type, String? message) onEvent;
+
+  int? textureId;
+  double aspect = 16 / 9;
+  bool playing = false;
+  bool buffering = true;
+
+  NativePlayer(this.onEvent);
+
+  /// Yayını açar. Oynatıcı bu cihazda yoksa hata fırlatır.
+  Future<void> open(String kind, String url,
+      {required Map<String, String> headers, required int timeout}) async {
+    if (_open.isEmpty) _channel.setMethodCallHandler(_handle);
+    _open[_id] = this;
+    try {
+      final id = await _channel.invokeMethod<int>('create', {
+        'id': _id,
+        'kind': kind,
+        'url': url,
+        'headers': headers,
+        'timeout': timeout,
+      });
+      // Beklerken kapatıldıysa yerel tarafta da bırak.
+      if (!_open.containsKey(_id)) {
+        await _channel.invokeMethod('release', {'id': _id});
+        return;
+      }
+      textureId = id;
+    } catch (_) {
+      _open.remove(_id);
+      rethrow;
+    }
+  }
+
+  static Future<void> _handle(MethodCall call) async {
+    final a = call.arguments as Map;
+    final p = _open[a['id']];
+    if (p == null) return;
+    final type = a['type'] as String;
+    switch (type) {
+      case 'playing':
+        p.playing = true;
+      case 'paused' || 'ended' || 'error':
+        p.playing = false;
+      case 'started':
+        p.buffering = false;
+      case 'buffering':
+        p.buffering = a['value'] == true;
+      case 'size':
+        p.aspect = (a['aspect'] as num).toDouble();
+    }
+    p.onEvent(type, a['message'] as String?);
+  }
+
+  Future<void> _call(String method, [Map<String, Object?> args = const {}]) =>
+      _channel.invokeMethod(method, {'id': _id, ...args});
+
+  Future<void> play() => _call('play');
+  Future<void> pause() => _call('pause');
+  Future<void> seekBy(int seconds) => _call('seekBy', {'ms': seconds * 1000});
+  Future<void> setVolume(int percent) => _call('volume', {'percent': percent});
+
+  Future<void> dispose() async {
+    if (_open.remove(_id) == null) return;
+    try {
+      await _call('release');
+    } catch (_) {}
+  }
+}

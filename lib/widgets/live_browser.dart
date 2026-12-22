@@ -233,7 +233,7 @@ class _Preview extends StatelessWidget {
                             onPressed: () => p.switchEngine(),
                             icon: const Icon(Icons.volume_up_rounded),
                             label: Text(
-                                'Ses ya da görüntü sorunu mu var? ${p.usingExo ? 'MPV' : 'ExoPlayer'} ile aç'),
+                                'Ses ya da görüntü sorunu mu var? ${p.nextEngine.label} ile aç'),
                           ),
                         ),
                       Row(children: [

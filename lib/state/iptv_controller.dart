@@ -222,10 +222,10 @@ class IptvController extends ChangeNotifier {
   Future<void> init() async {
     settings = await storage.loadSettings();
     weather.init();
-    Playback.mpvChannels
+    Playback.channelEngines
       ..clear()
-      ..addAll(await storage.loadMpvChannels());
-    Playback.onMpvChannelsChanged = storage.saveMpvChannels;
+      ..addAll(await storage.loadChannelEngines());
+    Playback.onChannelEnginesChanged = storage.saveChannelEngines;
     if (appUpdates) {
       loadAnnouncements();
       _announcementTimer ??= Timer.periodic(

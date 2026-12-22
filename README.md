@@ -6,7 +6,8 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 ## Özellikler
 
 - **Renkli ana ekran:** Karşılama, IPTV kartı ve Canlı TV, Rehber, Filmler, Diziler, Favoriler, Listelerim, Kaynaklar, Ayarlar kutuları.
-- **Kaynak ekleme:** M3U/M3U8 bağlantısı, cihazdaki M3U dosyası ya da Xtream Codes (sunucu, kullanıcı adı, şifre).
+- **SFBETA Aboneliği:** Aboneler yalnızca liste adı, kullanıcı adı ve parola yazarak giriş yapar; sunucu adresi uygulamadan gelir.
+- **Başka liste ya da sunucu:** M3U/M3U8 bağlantısı, cihazdaki M3U dosyası ya da Xtream Codes (sunucu, kullanıcı adı, şifre).
 - **İçerik:** Canlı TV, Filmler, Diziler (sezon ve bölümler) gruplara ayrılmış olarak.
 - **Sağlayıcının sırası:** Kanallar ve gruplar, yayın sağlayıcının verdiği sırayla gösterilir.
 - **Favoriler:** Kanalın yanındaki yıldızla ekle, Favoriler sekmesinde gör.
@@ -16,7 +17,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Otomatik güncelleme:** Kanal listesi cihazda saklanır; uygulama açılırken 24 saatten eskiyse yeni kanallar indirilir.
 - **Yayın rehberi (EPG):** Kanal satırında şimdi ve sonra ne olduğu, Rehber sekmesinde tüm kanalların akışı.
   XMLTV bağlantısı (.xml ya da .xml.gz), listedeki `url-tvg` ya da Xtream sunucusunun rehberi kullanılır.
-- **Oynatıcı:** Android'de canlı kanallar ExoPlayer ile donanım hızlandırmalı oynar (açılmazsa MPV denenir); filmler, diziler ve Windows/iOS'ta media_kit (libmpv). HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal. Ayarlar'dan motor seçilebilir.
+- **Oynatıcı:** Android'de beş oynatıcı vardır: ExoPlayer, MPV, VLC, MPV (yazılım) ve Android'in kendi oynatıcısı; Windows ve iOS'ta MPV ile MPV (yazılım). Yayın açılmazsa sıradaki oynatıcı kendiliğinden denenir, işe yarayan oynatıcı o kanal için hatırlanır. HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal. Ayarlar'dan motor seçilebilir.
 - **Hava durumu:** İlk açılışta konum sorulur (cihaz konumu ya da şehir seçimi); ana sayfada anlık hava durumu
   gösterilir. Konum yalnızca cihazda saklanır, veriler anahtarsız Open-Meteo servisinden gelir.
 - **Saat ve IPTV bitiş tarihi:** Ana sayfanın sağ üst köşesinde (telefonda başlığın altında) gösterilir. Süresi 7 günden az kalan

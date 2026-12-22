@@ -161,16 +161,40 @@ class Storage {
     } catch (_) {}
   }
 
-  // ---- MPV ile açılacak kanallar (ExoPlayer'da sesi çıkmayanlar) ----
+  // ---- Varsayılandan başka oynatıcıyla açılan kanallar ----
   static const _mpvKey = 'sfbeta.mpv_channels';
 
-  Future<Set<String>> loadMpvChannels() async =>
-      ((await SharedPreferences.getInstance()).getStringList(_mpvKey) ?? [])
-          .toSet();
+  static const _enginesKey = 'sfbeta.channel_engines';
 
-  Future<void> saveMpvChannels(Set<String> urls) async =>
-      (await SharedPreferences.getInstance())
-          .setStringList(_mpvKey, urls.take(2000).toList());
+  Future<Map<String, VideoEngine>> loadChannelEngines() async {
+    final p = await SharedPreferences.getInstance();
+    // Eski sürümde yalnızca MPV ile açılacak kanallar tutuluyordu.
+    final result = {
+      for (final u in p.getStringList(_mpvKey) ?? const <String>[])
+        u: VideoEngine.mpv
+    };
+    try {
+      final saved = jsonDecode(p.getString(_enginesKey) ?? 'null');
+      if (saved is! Map) return result;
+      final names = VideoEngine.values.asNameMap();
+      return {
+        for (final e in saved.entries)
+          if (names[e.value] case final v?) '${e.key}': v
+      };
+    } catch (_) {
+      return result;
+    }
+  }
+
+  Future<void> saveChannelEngines(Map<String, VideoEngine> engines) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(
+        _enginesKey,
+        jsonEncode({
+          for (final e in engines.entries.take(2000)) e.key: e.value.name
+        }));
+    await p.remove(_mpvKey);
+  }
 
   // ---- Abonelik bitiş tarihleri (kaynak kimliğine göre) ----
   static const _accountsKey = 'sfbeta.accounts';

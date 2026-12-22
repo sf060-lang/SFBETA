@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sfbeta/main.dart';
 import 'package:sfbeta/models/models.dart';
+import 'package:sfbeta/services/privacy.dart';
 import 'package:sfbeta/state/iptv_controller.dart';
 
 import 'memory_storage.dart';
@@ -25,7 +26,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kaynaklar'), findsOneWidget);
 
-    await tester.tap(find.text('Kaynak ekle'));
+    await tester.tap(find.text('Başka liste ya da sunucu'));
     await tester.pumpAndSettle();
     expect(find.text('M3U'), findsOneWidget);
     expect(find.text('Xtream Codes'), findsOneWidget);
@@ -57,5 +58,62 @@ void main() {
     await tester.tap(find.text('HLS (m3u8)'));
     await tester.pumpAndSettle();
     expect(c.settings.liveFormat, LiveFormat.m3u8);
+  });
+
+  for (final size in const [Size(390, 844), Size(1280, 800)]) {
+    testWidgets(
+        'SFBETA aboneliğinde sunucu adresi sorulmaz (${size.width.toInt()})',
+        (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final c = IptvController(MemoryStorage());
+      await c.init();
+      await tester.pumpWidget(SfBetaApp(controller: c));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Liste ekle').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SFBETA Aboneliği'));
+      await tester.pumpAndSettle();
+      expect(find.text('Liste adı'), findsOneWidget);
+      expect(find.text('Kullanıcı adı'), findsOneWidget);
+      expect(find.text('Parola'), findsOneWidget);
+      expect(find.text('Sunucu adresi'), findsNothing);
+      expect(find.text('M3U'), findsNothing);
+      expect(find.textContaining('sunucu.example'), findsNothing);
+      expect(find.textContaining('XMLTV'), findsNothing);
+      // Boş bırakılan alanlar uyarılır.
+      await tester.tap(find.text('Giriş yap'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bu alan gerekli'), findsNWidgets(2));
+    });
+  }
+
+  test('abonelik kaydedilir, adres saklanmaz ve ekrana yazılmaz', () {
+    const s = IptvSource.subscription(
+        id: '1', name: 'SFBETA', username: 'ali', password: 'gizli');
+    final j = s.toJson();
+    expect(j['server'], isNull);
+    final r = IptvSource.fromJson(j);
+    expect(r.subscription, isTrue);
+    expect(r.server, IptvSource.subscriptionServer);
+    expect(r.username, 'ali');
+    final text = withoutAddresses(
+        'Failed to open ${s.server}/live/ali/gizli/1.ts. '
+        "Failed host lookup: 'sunucu.example'");
+    expect(text, isNot(contains('sunucu.example')));
+    expect(text, isNot(contains('gizli')));
+    expect(text, contains('Failed host lookup'));
+    // Eski kayıtlar değişmeden okunur.
+    final old = IptvSource.fromJson(const {
+      'id': '2',
+      'name': 'x',
+      'type': 'xtream',
+      'server': 'http://ornek.com',
+      'username': 'u',
+      'password': 'p'
+    });
+    expect(old.subscription, isFalse);
+    expect(old.server, 'http://ornek.com');
   });
 }

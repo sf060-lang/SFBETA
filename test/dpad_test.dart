@@ -24,7 +24,7 @@ void main() {
 
     await tester.tap(find.text('Liste ekle').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kaynak ekle'));
+    await tester.tap(find.text('Başka liste ya da sunucu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xtream Codes'));
     await tester.pumpAndSettle();

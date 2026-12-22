@@ -2,7 +2,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../services/privacy.dart';
 import '../state/iptv_controller.dart';
+import '../widgets/focus_card.dart';
 import '../widgets/tv_field.dart';
 import 'iptv_screen.dart';
 import '../theme.dart';
@@ -16,33 +18,31 @@ class SourcesScreen extends StatelessWidget {
     final c = IptvScope.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Kaynaklar')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const AddSourceScreen())),
-        icon: const Icon(Icons.add),
-        label: const Text('Kaynak ekle'),
-      ),
+      floatingActionButton: c.sources.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const LoginChoiceScreen())),
+              icon: const Icon(Icons.add),
+              label: const Text('Kaynak ekle'),
+            ),
       body: c.sources.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Henüz kaynak yok.\nM3U bağlantını ya da Xtream bilgilerini ekle.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
+          ? const LoginChoice()
           : ListView(
               children: [
                 for (final s in c.sources)
                   ListTile(
-                    leading: Icon(s.type == SourceType.m3u
-                        ? Icons.list_alt
-                        : Icons.dns_outlined),
+                    leading: Icon(s.subscription
+                        ? Icons.workspace_premium_rounded
+                        : s.type == SourceType.m3u
+                            ? Icons.list_alt
+                            : Icons.dns_outlined),
                     title: Text(s.name),
-                    subtitle: Text(s.type == SourceType.m3u
-                        ? 'M3U listesi'
-                        : 'Xtream · ${s.username}'),
+                    subtitle: Text(s.subscription
+                        ? 'SFBETA Aboneliği · ${s.username}'
+                        : s.type == SourceType.m3u
+                            ? 'M3U listesi'
+                            : 'Xtream · ${s.username}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -91,17 +91,96 @@ class SourcesScreen extends StatelessWidget {
   }
 }
 
+/// Giriş türü seçimi: SFBETA aboneliği ya da başka bir liste.
+class LoginChoiceScreen extends StatelessWidget {
+  const LoginChoiceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Giriş türünü seç')),
+        body: const LoginChoice(),
+      );
+}
+
+class LoginChoice extends StatelessWidget {
+  const LoginChoice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card(String title, String text, IconData icon, List<Color> colors,
+            {required bool subscription}) =>
+        FocusCard(
+          autofocus: subscription,
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.all(20),
+          onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => AddSourceScreen(subscription: subscription))),
+          builder: (context, focused) => Row(children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: colors),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: Colors.white, size: 34),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(text, style: const TextStyle(fontSize: 15)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 30),
+          ]),
+        );
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Column(children: [
+            card('SFBETA Aboneliği', 'Kullanıcı adın ve parolanla giriş yap.',
+                Icons.workspace_premium_rounded, SfColors.palette[0],
+                subscription: true),
+            card(
+                'Başka liste ya da sunucu',
+                'Kendi M3U bağlantını, dosyanı ya da Xtream bilgilerini gir.',
+                Icons.dns_rounded,
+                SfColors.palette[2],
+                subscription: false),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class AddSourceScreen extends StatefulWidget {
-  const AddSourceScreen({super.key});
+  /// SFBETA aboneliği girişi: yalnızca liste adı, kullanıcı adı ve parola.
+  final bool subscription;
+  const AddSourceScreen({super.key, this.subscription = false});
 
   @override
   State<AddSourceScreen> createState() => _AddSourceScreenState();
 }
 
 class _AddSourceScreenState extends State<AddSourceScreen> {
-  SourceType _type = SourceType.m3u;
+  late SourceType _type =
+      widget.subscription ? SourceType.xtream : SourceType.m3u;
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController(text: 'IPTV listem');
+  late final _name = TextEditingController(
+      text: widget.subscription ? 'SFBETA' : 'IPTV listem');
   final _m3u = TextEditingController();
   final _server = TextEditingController();
   final _user = TextEditingController();
@@ -123,16 +202,24 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     final c = IptvScope.of(context);
-    final src = IptvSource(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: _name.text.trim(),
-      type: _type,
-      m3uUrl: _type == SourceType.m3u ? _m3u.text.trim() : null,
-      server: _type == SourceType.xtream ? _server.text.trim() : null,
-      username: _type == SourceType.xtream ? _user.text.trim() : null,
-      password: _type == SourceType.xtream ? _pass.text : null,
-      epgUrl: _epg.text.trim().isEmpty ? null : _epg.text.trim(),
-    );
+    final id = DateTime.now().microsecondsSinceEpoch.toString();
+    final src = widget.subscription
+        ? IptvSource.subscription(
+            id: id,
+            name: _name.text.trim(),
+            username: _user.text.trim(),
+            password: _pass.text.trim(),
+          )
+        : IptvSource(
+            id: id,
+            name: _name.text.trim(),
+            type: _type,
+            m3uUrl: _type == SourceType.m3u ? _m3u.text.trim() : null,
+            server: _type == SourceType.xtream ? _server.text.trim() : null,
+            username: _type == SourceType.xtream ? _user.text.trim() : null,
+            password: _type == SourceType.xtream ? _pass.text : null,
+            epgUrl: _epg.text.trim().isEmpty ? null : _epg.text.trim(),
+          );
     try {
       await c.addSource(src);
       if (!mounted) return;
@@ -144,7 +231,9 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text('Eklenemedi: ${'$e'.replaceFirst('Exception: ', '')}')));
+              Text(withoutAddresses(
+                  '${widget.subscription ? 'Giriş yapılamadı' : 'Eklenemedi'}: '
+                  '${'$e'.replaceFirst('Exception: ', '')}'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -155,14 +244,17 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sub = widget.subscription;
+    final passLabel = sub ? 'Parola' : 'Şifre';
     return Scaffold(
-      appBar: AppBar(title: const Text('Kaynak ekle')),
+      appBar: AppBar(
+          title: Text(sub ? 'SFBETA Aboneliği' : 'Başka liste ya da sunucu')),
       body: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            SegmentedButton<SourceType>(
+            if (!sub) SegmentedButton<SourceType>(
               segments: const [
                 ButtonSegment(
                     value: SourceType.m3u,
@@ -176,7 +268,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
               selected: {_type},
               onSelectionChanged: (v) => setState(() => _type = v.first),
             ),
-            const SizedBox(height: 16),
+            if (!sub) const SizedBox(height: 16),
             TvField(
                 key: const ValueKey('Liste adı'),
                 label: 'Liste adı',
@@ -213,7 +305,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         validator: _required,
                       )),
             ] else ...[
-              TvField(
+              if (!sub) TvField(
                   key: const ValueKey('Sunucu adresi'),
                   label: 'Sunucu adresi',
                   builder: (context, node) => TextFormField(
@@ -228,7 +320,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         keyboardType: TextInputType.url,
                         validator: _required,
                       )),
-              const SizedBox(height: 12),
+              if (!sub) const SizedBox(height: 12),
               TvField(
                   key: const ValueKey('Kullanıcı adı'),
                   label: 'Kullanıcı adı',
@@ -244,8 +336,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                       )),
               const SizedBox(height: 12),
               TvField(
-                  key: const ValueKey('Şifre'),
-                  label: 'Şifre',
+                  key: ValueKey(passLabel),
+                  label: passLabel,
                   builder: (context, node) => TextFormField(
                         focusNode: node,
                         controller: _pass,
@@ -254,7 +346,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                             FocusScope.of(context).nextFocus(),
                         obscureText: _hidePass,
                         decoration: InputDecoration(
-                          labelText: 'Şifre',
+                          labelText: passLabel,
                           suffixIcon: IconButton(
                             style: tvIconStyle,
                             icon: Icon(_hidePass
@@ -267,8 +359,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         validator: _required,
                       )),
             ],
-            const SizedBox(height: 12),
-            TvField(
+            if (!sub) const SizedBox(height: 12),
+            if (!sub) TvField(
                 key: const ValueKey(
                     'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı'),
                 label: 'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı',
@@ -293,8 +385,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.save),
-              label: const Text('Kaydet ve aç'),
+                  : Icon(sub ? Icons.login_rounded : Icons.save),
+              label: Text(sub ? 'Giriş yap' : 'Kaydet ve aç'),
             ),
             const SizedBox(height: 12),
             const Text(

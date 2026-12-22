@@ -79,9 +79,10 @@ class MemoryStorage extends Storage {
   Future<bool> weatherAsked() async => asked;
   @override
   Future<void> setWeatherAsked() async => asked = true;
-  Set<String> mpv = {};
+  Map<String, VideoEngine> engines = {};
   @override
-  Future<Set<String>> loadMpvChannels() async => mpv;
+  Future<Map<String, VideoEngine>> loadChannelEngines() async => engines;
   @override
-  Future<void> saveMpvChannels(Set<String> urls) async => mpv = urls;
+  Future<void> saveChannelEngines(Map<String, VideoEngine> e) async =>
+      engines = e;
 }

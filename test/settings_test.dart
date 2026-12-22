@@ -71,21 +71,21 @@ http://example.com/c.ts
         group: 'g',
         type: ContentType.movie);
     final auto = Playback(const AppSettings(), exoAvailable: true);
-    expect(auto.prefersExo(live), isTrue);
-    expect(auto.prefersExo(movie), isFalse);
+    expect(auto.engineFor(live), VideoEngine.exo);
+    expect(auto.engineFor(movie), VideoEngine.mpv);
     // Dizi bölümleri (yalnızca adresle açılır) da MPV ile oynar.
-    expect(auto.prefersExo(null), isFalse);
+    expect(auto.engineFor(null), VideoEngine.mpv);
     final mpv = Playback(const AppSettings(playerEngine: PlayerEngine.mpv),
         exoAvailable: true);
-    expect(mpv.prefersExo(live), isFalse);
+    expect(mpv.engineFor(live), VideoEngine.mpv);
     final desktop = Playback(const AppSettings(), exoAvailable: false);
-    expect(desktop.prefersExo(live), isFalse);
+    expect(desktop.engineFor(live), VideoEngine.mpv);
     final exo = Playback(const AppSettings(playerEngine: PlayerEngine.exo),
         exoAvailable: true);
-    expect(exo.prefersExo(movie), isTrue);
+    expect(exo.engineFor(movie), VideoEngine.exo);
   });
 
-  test('ExoPlayer\'da sesi çıkmayan kanal MPV ile açılmak üzere hatırlanır',
+  test('kanal hatırlanan oynatıcıyla açılır',
       () {
     const live = MediaItem(
         id: 'l',
@@ -93,19 +93,45 @@ http://example.com/c.ts
         url: 'http://x/live/a/b/7.ts',
         group: 'g',
         type: ContentType.live);
-    Set<String>? saved;
-    Playback.mpvChannels.clear();
-    Playback.onMpvChannelsChanged = (u) => saved = u;
+    Playback.channelEngines.clear();
+    addTearDown(Playback.channelEngines.clear);
     final p = Playback(const AppSettings(), exoAvailable: true);
-    expect(p.prefersExo(live), isTrue);
-    Playback.mpvChannels.add(live.url);
-    expect(p.prefersExo(live), isFalse);
-    expect(p.canSwitchEngine, isTrue);
-    expect(Playback(const AppSettings(), exoAvailable: false).canSwitchEngine,
-        isFalse);
-    Playback.mpvChannels.clear();
-    Playback.onMpvChannelsChanged = null;
-    expect(saved, isNull);
+    expect(p.engineFor(live), VideoEngine.exo);
+    Playback.channelEngines[live.url] = VideoEngine.vlc;
+    expect(p.engineFor(live), VideoEngine.vlc);
+    // VLC yalnızca Android'de var; diğer cihazda varsayılan kullanılır.
+    expect(Playback(const AppSettings(), exoAvailable: false).engineFor(live),
+        VideoEngine.mpv);
+    // Ayarlar'dan seçilen oynatıcı önce gelir.
+    expect(
+        Playback(const AppSettings(playerEngine: PlayerEngine.mpv),
+                exoAvailable: true)
+            .engineFor(live),
+        VideoEngine.mpv);
+  });
+
+  test('açılmayan yayında oynatıcılar sırayla denenir', () {
+    final p = Playback(const AppSettings(), exoAvailable: true);
+    final tried = <VideoEngine>{};
+    final order = <VideoEngine>[];
+    for (var e = Playback.firstUntried(p.engines, tried);
+        e != null;
+        e = Playback.firstUntried(p.engines, tried)) {
+      order.add(e);
+      tried.add(e);
+    }
+    expect(order, [
+      VideoEngine.exo,
+      VideoEngine.mpv,
+      VideoEngine.vlc,
+      VideoEngine.mpvSoft,
+      VideoEngine.system
+    ]);
+    // Başka bir oynatıcıyla başlanırsa kalanların hepsi yine denenir.
+    expect(Playback.firstUntried(p.engines, {VideoEngine.vlc}),
+        VideoEngine.exo);
+    expect(Playback(const AppSettings(), exoAvailable: false).engines,
+        [VideoEngine.mpv, VideoEngine.mpvSoft]);
   });
 
   test('açılamayan dosya ile ara hatalar ayırt edilir', () {

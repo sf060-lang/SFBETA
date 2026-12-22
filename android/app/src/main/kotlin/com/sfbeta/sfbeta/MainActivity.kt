@@ -13,6 +13,13 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var voiceResult: MethodChannel.Result? = null
+    private var nativePlayers: NativePlayers? = null
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        nativePlayers?.releaseAll()
+        nativePlayers = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
 
     private fun voiceIntent(): Intent =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -55,6 +62,11 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        nativePlayers = NativePlayers(
+            applicationContext,
+            flutterEngine.renderer,
+            flutterEngine.dartExecutor.binaryMessenger
+        )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sfbeta/voice")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
