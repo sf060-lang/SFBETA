@@ -76,6 +76,7 @@ class IptvController extends ChangeNotifier {
   List<MediaItem> _live = [];
   List<MediaItem> _movies = [];
   List<MediaItem> _series = [];
+  Map<ContentType, List<String>> _groupOrder = const {};
   Set<String> favorites = {};
   List<CustomList> customLists = [];
 
@@ -270,6 +271,7 @@ class IptvController extends ChangeNotifier {
     _live = [];
     _movies = [];
     _series = [];
+    _groupOrder = const {};
     epg = {};
     favorites = {};
     customLists = [];
@@ -305,7 +307,9 @@ class IptvController extends ChangeNotifier {
       loading = false;
       notifyListeners();
       final stale = !cache.isFresh(DateTime.now());
-      if (stale && settings.autoRefreshDaily) {
+      // Eski sürümün önbelleğinde sağlayıcının sırası yok; bir kez yenile.
+      final noOrder = s.type == SourceType.xtream && cache.groupOrder == null;
+      if (noOrder || (stale && settings.autoRefreshDaily)) {
         // Eski liste gösterilirken arka planda güncelle.
         _refreshFromNetwork(background: true);
       } else {
@@ -337,6 +341,7 @@ class IptvController extends ChangeNotifier {
     _live = c.live;
     _movies = c.movies;
     _series = c.series;
+    _groupOrder = c.groupOrder ?? const {};
     _epgUrl = active?.epgUrl ?? c.epgUrl;
     lastRefresh = c.savedAt;
   }
@@ -355,6 +360,7 @@ class IptvController extends ChangeNotifier {
     try {
       List<MediaItem> live, movies, series;
       String? listEpg;
+      Map<ContentType, List<String>>? groupOrder;
       if (s.type == SourceType.m3u) {
         final text = await _readM3u(s.m3uUrl!);
         final r = await Isolate.run(() => M3uParser.parse(text));
@@ -373,6 +379,7 @@ class IptvController extends ChangeNotifier {
         movies = results[1];
         series = results[2];
         listEpg = x.epgUrl;
+        groupOrder = {...x.groupOrder};
       }
       final cache = ContentCache(
         savedAt: DateTime.now(),
@@ -380,6 +387,7 @@ class IptvController extends ChangeNotifier {
         movies: movies,
         series: series,
         epgUrl: listEpg,
+        groupOrder: groupOrder,
       );
       _apply(cache);
       error = null;
@@ -527,12 +535,17 @@ class IptvController extends ChangeNotifier {
         ContentType.series => series,
       };
 
-  List<String> groupsOf(ContentType t) {
-    final seen = <String>{};
-    return [
-      for (final i in itemsOf(t))
-        if (seen.add(i.group)) i.group
-    ];
+  /// Gruplar sağlayıcının verdiği sırayla.
+  List<String> groupsOf(ContentType t) => _orderedGroups(t, itemsOf(t));
+
+  /// Sağlayıcının sırası biliniyorsa ona göre, bilinmiyorsa (M3U) grupların
+  /// listede ilk geçtiği sıraya göre dizer. İçeriği olmayan grup gösterilmez.
+  List<String> _orderedGroups(ContentType t, List<MediaItem> items) {
+    final used = {for (final i in items) i.group};
+    return {
+      ...?_groupOrder[t]?.where(used.contains),
+      ...used,
+    }.toList();
   }
 
   /// Kilit durumundan bağımsız tüm gruplar (Ayarlar'daki grup listesi için).
@@ -542,11 +555,7 @@ class IptvController extends ChangeNotifier {
       ContentType.movie => _movies,
       ContentType.series => _series,
     };
-    final seen = <String>{};
-    return [
-      for (final i in src)
-        if (seen.add(i.group)) i.group
-    ];
+    return _orderedGroups(t, src);
   }
 
   Map<String, MediaItem> get _byKey => {

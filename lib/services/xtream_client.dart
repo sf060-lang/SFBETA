@@ -121,7 +121,23 @@ class XtreamClient {
         : DateTime.fromMillisecondsSinceEpoch(n * 1000, isUtc: true);
   }
 
-  Future<Map<String, String>> _categories(String action) async {
+  /// Grupların sunucudaki sırası (listeler okundukça dolar).
+  final groupOrder = <ContentType, List<String>>{};
+
+  /// Kanalları sağlayıcının verdiği numaraya göre dizer. Numaralar eksik ya
+  /// da tekrarlıysa sunucunun gönderdiği sıra korunur.
+  static List<dynamic> _byNumber(List<dynamic> data) {
+    final nums = [
+      for (final s in data) int.tryParse('${s is Map ? s['num'] : ''}')
+    ];
+    if (nums.contains(null) || nums.toSet().length != nums.length) return data;
+    final order = List.generate(data.length, (i) => i)
+      ..sort((a, b) => nums[a]!.compareTo(nums[b]!));
+    return [for (final i in order) data[i]];
+  }
+
+  Future<Map<String, String>> _categories(
+      String action, ContentType type) async {
     final data = await _get({'action': action});
     final map = <String, String>{};
     if (data is List) {
@@ -129,16 +145,17 @@ class XtreamClient {
         map['${c['category_id']}'] = '${c['category_name'] ?? 'Diğer'}';
       }
     }
+    groupOrder[type] = map.values.toSet().toList();
     return map;
   }
 
   Future<List<MediaItem>> liveStreams(
       {LiveFormat format = LiveFormat.ts}) async {
-    final cats = await _categories('get_live_categories');
+    final cats = await _categories('get_live_categories', ContentType.live);
     final data = await _get({'action': 'get_live_streams'});
     if (data is! List) return [];
     return [
-      for (final s in data)
+      for (final s in _byNumber(data))
         MediaItem(
           id: '${s['stream_id']}',
           name: '${s['name'] ?? ''}',
@@ -152,7 +169,7 @@ class XtreamClient {
   }
 
   Future<List<MediaItem>> movies() async {
-    final cats = await _categories('get_vod_categories');
+    final cats = await _categories('get_vod_categories', ContentType.movie);
     final data = await _get({'action': 'get_vod_streams'});
     if (data is! List) return [];
     return [
@@ -170,7 +187,7 @@ class XtreamClient {
   }
 
   Future<List<MediaItem>> series() async {
-    final cats = await _categories('get_series_categories');
+    final cats = await _categories('get_series_categories', ContentType.series);
     final data = await _get({'action': 'get_series'});
     if (data is! List) return [];
     return [

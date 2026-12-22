@@ -106,4 +106,38 @@ void main() {
     expect(map.single.number, 4);
     expect(await of(null).seriesEpisodes('7'), isEmpty);
   });
+
+  test('kanallar ve gruplar sağlayıcının sırasıyla gelir', () async {
+    XtreamClient of(List<int?> nums) => XtreamClient(
+        server: 'example.com',
+        username: 'u',
+        password: 'p',
+        client: MockClient((req) async {
+          final a = req.url.queryParameters['action'];
+          return http.Response(
+              jsonEncode(a == 'get_live_categories'
+                  ? [
+                      {'category_id': '9', 'category_name': 'Ulusal'},
+                      {'category_id': '2', 'category_name': 'Spor'},
+                    ]
+                  : [
+                      for (var i = 0; i < nums.length; i++)
+                        {
+                          'num': nums[i],
+                          'stream_id': i,
+                          'name': 'K$i',
+                          'category_id': i.isEven ? '2' : '9'
+                        }
+                    ]),
+              200);
+        }));
+    final x = of([3, 1, 2]);
+    expect((await x.liveStreams()).map((e) => e.name), ['K1', 'K2', 'K0']);
+    expect(x.groupOrder[ContentType.live], ['Ulusal', 'Spor']);
+    // Numara eksik ya da tekrarlıysa sunucunun sırası bozulmaz.
+    expect((await of([3, null, 2]).liveStreams()).map((e) => e.name),
+        ['K0', 'K1', 'K2']);
+    expect((await of([2, 1, 1]).liveStreams()).map((e) => e.name),
+        ['K0', 'K1', 'K2']);
+  });
 }

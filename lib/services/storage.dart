@@ -235,18 +235,26 @@ class ContentCache {
   final List<MediaItem> series;
   final String? epgUrl;
 
+  /// Grupların sağlayıcıdaki sırası; M3U'da ve eski önbellekte null.
+  final Map<ContentType, List<String>>? groupOrder;
+
   const ContentCache({
     required this.savedAt,
     required this.live,
     required this.movies,
     required this.series,
     this.epgUrl,
+    this.groupOrder,
   });
 
   String encode() => jsonEncode({
         'v': 1,
         'savedAt': savedAt.toIso8601String(),
         'epgUrl': epgUrl,
+        if (groupOrder != null)
+          'groups': {
+            for (final e in groupOrder!.entries) e.key.name: e.value
+          },
         'live': live.map((e) => e.toJson()).toList(),
         'movies': movies.map((e) => e.toJson()).toList(),
         'series': series.map((e) => e.toJson()).toList(),
@@ -257,9 +265,17 @@ class ContentCache {
     List<MediaItem> items(String k) => (j[k] as List)
         .map((e) => MediaItem.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+    final groups = j['groups'];
     return ContentCache(
       savedAt: DateTime.parse(j['savedAt'] as String),
       epgUrl: j['epgUrl'] as String?,
+      groupOrder: groups is Map
+          ? {
+              for (final t in ContentType.values)
+                if (groups[t.name] is List)
+                  t: List<String>.from(groups[t.name] as List)
+            }
+          : null,
       live: items('live'),
       movies: items('movies'),
       series: items('series'),

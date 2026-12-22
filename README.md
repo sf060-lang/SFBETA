@@ -8,6 +8,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Renkli ana ekran:** Karşılama, IPTV kartı ve Canlı TV, Rehber, Filmler, Diziler, Favoriler, Listelerim, Kaynaklar, Ayarlar kutuları.
 - **Kaynak ekleme:** M3U/M3U8 bağlantısı, cihazdaki M3U dosyası ya da Xtream Codes (sunucu, kullanıcı adı, şifre).
 - **İçerik:** Canlı TV, Filmler, Diziler (sezon ve bölümler) gruplara ayrılmış olarak.
+- **Sağlayıcının sırası:** Kanallar ve gruplar, yayın sağlayıcının verdiği sırayla gösterilir.
 - **Favoriler:** Kanalın yanındaki yıldızla ekle, Favoriler sekmesinde gör.
 - **Kendi listelerin:** Kanala uzun bas, "Listeye ekle"yi seç. Listeleri yeniden adlandırabilir, sıralayabilir, silebilirsin.
 - **Yetişkin kilidi:** Ayarlar'dan şifre belirle. Adında XXX, +18, Adult gibi ifadeler olan gruplar kendiliğinden gizlenir;

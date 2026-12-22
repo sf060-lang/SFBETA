@@ -219,4 +219,29 @@ void main() {
     expect(r.isFresh(DateTime(2026, 12, 21, 9)), isTrue);
     expect(r.isFresh(DateTime(2026, 12, 21, 11)), isFalse);
   });
+
+  test('gruplar sağlayıcının sırasıyla dizilir ve önbellekte saklanır',
+      () async {
+    MediaItem k(String name, String group) => MediaItem(
+        id: name,
+        name: name,
+        url: 'http://example.com/$name.ts',
+        group: group,
+        type: ContentType.live);
+    final cache = ContentCache(
+      savedAt: DateTime.now(),
+      live: [k('a', 'Spor'), k('b', 'Yeni'), k('c', 'Ulusal')],
+      movies: const [],
+      series: const [],
+      groupOrder: const {
+        ContentType.live: ['Ulusal', 'Boş', 'Spor']
+      },
+    );
+    storage.caches['s1'] = ContentCache.decode(cache.encode());
+    await c.init();
+    await c.select(withFile('${dir.path}/olmayan.m3u'));
+    expect(c.groupsOf(ContentType.live), ['Ulusal', 'Spor', 'Yeni']);
+    expect(c.allGroupsOf(ContentType.live), ['Ulusal', 'Spor', 'Yeni']);
+    expect(c.live.map((e) => e.name), ['a', 'b', 'c']);
+  });
 }
