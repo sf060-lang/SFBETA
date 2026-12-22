@@ -73,6 +73,8 @@ http://example.com/c.ts
     final auto = Playback(const AppSettings(), exoAvailable: true);
     expect(auto.prefersExo(live), isTrue);
     expect(auto.prefersExo(movie), isFalse);
+    // Dizi bölümleri (yalnızca adresle açılır) da MPV ile oynar.
+    expect(auto.prefersExo(null), isFalse);
     final mpv = Playback(const AppSettings(playerEngine: PlayerEngine.mpv),
         exoAvailable: true);
     expect(mpv.prefersExo(live), isFalse);
@@ -104,5 +106,18 @@ http://example.com/c.ts
     Playback.mpvChannels.clear();
     Playback.onMpvChannelsChanged = null;
     expect(saved, isNull);
+  });
+
+  test('açılamayan dosya ile ara hatalar ayırt edilir', () {
+    expect(Playback.isOpenFailure('Failed to open http://x/movie/1.mkv.'), isTrue);
+    expect(Playback.isOpenFailure('Failed to recognize file format.'), isTrue);
+    expect(Playback.isOpenFailure('Error decoding audio.'), isFalse);
+    expect(Playback.isOpenFailure('Failed to open audio driver.'), isFalse);
+  });
+
+  test('durdurulmuş oynatıcı yeniden durdurulunca bir şey yapmaz', () async {
+    final p = Playback(const AppSettings(), exoAvailable: false);
+    expect(await p.suspend(), isFalse);
+    p.dispose();
   });
 }

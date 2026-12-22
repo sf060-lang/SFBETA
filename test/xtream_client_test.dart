@@ -78,4 +78,32 @@ void main() {
     expect(eps.map((e) => e.number), [1, 2]);
     expect(eps.first.url, endsWith('/series/kul/%C5%9F%40f/500.mp4'));
   });
+
+  test('sezonları dizi olarak gelen ve uzantısı boş bölümler okunur', () async {
+    XtreamClient of(dynamic episodes) => XtreamClient(
+        server: 'example.com',
+        username: 'u',
+        password: 'p',
+        client: MockClient((_) async =>
+            http.Response(jsonEncode({'episodes': episodes}), 200)));
+    final list = await of([
+      [
+        {'id': '1', 'episode_num': 1, 'season': 1, 'container_extension': ''},
+      ],
+      [
+        {'id': '2', 'episode_num': 1, 'season': 2, 'container_extension': 'mkv'},
+      ],
+    ]).seriesEpisodes('7');
+    expect(list.map((e) => e.season), [1, 2]);
+    expect(list.first.url, 'http://example.com/series/u/p/1.mp4');
+    expect(list.last.url, 'http://example.com/series/u/p/2.mkv');
+    final map = await of({
+      '3': {
+        '0': {'id': '9', 'episode_num': 4}
+      }
+    }).seriesEpisodes('7');
+    expect(map.single.season, 3);
+    expect(map.single.number, 4);
+    expect(await of(null).seriesEpisodes('7'), isEmpty);
+  });
 }

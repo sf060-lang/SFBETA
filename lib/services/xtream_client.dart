@@ -161,7 +161,7 @@ class XtreamClient {
           id: '${s['stream_id']}',
           name: '${s['name'] ?? ''}',
           url:
-              '$server/movie/$_u/$_p/${s['stream_id']}.${s['container_extension'] ?? 'mp4'}',
+              '$server/movie/$_u/$_p/${s['stream_id']}.${_ext(s['container_extension'])}',
           logo: _str(s['stream_icon']),
           group: cats['${s['category_id']}'] ?? 'Diğer',
           type: ContentType.movie,
@@ -192,21 +192,31 @@ class XtreamClient {
         await _get({'action': 'get_series_info', 'series_id': seriesId});
     final eps = <Episode>[];
     final episodes = data is Map ? data['episodes'] : null;
+    void addSeason(String season, dynamic list) {
+      // Bazı paneller bölümleri {"0": {...}} biçiminde gönderir.
+      final all = list is Map ? list.values : (list is List ? list : const []);
+      for (final e in all) {
+        if (e is! Map) continue;
+        eps.add(Episode(
+          id: '${e['id']}',
+          title: '${e['title'] ?? 'Bölüm ${e['episode_num']}'}',
+          season: int.tryParse('${e['season'] ?? season}') ?? 0,
+          number: int.tryParse('${e['episode_num']}') ?? 0,
+          url:
+              '$server/series/$_u/$_p/${e['id']}.${_ext(e['container_extension'])}',
+          plot: _str(e['info'] is Map ? e['info']['plot'] : null),
+        ));
+      }
+    }
+
     if (episodes is Map) {
-      episodes.forEach((season, list) {
-        if (list is! List) return;
-        for (final e in list) {
-          eps.add(Episode(
-            id: '${e['id']}',
-            title: '${e['title'] ?? 'Bölüm ${e['episode_num']}'}',
-            season: int.tryParse('${e['season'] ?? season}') ?? 0,
-            number: int.tryParse('${e['episode_num']}') ?? 0,
-            url:
-                '$server/series/$_u/$_p/${e['id']}.${e['container_extension'] ?? 'mp4'}',
-            plot: _str(e['info'] is Map ? e['info']['plot'] : null),
-          ));
-        }
-      });
+      episodes.forEach((season, list) => addSeason('$season', list));
+    } else if (episodes is List) {
+      // Sezon numaraları sıralıysa paneller sezonları dizi olarak gönderir.
+      for (var i = 0; i < episodes.length; i++) {
+        final s = episodes[i];
+        addSeason('${i + 1}', s is Map && s.containsKey('id') ? [s] : s);
+      }
     }
     eps.sort((a, b) => a.season != b.season
         ? a.season.compareTo(b.season)
@@ -247,6 +257,12 @@ class XtreamClient {
             stop: ts(e['stop_timestamp'])!,
           ),
     ];
+  }
+
+  /// Dosya uzantısı; sunucu boş gönderirse mp4 varsayılır.
+  static String _ext(dynamic v) {
+    final s = (_str(v) ?? '').trim().replaceFirst(RegExp(r'^\.+'), '');
+    return s.isEmpty ? 'mp4' : s;
   }
 
   static String? _str(dynamic v) {
