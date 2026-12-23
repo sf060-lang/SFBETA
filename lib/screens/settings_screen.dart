@@ -84,46 +84,24 @@ class SettingsScreen extends StatelessWidget {
               onChanged: (v) =>
                   c.updateSettings(s.copyWith(autoUpdateCheck: v)),
             ),
-            header('İnternet'),
+            header('IPTV kaynakları'),
             ListTile(
-              leading: const Icon(Icons.speed_rounded, color: SfColors.cyan),
-              title: const Text('İnternet hız testi'),
-              subtitle: const Text(
-                  'Gecikme, indirme ve yükleme hızını ölç; IPTV için yeterli mi gör.'),
+              leading: const Icon(Icons.dns_rounded),
+              title: const Text('Kaynaklar'),
+              subtitle: Text(c.active == null
+                  ? '${c.sources.length} kayıtlı liste'
+                  : 'Etkin: ${c.active!.name} · ${c.sources.length} kayıtlı liste'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SpeedTestScreen())),
+                  MaterialPageRoute(builder: (_) => const SourcesScreen())),
             ),
-            header('Hava durumu'),
-            ListenableBuilder(
-              listenable: c.weather,
-              builder: (context, _) {
-                final w = c.weather;
-                return ListTile(
-                  leading: const Icon(Icons.location_on_rounded,
-                      color: SfColors.yellow),
-                  title: const Text('Hava durumu konumu'),
-                  subtitle: Text(w.locating
-                      ? 'Konum bulunuyor...'
-                      : w.place?.label ?? 'Belirlenmedi'),
-                  trailing: const Icon(Icons.edit_location_alt_rounded),
-                  onTap: () => askWeatherLocation(context, w),
-                );
-              },
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Yeni liste ekle'),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const LoginChoiceScreen())),
             ),
-            ListenableBuilder(
-              listenable: c.weather,
-              builder: (context, _) => ListTile(
-                leading: const Icon(Icons.location_off_rounded),
-                title: const Text('Konumu kaldır'),
-                subtitle: const Text('Ana sayfada hava durumu gösterilmez.'),
-                enabled: c.weather.place != null,
-                onTap: c.weather.clearPlace,
-              ),
-            ),
-            header('Yetişkin içerik kilidi'),
-            ..._lockSection(context, c),
-            header('Otomatik güncelleme'),
+            header('Kanal güncelleme'),
             SwitchListTile(
               secondary:
                   const Icon(Icons.update_rounded, color: SfColors.green),
@@ -163,22 +141,44 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            header('IPTV kaynakları'),
+            header('İnternet'),
             ListTile(
-              leading: const Icon(Icons.dns_rounded),
-              title: const Text('Kaynaklar'),
-              subtitle: Text(c.active == null
-                  ? '${c.sources.length} kayıtlı liste'
-                  : 'Etkin: ${c.active!.name} · ${c.sources.length} kayıtlı liste'),
+              leading: const Icon(Icons.speed_rounded, color: SfColors.cyan),
+              title: const Text('İnternet hız testi'),
+              subtitle: const Text(
+                  'Gecikme, indirme ve yükleme hızını ölç; IPTV için yeterli mi gör.'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SourcesScreen())),
+                  MaterialPageRoute(builder: (_) => const SpeedTestScreen())),
             ),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: const Text('Yeni liste ekle'),
-              onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const LoginChoiceScreen())),
+            header('Yetişkin içerik kilidi'),
+            ..._lockSection(context, c),
+            header('Hava durumu'),
+            ListenableBuilder(
+              listenable: c.weather,
+              builder: (context, _) {
+                final w = c.weather;
+                return ListTile(
+                  leading: const Icon(Icons.location_on_rounded,
+                      color: SfColors.yellow),
+                  title: const Text('Hava durumu konumu'),
+                  subtitle: Text(w.locating
+                      ? 'Konum bulunuyor...'
+                      : w.place?.label ?? 'Belirlenmedi'),
+                  trailing: const Icon(Icons.edit_location_alt_rounded),
+                  onTap: () => askWeatherLocation(context, w),
+                );
+              },
+            ),
+            ListenableBuilder(
+              listenable: c.weather,
+              builder: (context, _) => ListTile(
+                leading: const Icon(Icons.location_off_rounded),
+                title: const Text('Konumu kaldır'),
+                subtitle: const Text('Ana sayfada hava durumu gösterilmez.'),
+                enabled: c.weather.place != null,
+                onTap: c.weather.clearPlace,
+              ),
             ),
             header('Oynatma'),
             Column(

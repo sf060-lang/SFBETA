@@ -40,10 +40,36 @@ void main() {
     expect(tester.getCenter(find.text('Xtream Codes')).dx,
         lessThan(tester.getCenter(find.text('M3U')).dx));
 
-    await tester.tap(find.text('Xtream Codes'));
-    await tester.pumpAndSettle();
+    // Ekran Xtream Codes seçili açılır.
     expect(find.text('Sunucu adresi'), findsOneWidget);
     expect(find.text('Şifre'), findsOneWidget);
+
+    await tester.tap(find.text('M3U'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sunucu adresi'), findsNothing);
+    expect(find.text('M3U bağlantısı ya da dosya'), findsWidgets);
+  });
+
+  testWidgets('Ayarlar bölümleri istenen sırada', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = IptvController(MemoryStorage());
+    await c.init();
+    await tester.pumpWidget(SfBetaApp(controller: c));
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+    final tops = [
+      for (final t in const [
+        'Uygulama sürümü',
+        'Yeni liste ekle',
+        'Kanal güncelleme',
+        'İnternet hız testi',
+        'Yetişkin içerik kilidi',
+      ])
+        tester.getTopLeft(find.text(t)).dy
+    ];
+    expect(tops, [...tops]..sort());
   });
 
   testWidgets('Ayarlar ekranı açılır ve biçim değişir', (tester) async {
@@ -58,14 +84,16 @@ void main() {
     expect(find.text('Kullanım kılavuzu'), findsOneWidget);
     // Oynatıcı seçenekleri de yana kayar; ilk kaydırma alanı sayfanınkidir.
     final page = find.byType(Scrollable).first;
-    expect(find.text('İnternet hız testi'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Şifre belirle'), 100,
-        scrollable: page);
-    expect(find.text('Şifre belirle'), findsOneWidget);
     await tester.scrollUntilVisible(
         find.text('Kanalları 24 saatte bir güncelle'), 200,
         scrollable: page);
     expect(find.text('Kanalları 24 saatte bir güncelle'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('İnternet hız testi'), 100,
+        scrollable: page);
+    expect(find.text('İnternet hız testi'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Şifre belirle'), 100,
+        scrollable: page);
+    expect(find.text('Şifre belirle'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('HLS (m3u8)'), 200,
         scrollable: page);
     await tester.ensureVisible(find.text('HLS (m3u8)'));

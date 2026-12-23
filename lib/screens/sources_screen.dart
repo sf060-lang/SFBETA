@@ -176,8 +176,7 @@ class AddSourceScreen extends StatefulWidget {
 }
 
 class _AddSourceScreenState extends State<AddSourceScreen> {
-  late SourceType _type =
-      widget.subscription ? SourceType.xtream : SourceType.m3u;
+  SourceType _type = SourceType.xtream;
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(
       text: widget.subscription ? 'SFBETA' : 'IPTV listem');
