@@ -47,13 +47,18 @@ void main() {
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     expect(find.text('Kullanım kılavuzu'), findsOneWidget);
+    // Oynatıcı seçenekleri de yana kayar; ilk kaydırma alanı sayfanınkidir.
+    final page = find.byType(Scrollable).first;
     expect(find.text('İnternet hız testi'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Şifre belirle'), 100);
+    await tester.scrollUntilVisible(find.text('Şifre belirle'), 100,
+        scrollable: page);
     expect(find.text('Şifre belirle'), findsOneWidget);
     await tester.scrollUntilVisible(
-        find.text('Kanalları 24 saatte bir güncelle'), 200);
+        find.text('Kanalları 24 saatte bir güncelle'), 200,
+        scrollable: page);
     expect(find.text('Kanalları 24 saatte bir güncelle'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('HLS (m3u8)'), 200);
+    await tester.scrollUntilVisible(find.text('HLS (m3u8)'), 200,
+        scrollable: page);
     await tester.ensureVisible(find.text('HLS (m3u8)'));
     await tester.pumpAndSettle();
     expect(c.settings.liveFormat, LiveFormat.ts);
