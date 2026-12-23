@@ -36,6 +36,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('M3U'), findsOneWidget);
     expect(find.text('Xtream Codes'), findsOneWidget);
+    // Xtream Codes solda, M3U sağda durur.
+    expect(tester.getCenter(find.text('Xtream Codes')).dx,
+        lessThan(tester.getCenter(find.text('M3U')).dx));
 
     await tester.tap(find.text('Xtream Codes'));
     await tester.pumpAndSettle();

@@ -158,7 +158,7 @@ kopyalayarak da çalıştırabilirsin.
 ## Kullanım
 
 1. Ana ekranda **IPTV**'ye dokun.
-2. **M3U** ya da **Xtream Codes** seç, bilgilerini gir, **Kaydet ve aç**'a dokun.
+2. **Xtream Codes** ya da **M3U** seç, bilgilerini gir, **Kaydet ve aç**'a dokun.
 3. Canlı TV, Filmler ve Diziler sekmelerinden grubu, sonra kanalı seç.
 4. Arama için üstteki büyütece, favori için yıldıza dokun.
 

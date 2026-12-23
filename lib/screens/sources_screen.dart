@@ -257,13 +257,13 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             if (!sub) SegmentedButton<SourceType>(
               segments: const [
                 ButtonSegment(
-                    value: SourceType.m3u,
-                    icon: Icon(Icons.list_alt),
-                    label: Text('M3U')),
-                ButtonSegment(
                     value: SourceType.xtream,
                     icon: Icon(Icons.dns_outlined),
                     label: Text('Xtream Codes')),
+                ButtonSegment(
+                    value: SourceType.m3u,
+                    icon: Icon(Icons.list_alt),
+                    label: Text('M3U')),
               ],
               selected: {_type},
               onSelectionChanged: (v) => setState(() => _type = v.first),
