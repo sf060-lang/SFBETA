@@ -46,8 +46,10 @@ void main() {
     await tester.pumpWidget(SfBetaApp(controller: c));
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
-    expect(find.text('Şifre belirle'), findsOneWidget);
+    expect(find.text('Kullanım kılavuzu'), findsOneWidget);
     expect(find.text('İnternet hız testi'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Şifre belirle'), 100);
+    expect(find.text('Şifre belirle'), findsOneWidget);
     await tester.scrollUntilVisible(
         find.text('Kanalları 24 saatte bir güncelle'), 200);
     expect(find.text('Kanalları 24 saatte bir güncelle'), findsOneWidget);

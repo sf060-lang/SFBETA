@@ -7,6 +7,7 @@ import '../widgets/focus_card.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/pin_dialog.dart';
 import '../widgets/update_dialog.dart';
+import 'guide_screen.dart';
 import 'sources_screen.dart';
 import 'speed_test_screen.dart';
 import '../widgets/weather_card.dart';
@@ -43,6 +44,17 @@ class SettingsScreen extends StatelessWidget {
       body: GradientBackground(
         child: ListView(
           children: _rows([
+            header('Yardım'),
+            ListTile(
+              leading:
+                  const Icon(Icons.menu_book_rounded, color: SfColors.yellow),
+              title: const Text('Kullanım kılavuzu'),
+              subtitle: const Text(
+                  'Nasıl kullanılır, sorunlar nasıl çözülür, ne zaman destek istenir?'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const GuideScreen())),
+            ),
             header('Uygulama sürümü'),
             ListTile(
               leading: const Icon(Icons.system_update_rounded,
