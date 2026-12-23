@@ -27,8 +27,6 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Filmler ve diziler kutucuk görünümünde:** Afişler yan yana dizilir; favorilerin köşesinde yıldız görünür. Favorilere eklemek için kutucuğa uzun bas.
 - **Yetişkin grupları kutucuk görünümünde:** Kilit açıkken yetişkin bir grup seçilince kanallar sağda yan yana kutucuklar olarak gelir; diğer canlı kanal grupları sıralı listede kalır.
 - **Kumandaya uygun:** Seçili satır, sütun ve ayar seçeneği renkli zemin ve beyaz çerçeveyle belirgin görünür.
-- **Sesli komut (Android):** Mikrofon düğmesine basıp "TRT 1 aç", "spor kanallarını göster", "sonraki kanal" gibi komutlar ver. Android'in konuşma penceresi
-  kullanılır; cihazda konuşma tanıma yoksa (ör. Fire TV) düğme görünmez. Kilitli yetişkin kanalları sesle bulunmaz.
 - **Kullanım kılavuzu:** Ayarlar'ın en üstünde. Kullanımı, sık görülen sorunların çözümünü ve ne zaman destek istenmesi gerektiğini anlatır. Metinler `lib/services/guide.dart` dosyasındadır.
 - **Duyurular:** Ana sayfada `duyurular.json` dosyasındaki duyurular görünür (aşağıda "Duyuru yayınlama").
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.

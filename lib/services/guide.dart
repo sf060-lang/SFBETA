@@ -40,11 +40,9 @@ const guideSections = [
       'Film ve dizide OK duraklatır. Sol ve sağ oklar 10 saniye geri ya da ileri sarar.',
       'Geri tuşu listeye döner.',
     ]),
-    GuideTopic('Arama ve sesli komut', 'Kanalı adıyla bulma',
+    GuideTopic('Arama', 'Kanalı, filmi ya da diziyi adıyla bulma',
         Icons.search_rounded, [
       'Büyütece bas ve kanalın, filmin ya da dizinin adını yaz. Türkçe harf kullanmasan da bulunur.',
-      'Mikrofon düğmesi görünüyorsa ona bas ve söyle: "TRT 1 aç", "spor kanallarını göster", "sonraki kanal".',
-      'Mikrofon düğmesi yalnızca konuşma tanıması olan Android cihazlarda görünür.',
     ]),
     GuideTopic('Favoriler ve kendi listelerin', 'Sevdiğin kanalları toplama',
         Icons.star_rounded, [
@@ -141,6 +139,14 @@ const guideSections = [
     ]),
   ]),
   GuideSection('Destek', [
+    GuideTopic(
+        'Destek saatleri',
+        'Hafta içi 10:00 - 22:00, hafta sonu 13:00 - 22:00 (Türkiye saati)',
+        Icons.schedule_rounded, [
+      'Hafta içi: 10:00 - 22:00 arasında bize ulaşabilirsin.',
+      'Hafta sonu: 13:00 - 22:00 arasında bize ulaşabilirsin.',
+      'Dikkat: Bu saatlerin dışında desteğe ulaşılamaz. Saatler Türkiye saatidir; başka bir ülkedeysen saat farkını hesaba kat.',
+    ]),
     GuideTopic('Ne zaman destek istemeliyim?',
         'Senin düzeltemeyeceğin, sunucuyla ilgili durumlar',
         Icons.support_agent_rounded, [

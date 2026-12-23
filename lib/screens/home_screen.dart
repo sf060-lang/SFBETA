@@ -7,7 +7,6 @@ import '../widgets/announcement_card.dart';
 import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/update_dialog.dart';
-import '../widgets/voice_button.dart';
 import '../widgets/weather_card.dart';
 import 'iptv_screen.dart';
 import 'search_screen.dart';
@@ -216,7 +215,6 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         ...corner,
-        if (c.active != null) const VoiceButton(),
         if (c.active != null)
           IconButton(
             style: tvIconStyle,

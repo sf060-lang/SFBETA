@@ -144,26 +144,6 @@ class Playback extends ChangeNotifier {
     return true;
   }
 
-  /// O an açık olan canlı yayın (sesli "sonraki kanal" komutu için).
-  static Playback? get activeLive =>
-      _all.where((p) => p._isLive && p.url.isNotEmpty).lastOrNull;
-
-  /// Bütün oynatıcıları kısa süreliğine susturur; dönen işlev sesi geri açar.
-  static VoidCallback muteAll() {
-    final open = _all.where((p) => p.url.isNotEmpty).toList();
-    void set(bool muted) {
-      for (final p in open) {
-        if (p._disposed) continue;
-        p.exo?.setVolume(muted ? 0 : 1);
-        p._mpv?.setVolume(muted ? 0 : 100);
-        p.native?.setVolume(muted ? 0 : 100).ignore();
-      }
-    }
-
-    set(true);
-    return () => set(false);
-  }
-
   Future<bool> _suspendOthers() async {
     var any = false;
     for (final p in _all.toList()) {
