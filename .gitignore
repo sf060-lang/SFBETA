@@ -8,3 +8,5 @@ build/
 android/.gradle/
 android/local.properties
 ios/Pods/
+# Gizli sunucu adresi (derleme sırasında oluşur)
+sunucu.json

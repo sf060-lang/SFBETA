@@ -7,7 +7,13 @@ import 'package:sfbeta/state/iptv_controller.dart';
 
 import 'memory_storage.dart';
 
+/// Testler uydurma bir adresle çalışır:
+/// flutter test --dart-define=SFBETA_SERVER=http://sunucu.example:80
+final _host = Uri.parse(IptvSource.subscriptionServer).host;
+
 void main() {
+  test('sunucu adresi derlemeden gelir', () => expect(_host, isNotEmpty));
+
   testWidgets('ana ekranda IPTV bölümü var, liste ekleme açılır',
       (tester) async {
     tester.view.physicalSize = const Size(1000, 1400);
@@ -87,7 +93,7 @@ void main() {
       expect(find.text('Parola'), findsOneWidget);
       expect(find.text('Sunucu adresi'), findsNothing);
       expect(find.text('M3U'), findsNothing);
-      expect(find.textContaining('sunucu.example'), findsNothing);
+      expect(find.textContaining(_host), findsNothing);
       expect(find.textContaining('XMLTV'), findsNothing);
       // Boş bırakılan alanlar uyarılır.
       await tester.tap(find.text('Giriş yap'));
@@ -107,8 +113,8 @@ void main() {
     expect(r.username, 'ali');
     final text = withoutAddresses(
         'Failed to open ${s.server}/live/ali/gizli/1.ts. '
-        "Failed host lookup: 'sunucu.example'");
-    expect(text, isNot(contains('sunucu.example')));
+        "Failed host lookup: '$_host'");
+    expect(text, isNot(contains(_host)));
     expect(text, isNot(contains('gizli')));
     expect(text, contains('Failed host lookup'));
     // Eski kayıtlar değişmeden okunur.

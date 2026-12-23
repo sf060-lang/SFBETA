@@ -23,19 +23,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Gizli adres eksikse ya da hatalıysa hiçbir şey derlenmesin.
+      - uses: ./.github/actions/sunucu-adresi
+        with:
+          adres: ${{ secrets.SFBETA_SERVER }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test
+      - run: flutter test --dart-define=SFBETA_SERVER=http://sunucu.example:80
 
   android:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/sunucu-adresi
+        with:
+          adres: ${{ secrets.SFBETA_SERVER }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -63,9 +70,9 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
       - name: APK (tüm cihazlar)
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+        run: flutter build apk --release --dart-define-from-file=sunucu.json --build-number=${{ github.run_number }}
       - name: APK (yalnızca arm64, daha küçük)
-        run: flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=${{ github.run_number }}
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64 --dart-define-from-file=sunucu.json --build-number=${{ github.run_number }}
       - name: Dosyaları adlandır
         run: |
           mkdir -p out
@@ -89,13 +96,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/sunucu-adresi
+        with:
+          adres: ${{ secrets.SFBETA_SERVER }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build windows --release --build-number=${{ github.run_number }}
+      - run: flutter build windows --release --dart-define-from-file=sunucu.json --build-number=${{ github.run_number }}
       - name: Zip
         shell: pwsh
         run: |
@@ -111,6 +121,9 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/sunucu-adresi
+        with:
+          adres: ${{ secrets.SFBETA_SERVER }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -118,7 +131,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: iOS (imzasız)
-        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+        run: flutter build ios --release --no-codesign --dart-define-from-file=sunucu.json --build-number=${{ github.run_number }}
       - name: IPA paketi
         run: |
           mkdir -p out/Payload

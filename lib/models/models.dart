@@ -26,8 +26,9 @@ class IptvSource {
   /// gösterilmez.
   final bool subscription;
 
-  /// SFBETA abonelerinin sunucusu.
-  static const subscriptionServer = 'http://sunucu.example:80';
+  /// SFBETA abonelerinin sunucusu. Adres koda yazılmaz; derlenirken
+  /// GitHub'daki SFBETA_SERVER gizli değerinden gelir.
+  static const subscriptionServer = String.fromEnvironment('SFBETA_SERVER');
 
   /// Yalnızca kullanıcı adı ve parolayla açılan SFBETA aboneliği.
   const IptvSource.subscription({

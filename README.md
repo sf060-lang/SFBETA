@@ -98,6 +98,15 @@ dosyayı okur. Dosya herkese açıktır, kişisel bilgi yazma.
 - `baslangic`, `bitis`, `baglanti` isteğe bağlıdır. Bitiş günü dahildir; bağlantı `https` ile başlamalıdır.
 - Aynı anda en çok 3 duyuru görünür.
 
+## Sunucu adresi
+
+SFBETA Aboneliği'nin sunucu adresi koda yazılmaz. GitHub'da Settings > Secrets and variables > Actions bölümündeki
+`SFBETA_SERVER` gizli değerinden alınır (ör. `https://sunucu.example:443`). Değer yoksa derleme durur, yayındaki sürüm değişmez.
+Adresi değiştirince Actions sekmesinden derlemeyi yeniden çalıştır.
+
+Kendi bilgisayarında `flutter build` ve `flutter test` komutlarına `--dart-define=SFBETA_SERVER=...` ekle; testler için
+`http://sunucu.example:80` yeterlidir.
+
 ## Kendin derlemek istersen
 
 ### Gerekenler
@@ -113,7 +122,7 @@ Android, iOS ve Windows klasörleri hazır ve SFBETA için ayarlı geliyor. Proj
 
 ```
 flutter pub get
-flutter test
+flutter test --dart-define=SFBETA_SERVER=http://sunucu.example:80
 ```
 
 Testler M3U, XMLTV ve Xtream okumayı, listeleri, kilidi, otomatik güncellemeyi ve ekranları dener (34 test).

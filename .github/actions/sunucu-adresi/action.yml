@@ -1,0 +1,33 @@
+# Gizli SFBETA_SERVER değerini denetler ve derlemenin okuyacağı sunucu.json
+# dosyasına yazar. Adres kayıtlarda (log) görünmez.
+name: Sunucu adresi
+description: Gizli sunucu adresini derlemeye hazırlar
+inputs:
+  adres:
+    description: SFBETA_SERVER gizli değeri
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ADRES: ${{ inputs.adres }}
+      run: |
+        ADRES=$(printf '%s' "$ADRES" | tr -d '[:space:]')
+        ADRES=${ADRES%/}
+        if [ -z "$ADRES" ]; then
+          echo "::error::SFBETA_SERVER gizli değeri yok. Settings > Secrets and variables > Actions bölümünden ekle."
+          exit 1
+        fi
+        if ! printf '%s' "$ADRES" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?$'; then
+          echo "::error::SFBETA_SERVER hatalı. http:// ya da https:// ile başlamalı, sonunda yol olmamalı."
+          exit 1
+        fi
+        SUNUCU=${ADRES#*://}
+        SUNUCU=${SUNUCU%%:*}
+        echo "::add-mask::$ADRES"
+        echo "::add-mask::$SUNUCU"
+        # Flutter değeri derleme araçlarına base64 olarak geçirir.
+        echo "::add-mask::$(printf 'SFBETA_SERVER=%s' "$ADRES" | base64 | tr -d '\r\n')"
+        printf '{"SFBETA_SERVER":"%s"}\n' "$ADRES" > sunucu.json
+        echo "Sunucu adresi hazır."
