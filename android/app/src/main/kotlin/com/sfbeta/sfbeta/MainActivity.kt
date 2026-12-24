@@ -1,6 +1,9 @@
 package com.sfbeta.sfbeta
 
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -19,6 +22,12 @@ class MainActivity : FlutterActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
+    /** Televizyonda önce TV arayüzü aranır. Uygulama kurulu değilse null. */
+    private fun launchIntent(name: String?): Intent? =
+        if (name == null) null
+        else packageManager.getLeanbackLaunchIntentForPackage(name)
+            ?: packageManager.getLaunchIntentForPackage(name)
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         nativePlayers = NativePlayers(
@@ -26,6 +35,27 @@ class MainActivity : FlutterActivity() {
             flutterEngine.renderer,
             flutterEngine.dartExecutor.binaryMessenger
         )
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sfbeta/apps")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "vpnActive" -> {
+                        val cm = getSystemService(Context.CONNECTIVITY_SERVICE)
+                            as ConnectivityManager
+                        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                        result.success(
+                            caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ?: false
+                        )
+                    }
+                    "installed" ->
+                        result.success(launchIntent(call.argument<String>("package")) != null)
+                    "open" -> {
+                        val intent = launchIntent(call.argument<String>("package"))
+                        if (intent != null) startActivity(intent)
+                        result.success(intent != null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sfbeta/updater")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

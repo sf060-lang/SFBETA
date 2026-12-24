@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- VPN'in açık olup olmadığını göstermek için -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Uygulama içinden güncelleme kurmak için -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Android TV ve Fire TV: dokunmatik ekran zorunlu değil -->
@@ -60,6 +62,10 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Ayarlar > Ücretsiz VPN: kuruluysa doğrudan açılır -->
+        <package android:name="ch.protonvpn.android"/>
+        <package android:name="com.windscribe.vpn"/>
+        <package android:name="com.cloudflare.onedotonedotonedotone"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

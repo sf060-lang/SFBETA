@@ -583,4 +583,18 @@ Yayın oynarken ekran koruyucu açılmaz.|The screen saver no longer starts duri
 Ağır çekimde kalan kanallar daha hızlı oynatıcıya geçer.|Channels playing in slow motion switch to a faster player.|Sender in Zeitlupe wechseln zu einem schnelleren Player.
 Liste yenilenince eklenen kanal, film ve dizilerin adları gösterilir.|After a list update, the names of new channels, movies and series are shown.|Nach einer Listenaktualisierung werden die Namen neuer Sender, Filme und Serien angezeigt.
 Yeni eklenenler|Newly added|Neu hinzugefügt
+Ücretsiz VPN|Free VPN|Kostenloses VPN
+Güvenilir ücretsiz VPN uygulamalarını kur ve aç.|Install and open trusted free VPN apps.|Vertrauenswürdige kostenlose VPN-Apps installieren und öffnen.
+VPN açık|VPN is on|VPN ist an
+VPN kapalı|VPN is off|VPN ist aus
+Aç|Open|Öffnen
+Kur|Install|Installieren
+Ücretsiz planda veri sınırı ve reklam yok. Ülkeyi kendisi seçer, tek cihazda çalışır. Bazı televizyonlarda ücretli plan isteyebilir.|The free plan has no data limit and no ads. It picks the country itself and works on one device. Some TVs may require a paid plan.|Der kostenlose Tarif hat kein Datenlimit und keine Werbung. Das Land wird automatisch gewählt, ein Gerät gleichzeitig. Auf manchen Fernsehern ist ein bezahlter Tarif nötig.
+Ücretsiz planda ülke seçebilirsin. Aylık veri sınırı var; uzun süre yayın izlemeye yetmeyebilir.|You can choose the country on the free plan. There is a monthly data limit; it may not be enough for long viewing.|Im kostenlosen Tarif kannst du das Land wählen. Es gibt ein monatliches Datenlimit; für langes Streaming reicht es eventuell nicht.
+Ücretsiz ve veri sınırı yok. Bağlantını şifreler ama ülke değiştirmez.|Free with no data limit. It encrypts your connection but does not change your country.|Kostenlos und ohne Datenlimit. Verschlüsselt die Verbindung, ändert aber nicht das Land.
+VPN'i kendi uygulamasında bağla, sonra SFBETA'ya dön. VPN açıkken SFBETA'nın bağlantısı da ondan geçer.|Connect the VPN in its own app, then return to SFBETA. While the VPN is on, SFBETA's connection goes through it too.|Verbinde das VPN in seiner App und kehre zu SFBETA zurück. Solange es an ist, läuft auch SFBETA darüber.
+VPN hızı düşürebilir. Yayın donarsa VPN'i kapatıp yeniden dene.|A VPN can lower your speed. If the stream freezes, turn the VPN off and try again.|Ein VPN kann die Geschwindigkeit senken. Wenn der Stream einfriert, schalte es aus und versuche es erneut.
+Bazı IPTV sunucuları yurt dışı bağlantıları kabul etmez. VPN açıkken kanallar açılmazsa önce VPN'i kapat.|Some IPTV servers do not accept connections from abroad. If channels do not open with the VPN on, turn it off first.|Manche IPTV-Server akzeptieren keine Verbindungen aus dem Ausland. Wenn Sender mit VPN nicht öffnen, schalte es zuerst aus.
+Bu uygulamalar SFBETA'ya ait değildir; koşullarını kendi sağlayıcıları belirler. Bulunduğun ülkede bazıları engellenmiş olabilir.|These apps do not belong to SFBETA; their providers set the terms. Some may be blocked in your country.|Diese Apps gehören nicht zu SFBETA; die Bedingungen legen ihre Anbieter fest. Einige können in deinem Land gesperrt sein.
+Ayarlar > Ücretsiz VPN: güvenilir VPN uygulamalarını kur, aç ve VPN'in açık olup olmadığını gör.|Settings > Free VPN: install and open trusted VPN apps and see whether the VPN is on.|Einstellungen > Kostenloses VPN: vertrauenswürdige VPN-Apps installieren, öffnen und sehen, ob das VPN an ist.
 ''';

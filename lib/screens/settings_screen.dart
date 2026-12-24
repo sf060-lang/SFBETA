@@ -13,6 +13,7 @@ import 'guide_screen.dart';
 import 'sources_screen.dart';
 import 'new_items_screen.dart';
 import 'speed_test_screen.dart';
+import 'vpn_screen.dart';
 import 'whats_new_screen.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/tv_field.dart';
@@ -180,6 +181,15 @@ class SettingsScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SpeedTestScreen())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.vpn_key_rounded, color: SfColors.green),
+              title: const Text('Ücretsiz VPN'),
+              subtitle:
+                  const Text('Güvenilir ücretsiz VPN uygulamalarını kur ve aç.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const VpnScreen())),
             ),
             header('Yetişkin içerik kilidi'),
             ..._lockSection(context, c),

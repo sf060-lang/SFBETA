@@ -1,5 +1,11 @@
 [
   {
+    "surum": "1.19.0",
+    "degisenler": [
+      "Ayarlar > Ücretsiz VPN: güvenilir VPN uygulamalarını kur, aç ve VPN'in açık olup olmadığını gör."
+    ]
+  },
+  {
     "surum": "1.18.0",
     "degisenler": [
       "Uygulama güncellenince neler değiştiği bu ekranda gösterilir.",

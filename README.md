@@ -24,6 +24,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
   her kaynak için uyarı çıkar. Tarih, Xtream hesabından ya da `get.php` biçimindeki M3U bağlantısının sunucusundan okunur.
 - **Yenilikler:** Uygulama güncellenince ilk açılışta değişenler gösterilir; hepsi Ayarlar > Yenilikler'dedir. Her yeni sürümde `yenilikler.json` dosyasının başına o sürümün maddeleri yazılmalıdır (test bunu denetler).
 - **Yeni eklenenler:** Liste yenilenince eklenen kanal, film ve dizilerin adları ana sayfadaki bilgi kutusundan ve Ayarlar'dan açılır.
+- **Ücretsiz VPN:** Ayarlar'da Proton VPN, Windscribe ve Cloudflare WARP'ı kurdurur ya da açar, Android'de VPN'in açık olup olmadığını gösterir. SFBETA'nın kendi VPN sunucusu yoktur.
 - **Uygulama dili:** Türkçe, İngilizce ve Almanca. Ana sayfadaki dünya simgesinden ya da Ayarlar'dan değişir. Çeviriler `lib/l10n/translations.dart` dosyasındadır; kodda metinler Türkçe yazılır.
 - **SEÇ İZLE:** IPTV listesinden bağımsız film arama. Eski filmler Internet Archive'dan (yalnızca açık lisanslı ya da telifsiz işaretli olanlar) uygulamada oynar; yeni film ve diziler için yalnızca yasal platformlar (JustWatch, YouTube, tabii, puhutv, Netflix vb.) açılır.
 - **Film ve dizi denetimleri:** Süre çubuğu, 10 saniye geri/ileri (basılı tutunca hızlanır), duraklatma ve ayarlar. Ayarlarda çözünürlük (yayındaki seçenekler ya da aynı filmin listedeki başka kalitesi), ses dili ve altyazı seçilir. Seçilen ses dili sonraki bölümlerde de kullanılır.
