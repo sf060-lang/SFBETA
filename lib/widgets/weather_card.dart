@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../services/location.dart';
 import '../services/weather.dart';
 import '../state/weather_controller.dart';
@@ -300,8 +301,8 @@ class _CityDialogState extends State<_CityDialog> {
               controller: _text,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                labelText: 'Şehir ya da ilçe adı',
-                hintText: 'Örn. İstanbul, Kadıköy',
+                labelText: tr('Şehir ya da ilçe adı'),
+                hintText: tr('Örn. İstanbul, Kadıköy'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _searching
                     ? const Padding(

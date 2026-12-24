@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../services/privacy.dart';
 import '../state/iptv_controller.dart';
@@ -50,7 +51,7 @@ class SourcesScreen extends StatelessWidget {
                           const Icon(Icons.check_circle, color: Colors.green),
                         IconButton(
                           style: tvIconStyle,
-                          tooltip: 'Sil',
+                          tooltip: tr('Sil'),
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () async {
                             final ok = await showDialog<bool>(
@@ -239,7 +240,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
   }
 
   String? _required(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Bu alan gerekli' : null;
+      (v == null || v.trim().isEmpty) ? tr('Bu alan gerekli') : null;
 
   @override
   Widget build(BuildContext context) {
@@ -277,7 +278,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                       textInputAction: TextInputAction.next,
                       onFieldSubmitted: (_) =>
                           FocusScope.of(context).nextFocus(),
-                      decoration: const InputDecoration(labelText: 'Liste adı'),
+                      decoration: InputDecoration(labelText: tr('Liste adı')),
                       validator: _required,
                     )),
             const SizedBox(height: 12),
@@ -292,11 +293,11 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         onFieldSubmitted: (_) =>
                             FocusScope.of(context).nextFocus(),
                         decoration: InputDecoration(
-                          labelText: 'M3U bağlantısı ya da dosya',
-                          hintText: 'http://... veya dosya seç',
+                          labelText: tr('M3U bağlantısı ya da dosya'),
+                          hintText: tr('http://... veya dosya seç'),
                           suffixIcon: IconButton(
                             style: tvIconStyle,
-                            tooltip: 'Dosya seç',
+                            tooltip: tr('Dosya seç'),
                             icon: const Icon(Icons.folder_open),
                             onPressed: _pickFile,
                           ),
@@ -313,9 +314,9 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         textInputAction: TextInputAction.next,
                         onFieldSubmitted: (_) =>
                             FocusScope.of(context).nextFocus(),
-                        decoration: const InputDecoration(
-                            labelText: 'Sunucu adresi',
-                            hintText: 'http://sunucu.com:8080'),
+                        decoration: InputDecoration(
+                            labelText: tr('Sunucu adresi'),
+                            hintText: tr('http://sunucu.com:8080')),
                         keyboardType: TextInputType.url,
                         validator: _required,
                       )),
@@ -330,7 +331,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         onFieldSubmitted: (_) =>
                             FocusScope.of(context).nextFocus(),
                         decoration:
-                            const InputDecoration(labelText: 'Kullanıcı adı'),
+                            InputDecoration(labelText: tr('Kullanıcı adı')),
                         validator: _required,
                       )),
               const SizedBox(height: 12),
@@ -345,7 +346,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                             FocusScope.of(context).nextFocus(),
                         obscureText: _hidePass,
                         decoration: InputDecoration(
-                          labelText: passLabel,
+                          labelText: tr(passLabel),
                           suffixIcon: IconButton(
                             style: tvIconStyle,
                             icon: Icon(_hidePass
@@ -369,11 +370,11 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) =>
                           FocusScope.of(context).nextFocus(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText:
-                            'Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı',
+                            tr('Yayın rehberi (XMLTV) bağlantısı – isteğe bağlı'),
                         helperText:
-                            'Boş bırakırsan listedeki ya da sunucudaki rehber kullanılır.',
+                            tr('Boş bırakırsan listedeki ya da sunucudaki rehber kullanılır.'),
                       ),
                     )),
             const SizedBox(height: 24),

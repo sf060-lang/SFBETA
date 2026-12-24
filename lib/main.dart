@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'l10n/l10n.dart';
 import 'screens/home_screen.dart';
 import 'services/storage.dart';
 import 'theme.dart';
@@ -22,7 +23,8 @@ class SfBetaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return IptvScope(
       controller: controller,
-      child: MaterialApp(
+      child: LanguageScope(
+          child: MaterialApp(
         title: 'SFBETA',
         debugShowCheckedModeBanner: false,
         themeMode: ThemeMode.dark,
@@ -44,7 +46,7 @@ class SfBetaApp extends StatelessWidget {
           child: child!,
         ),
         home: const HomeScreen(),
-      ),
+      )),
     );
   }
 }

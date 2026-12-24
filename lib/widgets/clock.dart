@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import 'item_tile.dart';
 
 /// Her dakika başında yeniden çizilen parça (saat, kalan süre).

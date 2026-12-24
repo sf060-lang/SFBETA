@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../services/playback.dart';
 import '../theme.dart';
 
@@ -114,7 +115,7 @@ class _VodControlsState extends State<VodControls> {
         child: SafeArea(
           child: ExcludeFocus(
             child: IconButton.filledTonal(
-              tooltip: 'Geri',
+              tooltip: tr('Geri'),
               onPressed: widget.onClose,
               icon: const Icon(Icons.arrow_back_rounded),
             ),

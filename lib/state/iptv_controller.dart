@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../l10n/l10n.dart' show AppLanguage;
 import '../models/models.dart';
 import '../services/announcements.dart';
 import '../services/m3u_parser.dart';
@@ -219,8 +220,15 @@ class IptvController extends ChangeNotifier {
     }
   }
 
+  Future<void> setLanguage(String code) async {
+    AppLanguage.use(code);
+    notifyListeners();
+    await storage.saveLanguage(code);
+  }
+
   Future<void> init() async {
     settings = await storage.loadSettings();
+    AppLanguage.use(await storage.loadLanguage());
     weather.init();
     Playback.channelEngines
       ..clear()

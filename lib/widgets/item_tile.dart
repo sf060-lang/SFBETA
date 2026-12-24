@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../screens/fullscreen_player.dart';
 import '../screens/series_screen.dart';
@@ -69,7 +70,7 @@ class ItemTile extends StatelessWidget {
           children: [
             ListTile(
               leading: Logo(url: item.logo, type: item.type, name: item.name),
-              title: Text(item.name,
+              title: Text(item.name, translate: false,
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(item.group),
             ),
@@ -155,7 +156,7 @@ class ItemTile extends StatelessWidget {
                   ],
                   Expanded(
                     // Uzun kanal adları iki satıra sığar.
-                    child: Text(item.name,
+                    child: Text(item.name, translate: false,
                         maxLines: 2,
                         softWrap: true,
                         overflow: TextOverflow.ellipsis,
@@ -202,7 +203,7 @@ class ItemTile extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle',
+            tooltip: tr(fav ? 'Favorilerden çıkar' : 'Favorilere ekle'),
             icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded,
                 color: fav ? SfColors.yellow : Colors.white54),
             onPressed: () => c.toggleFavorite(item),
@@ -212,7 +213,7 @@ class ItemTile extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            tooltip: 'Diğer',
+            tooltip: tr('Diğer'),
             icon: const Icon(Icons.more_vert, color: Colors.white54),
             onPressed: () => showMenu(context, item),
           ),
@@ -369,7 +370,7 @@ class ItemGridTile extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 6),
-          Text(item.name,
+          Text(item.name, translate: false,
               maxLines: poster ? 2 : 3,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,

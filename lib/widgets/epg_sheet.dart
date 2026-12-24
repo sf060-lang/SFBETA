@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
@@ -28,7 +29,7 @@ void showEpgSheet(BuildContext context, MediaItem item) {
             children: [
               ListTile(
                 leading: Logo(url: item.logo, type: item.type, name: item.name),
-                title: Text(item.name,
+                title: Text(item.name, translate: false,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: const Text('Yayın akışı'),
                 trailing: IconButton.filled(

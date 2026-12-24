@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../state/iptv_controller.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/tv_field.dart';
@@ -25,8 +26,8 @@ class _SearchScreenState extends State<SearchScreen> {
           startEditing: true,
           builder: (context, node) => TextField(
             focusNode: node,
-            decoration: const InputDecoration(
-              hintText: 'Kanal, film ya da dizi ara',
+            decoration: InputDecoration(
+              hintText: tr('Kanal, film ya da dizi ara'),
               border: InputBorder.none,
             ),
             onChanged: (v) => setState(() => _q = v),

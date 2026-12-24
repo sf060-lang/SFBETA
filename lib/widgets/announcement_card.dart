@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/l10n.dart';
 import '../services/announcements.dart';
 import '../theme.dart';
 
@@ -64,7 +65,7 @@ class AnnouncementCard extends StatelessWidget {
           ),
           IconButton(
             style: tvIconStyle,
-            tooltip: 'Duyuruyu kapat',
+            tooltip: tr('Duyuruyu kapat'),
             icon: const Icon(Icons.close_rounded),
             onPressed: onDismiss,
           ),

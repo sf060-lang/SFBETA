@@ -167,7 +167,7 @@ class WeatherService {
         'Parçalı bulutlu',
         isDay ? Icons.wb_cloudy_rounded : Icons.nights_stay_rounded
       ),
-    3 => ('Kapalı', Icons.cloud_rounded),
+    3 => ('Çok bulutlu', Icons.cloud_rounded),
     45 || 48 => ('Sisli', Icons.foggy),
     51 || 53 || 55 => ('Çisenti', Icons.grain_rounded),
     56 || 57 => ('Dondurucu çisenti', Icons.ac_unit_rounded),

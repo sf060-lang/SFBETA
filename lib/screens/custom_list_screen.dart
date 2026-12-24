@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
 import '../widgets/item_tile.dart';
@@ -24,7 +25,7 @@ class CustomListScreen extends StatelessWidget {
         actions: [
           IconButton(
             style: tvIconStyle,
-            tooltip: 'Yeniden adlandır',
+            tooltip: tr('Yeniden adlandır'),
             icon: const Icon(Icons.edit_rounded),
             onPressed: () async {
               final name = await askListName(context,
@@ -34,7 +35,7 @@ class CustomListScreen extends StatelessWidget {
           ),
           IconButton(
             style: tvIconStyle,
-            tooltip: 'Listeyi sil',
+            tooltip: tr('Listeyi sil'),
             icon: const Icon(Icons.delete_outline_rounded),
             onPressed: () async {
               final ok = await showDialog<bool>(
@@ -85,7 +86,7 @@ class CustomListScreen extends StatelessWidget {
                   playlist: items,
                   trailingExtra: IconButton(
                     style: tvIconStyle,
-                    tooltip: 'Listeden çıkar',
+                    tooltip: tr('Listeden çıkar'),
                     icon: const Icon(Icons.remove_circle_outline,
                         color: Colors.redAccent),
                     onPressed: () => c.toggleInList(l, items[i]),

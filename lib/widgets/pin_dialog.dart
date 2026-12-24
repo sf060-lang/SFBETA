@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
 import 'tv_field.dart';
@@ -59,7 +60,7 @@ class _PinDialogState extends State<_PinDialog> {
   }
 
   InputDecoration _dec(String label) => InputDecoration(
-        labelText: label,
+        labelText: tr(label),
         prefixIcon: const Icon(Icons.lock_outline),
         counterText: '',
       );

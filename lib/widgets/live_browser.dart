@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../screens/fullscreen_player.dart';
 import '../services/playback.dart';
@@ -238,7 +239,7 @@ class _Preview extends StatelessWidget {
                         ),
                       Row(children: [
                         Expanded(
-                          child: Text(item.name,
+                          child: Text(item.name, translate: false,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

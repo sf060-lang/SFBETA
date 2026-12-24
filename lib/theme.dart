@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'l10n/l10n.dart';
 
 /// SFBETA renkleri ve teması: canlı mor, pembe, turuncu ve turkuaz tonları.
 class SfColors {

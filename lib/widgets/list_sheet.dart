@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
@@ -20,9 +21,9 @@ Future<String?> askListName(BuildContext context,
           builder: (context, node) => TextField(
                 controller: ctrl,
                 focusNode: node,
-                decoration: const InputDecoration(
-                    labelText: 'Liste adı',
-                    hintText: 'Örn. Spor, Haber, Çocuk'),
+                decoration: InputDecoration(
+                    labelText: tr('Liste adı'),
+                    hintText: tr('Örn. Spor, Haber, Çocuk')),
                 onSubmitted: (v) =>
                     Navigator.pop(d, v.trim().isEmpty ? null : v.trim()),
               )),

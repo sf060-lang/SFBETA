@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../services/languages.dart';
 import '../services/subtitles.dart';
 import '../theme.dart';
@@ -99,9 +100,9 @@ class _SubtitleSearchScreenState extends State<SubtitleSearchScreen> {
                     focusNode: node,
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => _search(),
-                    decoration: const InputDecoration(
-                        labelText: 'Film ya da dizi adı',
-                        helperText: 'Sonuç çıkmazsa özgün adını yaz'),
+                    decoration: InputDecoration(
+                        labelText: tr('Film ya da dizi adı'),
+                        helperText: tr('Sonuç çıkmazsa özgün adını yaz')),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -209,8 +210,8 @@ class _LanguagePickerState extends State<LanguagePicker> {
             builder: (context, node) => TextField(
               focusNode: node,
               onChanged: (v) => setState(() => _filter = v),
-              decoration: const InputDecoration(
-                  labelText: 'Dil ara',
+              decoration: InputDecoration(
+                  labelText: tr('Dil ara'),
                   prefixIcon: Icon(Icons.search_rounded)),
             ),
           ),

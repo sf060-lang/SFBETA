@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
@@ -8,7 +9,9 @@ import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/weather_card.dart';
+import '../widgets/language_dialog.dart';
 import 'iptv_screen.dart';
+import 'pick_watch_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'sources_screen.dart';
@@ -65,6 +68,11 @@ class HomeScreen extends StatelessWidget {
           SfColors.palette[6], () {
         Navigator.push(
             context, MaterialPageRoute(builder: (_) => const SourcesScreen()));
+      }),
+      _Tile('SEÇ İZLE', Icons.local_movies_rounded, 'Ücretsiz klasik filmler',
+          SfColors.palette[4], () {
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const PickWatchScreen()));
       }),
       _Tile('Ayarlar', Icons.settings_rounded, 'Kilit, güncelleme, oynatma',
           SfColors.palette[7], () {
@@ -218,14 +226,20 @@ class HomeScreen extends StatelessWidget {
         if (c.active != null)
           IconButton(
             style: tvIconStyle,
-            tooltip: 'Ara',
+            tooltip: tr('Ara'),
             icon: const Icon(Icons.search_rounded, size: 28),
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SearchScreen())),
           ),
         IconButton(
           style: tvIconStyle,
-          tooltip: 'Ayarlar',
+          tooltip: tr('Dil'),
+          icon: const Icon(Icons.language_rounded, size: 28),
+          onPressed: () => chooseLanguage(context),
+        ),
+        IconButton(
+          style: tvIconStyle,
+          tooltip: tr('Ayarlar'),
           icon: const Icon(Icons.settings_rounded, size: 28),
           onPressed: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const SettingsScreen())),

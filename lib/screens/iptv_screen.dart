@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../services/privacy.dart';
 import '../state/iptv_controller.dart';
@@ -49,7 +50,7 @@ class IptvScreen extends StatelessWidget {
               IconButton(
                 style: tvIconStyle,
                 tooltip:
-                    c.adultUnlocked ? 'Gizli kanalları kilitle' : 'Kilidi aç',
+                    tr(c.adultUnlocked ? 'Gizli kanalları kilitle' : 'Kilidi aç'),
                 icon: Icon(
                     c.adultUnlocked
                         ? Icons.lock_open_rounded
@@ -65,14 +66,14 @@ class IptvScreen extends StatelessWidget {
               ),
             IconButton(
               style: tvIconStyle,
-              tooltip: 'Ara',
+              tooltip: tr('Ara'),
               icon: const Icon(Icons.search_rounded),
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SearchScreen())),
             ),
             IconButton(
               style: tvIconStyle,
-              tooltip: 'Güncelle',
+              tooltip: tr('Güncelle'),
               icon: c.refreshingInBackground
                   ? const SizedBox(
                       width: 20,
@@ -632,7 +633,7 @@ class _GuideRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   SizedBox(
                     width: 64,
-                    child: Text(item.name,
+                    child: Text(item.name, translate: false,
                         maxLines: 2,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
@@ -699,7 +700,7 @@ class _GuideRow extends StatelessWidget {
                 ),
                 IconButton(
                   style: tvIconStyle,
-                  tooltip: 'Yayın akışı',
+                  tooltip: tr('Yayın akışı'),
                   icon: const Icon(Icons.event_note, color: SfColors.orange),
                   onPressed: () => showEpgSheet(context, item),
                 ),

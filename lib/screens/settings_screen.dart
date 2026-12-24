@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../theme.dart';
@@ -7,6 +8,7 @@ import '../widgets/focus_card.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/pin_dialog.dart';
 import '../widgets/update_dialog.dart';
+import '../widgets/language_dialog.dart';
 import 'guide_screen.dart';
 import 'sources_screen.dart';
 import 'speed_test_screen.dart';
@@ -44,6 +46,14 @@ class SettingsScreen extends StatelessWidget {
       body: GradientBackground(
         child: ListView(
           children: _rows([
+            ListTile(
+              leading: const Icon(Icons.language_rounded, color: SfColors.cyan),
+              title: const Text('Dil / Language', translate: false),
+              subtitle: Text(AppLanguage.names[AppLanguage.current.value]!,
+                  translate: false),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => chooseLanguage(context),
+            ),
             header('Yardım'),
             ListTile(
               leading:
@@ -272,9 +282,9 @@ class SettingsScreen extends StatelessWidget {
                     builder: (context, node) => TextFormField(
                           focusNode: node,
                           initialValue: s.customUserAgent,
-                          decoration: const InputDecoration(
-                            labelText: 'Özel User-Agent',
-                            hintText: 'Sağlayıcının verdiği değer',
+                          decoration: InputDecoration(
+                            labelText: tr('Özel User-Agent'),
+                            hintText: tr('Sağlayıcının verdiği değer'),
                           ),
                           onFieldSubmitted: (v) =>
                               c.updateSettings(s.copyWith(customUserAgent: v)),
@@ -344,8 +354,8 @@ class SettingsScreen extends StatelessWidget {
               icon: Icon(Icons.info_outline),
               applicationName: 'SFBETA',
               applicationVersion: c.appVersion,
-              applicationLegalese:
-                  'Kendi IPTV listeni oynatır. Uygulamada kanal ya da yayın yoktur.',
+              applicationLegalese: tr(
+                  'Kendi IPTV listeni oynatır. Uygulamada kanal ya da yayın yoktur.'),
               child: Text('Hakkında'),
             ),
             const _Header(''),
