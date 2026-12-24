@@ -612,7 +612,7 @@ Ana ekranda SEÇ İZLE kutusuna bas. Bu bölüm için IPTV aboneliği gerekmez.|
 Yeni bir film için adını yaz ve bir platform seç. Platform kendi uygulamasında ya da tarayıcıda açılır; bazıları üyelik ister.|For a new movie, type its name and choose a platform. It opens in its own app or in the browser; some need a subscription.
 Uygulama dili|App language
 Türkçe, İngilizce ya da Almanca|Turkish, English or German
-Ana ekranda dünya simgesine bas ya da Ayarlar'ın en üstündeki "Dil / Language" satırını aç.|Press the globe icon on the home screen or open "Dil / Language" at the top of Settings.
+Ana ekranda dünya simgesine bas ya da Ayarlar'ın en üstündeki "Dil / Language" kutucuğunu aç.|Press the globe icon on the home screen or open "Dil / Language" at the top of Settings.
 Dili seçince ekranlar hemen değişir. Kanal ve film adları listeden geldiği gibi kalır.|The screens change as soon as you choose a language. Channel and movie names stay as they are in the list.
 VPN uygulaması kurma ve açma|Installing and opening a VPN app
 Ayarlar > Ücretsiz VPN'i aç ve bir uygulama seç. Kurulu değilse mağaza ya da indirme sayfası açılır.|Open Settings > Free VPN and choose an app. If it is not installed, the store or download page opens.
@@ -623,4 +623,18 @@ Listene yeni kanal, film ya da dizi eklenince ana ekranda adları görünür. Ta
 "Bu kanal şu an açılamıyor" yazıyor|It says "This channel cannot be opened right now"
 Tam ekranda OK'e basınca kanal yeniden denenir. Telefonda ve bilgisayarda "Tekrar dene"ye bas.|In full screen, press OK to try the channel again. On a phone or computer press "Try again".
 VPN açıksa kapatıp yeniden dene. Bazı sunucular VPN bağlantılarını kabul etmez.|If a VPN is on, turn it off and try again. Some servers do not accept VPN connections.
+Ayarlar yenilendi: seçenekler başlıklar altında kutucuklar hâlinde.|Settings were redesigned: options are now boxes grouped under headings.|Neue Einstellungen: Optionen als Kacheln unter Überschriften.
+Etkin|On|An
+Genel|General|Allgemein
+Listeler ve kanallar|Lists and channels|Listen und Sender
+Kullanım, sorun çözme, destek|How to use, fixes, support|Bedienung, Hilfe, Support
+IPTV için yeterli mi?|Fast enough for IPTV?|Schnell genug für IPTV?
+Uygulamayı kur ve aç|Install and open the app|App installieren und öffnen
+Yetişkin kanalları gizler|Hides adult channels|Blendet Erwachsenensender aus
+Gizli kanallar görünüyor|Hidden channels are visible|Versteckte Sender sind sichtbar
+{n} içerik gizli|{n} items hidden|{n} Inhalte versteckt
+Yetişkin kanalları şifreyle gizlenir. En az 4 rakamlı bir şifre belirle.|Adult channels are hidden with a PIN. Set a PIN with at least 4 digits.|Erwachsenensender werden mit einer PIN versteckt. Lege eine PIN mit mindestens 4 Ziffern fest.
+Yalnızca sağlayıcın isterse değiştir.|Change this only if your provider asks for it.|Nur ändern, wenn dein Anbieter es verlangt.
+İnternetin yavaşsa süreyi uzat.|Increase this if your internet is slow.|Bei langsamem Internet erhöhen.
+Oynatma ayarları sıfırlandı.|Playback settings were reset.|Wiedergabe-Einstellungen zurückgesetzt.
 ''';

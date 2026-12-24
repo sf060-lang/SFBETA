@@ -39,7 +39,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Kullanım kılavuzu:** Ayarlar'ın en üstünde. Kullanımı, sık görülen sorunların çözümünü ve ne zaman destek istenmesi gerektiğini anlatır. Metinler `lib/services/guide.dart` dosyasındadır.
 - **Duyurular:** Ana sayfada `duyurular.json` dosyasındaki duyurular görünür (aşağıda "Duyuru yayınlama").
 - **Arama:** Türkçe karakterlere duyarsız kanal, film ve dizi araması.
-- **Ayarlar:** Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
+- **Ayarlar:** Başlıklar altında toplanmış kutucuklar. Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
 - **Uygulama içi güncelleme:** Açılışta ve Ayarlar > Uygulama sürümü'nden yeni sürüm denetlenir. Android'de "Güncelle" ile APK indirilir ve kurulum ekranı açılır
   (ilk seferde "Bilinmeyen uygulamaları yükle" izni istenir). Windows ve iOS'ta indirme sayfası açılır.
 - **Kumanda:** Yazı alanları seçilince klavye hemen açılmaz; OK'e basınca yazmaya başlanır, yukarı/aşağı oklar alanlar arasında geçer.

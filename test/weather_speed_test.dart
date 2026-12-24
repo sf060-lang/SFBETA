@@ -178,7 +178,7 @@ void main() {
     w.dispose();
   });
 
-  testWidgets('ayarlarda oklarla sona kadar inilir, hep tek satır parlar',
+  testWidgets('ayarlarda oklarla sona kadar inilir, hep tek kutucuk parlar',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Finder lit() => find.descendant(
-        of: find.byType(FocusRow),
+        of: find.byType(FocusCard),
         matching: find.byWidgetPredicate((w) =>
             w is AnimatedContainer &&
             w.decoration is BoxDecoration &&
@@ -210,7 +210,7 @@ void main() {
             .map((e) => (e.widget as Text).data ?? '')
             .toList();
         lastTitle = texts.isEmpty ? '' : texts.first;
-        if (texts.contains('Hakkında')) reachedEnd = true;
+        if (texts.contains('Hava durumu konumu')) reachedEnd = true;
       }
     }
     expect(reachedEnd, isTrue, reason: 'son görülen satır: $lastTitle');
@@ -223,13 +223,29 @@ void main() {
       expect(n, lessThanOrEqualTo(1), reason: 'yukarı $i: $n satır parlıyor');
       if (n == 1 &&
           find
-              .descendant(of: lit(), matching: find.text('SFBETA'))
+              .descendant(of: lit(), matching: find.text('Dil / Language'))
               .evaluate()
               .isNotEmpty) {
         reachedTop = true;
       }
     }
     expect(reachedTop, isTrue);
+
+    // Sağdaki sütundan inerken iki kutucuklu İnternet satırı atlanmaz.
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    }
+    await tester.pumpAndSettle();
+    var sawInternet = false;
+    for (var i = 0; i < 10 && !sawInternet; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      sawInternet = find
+          .descendant(of: lit(), matching: find.text('Ücretsiz VPN'))
+          .evaluate()
+          .isNotEmpty;
+    }
+    expect(sawInternet, isTrue);
   });
 }
 

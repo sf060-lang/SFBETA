@@ -2,6 +2,7 @@
   {
     "surum": "1.20.0",
     "degisenler": [
+      "Ayarlar yenilendi: seçenekler başlıklar altında kutucuklar hâlinde.",
       "Açılmayan kanalda ne yapman gerektiğini söyleyen daha açık bir yazı çıkar.",
       "Kanal açılmazsa kumandada OK ile yeniden deneyebilirsin.",
       "Kullanım kılavuzu yenilendi: film ayarları, SEÇ İZLE, dil ve VPN anlatıldı."

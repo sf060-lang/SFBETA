@@ -63,13 +63,16 @@ void main() {
       for (final t in const [
         'Uygulama sürümü',
         'Yeni liste ekle',
-        'Kanal güncelleme',
+        'Kanalları 24 saatte bir güncelle',
         'İnternet hız testi',
         'Yetişkin içerik kilidi',
       ])
         tester.getTopLeft(find.text(t)).dy
     ];
     expect(tops, [...tops]..sort());
+    // Aynı başlığın kutucukları yan yana durur.
+    expect(tester.getTopLeft(find.byKey(const ValueKey('ayar:Kaynaklar'))).dy,
+        tester.getTopLeft(find.byKey(const ValueKey('ayar:Yeni liste ekle'))).dy);
   });
 
   testWidgets('Ayarlar ekranı açılır ve biçim değişir', (tester) async {
@@ -82,26 +85,30 @@ void main() {
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     expect(find.text('Kullanım kılavuzu'), findsOneWidget);
-    // Oynatıcı seçenekleri de yana kayar; ilk kaydırma alanı sayfanınkidir.
-    final page = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-        find.text('Kanalları 24 saatte bir güncelle'), 200,
-        scrollable: page);
-    expect(find.text('Kanalları 24 saatte bir güncelle'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('İnternet hız testi'), 100,
-        scrollable: page);
-    expect(find.text('İnternet hız testi'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Şifre belirle'), 100,
-        scrollable: page);
-    expect(find.text('Şifre belirle'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('HLS (m3u8)'), 200,
-        scrollable: page);
-    await tester.ensureVisible(find.text('HLS (m3u8)'));
-    await tester.pumpAndSettle();
+    for (final t in const [
+      'Kanalları 24 saatte bir güncelle',
+      'İnternet hız testi',
+      'Şifre belirle',
+      'Canlı yayın biçimi (Xtream)',
+    ]) {
+      await tester.ensureVisible(find.text(t));
+      await tester.pumpAndSettle();
+      expect(find.text(t).hitTestable(), findsOneWidget);
+    }
+    // Seçenekler pencerede açılır.
     expect(c.settings.liveFormat, LiveFormat.ts);
+    await tester.tap(find.text('Canlı yayın biçimi (Xtream)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('HLS (m3u8)'));
     await tester.pumpAndSettle();
     expect(c.settings.liveFormat, LiveFormat.m3u8);
+    // Açılıp kapanan ayar tek dokunuşla değişir.
+    await tester.ensureVisible(find.text('Rehberi otomatik yükle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rehberi otomatik yükle'));
+    await tester.pumpAndSettle();
+    expect(c.settings.autoEpg, isFalse);
+    expect(tester.takeException(), isNull);
   });
 
   for (final size in const [Size(390, 844), Size(1280, 800)]) {

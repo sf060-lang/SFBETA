@@ -13,6 +13,7 @@ class FocusCard extends StatefulWidget {
   /// Seçili (ör. oynayan kanal, açık grup) ama odakta değil.
   final bool selected;
   final bool autofocus;
+  final FocusNode? focusNode;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
 
@@ -23,6 +24,7 @@ class FocusCard extends StatefulWidget {
     this.onLongPress,
     this.selected = false,
     this.autofocus = false,
+    this.focusNode,
     this.padding = const EdgeInsets.fromLTRB(10, 8, 4, 8),
     this.margin = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
   });
@@ -80,6 +82,7 @@ class _FocusCardState extends State<FocusCard> {
             color: Colors.transparent,
             child: InkWell(
               autofocus: widget.autofocus,
+              focusNode: widget.focusNode,
               borderRadius: radius,
               focusColor: Colors.transparent,
               onTap: widget.onTap,

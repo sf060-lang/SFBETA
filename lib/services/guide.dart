@@ -71,7 +71,7 @@ const guideSections = [
     ]),
     GuideTopic('Uygulama dili', 'Türkçe, İngilizce ya da Almanca',
         Icons.language_rounded, [
-      'Ana ekranda dünya simgesine bas ya da Ayarlar\'ın en üstündeki "Dil / Language" satırını aç.',
+      'Ana ekranda dünya simgesine bas ya da Ayarlar\'ın en üstündeki "Dil / Language" kutucuğunu aç.',
       'Dili seçince ekranlar hemen değişir. Kanal ve film adları listeden geldiği gibi kalır.',
     ]),
     GuideTopic('Ücretsiz VPN', 'VPN uygulaması kurma ve açma',
