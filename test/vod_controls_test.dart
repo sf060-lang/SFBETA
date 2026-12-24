@@ -132,9 +132,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(fake.seeks.last, const Duration(seconds: 80));
 
+    // Eklenti açılışta da bir kez duraklatır; yalnızca OK'in etkisine bak.
+    final before = fake.pauses;
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(fake.pauses, 1);
+    expect(fake.pauses, before + 1);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     // Duraklatılınca denetimler kapanmaz.
     await tester.pump(const Duration(seconds: 10));
     expect(find.byType(VodControls), findsOneWidget);
@@ -149,6 +152,8 @@ void main() {
     expect(fake.seeks, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump(const Duration(milliseconds: 500));
+    // Dil listesi oynatıcıdan gelince pencere yenilenir.
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Çözünürlük'), findsOneWidget);
     expect(find.text('Türkçe'), findsOneWidget);
     // Anahtar verilmeden derlenince indirme seçeneği görünmez.
