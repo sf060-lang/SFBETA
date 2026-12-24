@@ -158,6 +158,26 @@ http://example.com/c.ts
         isNull);
   });
 
+  test('sessiz kalacak ses ve açılışta takılan yayın anlaşılır', () {
+    expect(Playback.exoAudioProblem(tracks: 0, selected: false), isNotNull);
+    expect(Playback.exoAudioProblem(tracks: 2, selected: false), isNotNull);
+    expect(Playback.exoAudioProblem(tracks: 1, selected: true, channels: 6),
+        isNotNull);
+    expect(Playback.exoAudioProblem(tracks: 1, selected: true, channels: 2),
+        isNull);
+    expect(Playback.exoAudioProblem(tracks: 1, selected: true), isNull);
+    // Kullanıcı ExoPlayer'ı kendisi seçtiyse 5.1 sese karışılmaz.
+    expect(
+        Playback.exoAudioProblem(
+            tracks: 1, selected: true, channels: 6, chosen: true),
+        isNull);
+
+    expect(Playback.isStuckAtStart(7, buffering: false), isFalse);
+    expect(Playback.isStuckAtStart(8, buffering: false), isTrue);
+    expect(Playback.isStuckAtStart(8, buffering: true), isFalse);
+    expect(Playback.isStuckAtStart(15, buffering: true), isTrue);
+  });
+
   test('açılamayan dosya ile ara hatalar ayırt edilir', () {
     expect(Playback.isOpenFailure('Failed to open http://x/movie/1.mkv.'), isTrue);
     expect(Playback.isOpenFailure('Failed to recognize file format.'), isTrue);

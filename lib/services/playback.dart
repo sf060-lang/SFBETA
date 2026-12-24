@@ -134,6 +134,15 @@ class Playback extends ChangeNotifier {
   /// Bu kanalı ağır çekimde oynatan oynatıcılar.
   final _slowOn = <VideoEngine>{};
 
+  /// Bu kanalı açan ama sesini çalamayan oynatıcılar.
+  final _silentOn = <VideoEngine>{};
+
+  /// Yayının sesi (bilgi için): biçim ve kanal sayısı.
+  String? audioInfo;
+
+  /// Yayını kullanıcı mı duraklattı?
+  bool _paused = false;
+
   /// ExoPlayer bağlantı hatasından sonra bir kez yeniden denendi mi?
   bool _exoRetried = false;
 
@@ -448,6 +457,12 @@ class Playback extends ChangeNotifier {
         _settle();
         return;
       }
+      if (_silentOn.isNotEmpty && !_settled) {
+        // Hiçbiri sesli açamadı; sessiz de olsa açabilene geri dön.
+        _settled = true;
+        _switchTo(_silentOn.first, 'Ses çalınamadı');
+        return;
+      }
       _watchdog?.cancel();
       _addLog('${_tried.length} oynatıcı denendi');
       error = e;
@@ -509,6 +524,8 @@ class Playback extends ChangeNotifier {
         // TV kutularının grafik işlemcisi zayıftır; görüntüyü en hafif
         // yöntemle çiz.
         props.addAll(const {
+          // OpenSL ES sesi açamazsa AudioTrack denensin.
+          'ao': 'opensles,audiotrack',
           'scale': 'bilinear',
           'cscale': 'bilinear',
           'dscale': 'bilinear',
@@ -609,6 +626,7 @@ class Playback extends ChangeNotifier {
     _lightDecode = false;
     _reason = '';
     _slowOn.clear();
+    _silentOn.clear();
     _exoRetried = false;
     _exoWorthRevisit = false;
     _settled = false;
@@ -654,6 +672,8 @@ class Playback extends ChangeNotifier {
     if (!keepStarted) started = false;
     error = null;
     buffering = true;
+    audioInfo = null;
+    _paused = false;
     _stopSpeedCheck();
     _firstPos = Duration.zero;
     _watchdog?.cancel();
@@ -751,6 +771,11 @@ class Playback extends ChangeNotifier {
     _stopSpeedCheck();
     if (item?.type != ContentType.live) return;
     final clock = Stopwatch()..start();
+    // Açılış: yayın gerçekten ilerlemeye başladı mı, sesi çıkıyor mu?
+    Duration? first;
+    var moved = false;
+    var still = 0;
+    var played = 0;
     _speedCheck = Timer.periodic(const Duration(seconds: 1), (t) async {
       final c = usingExo ? exo : null;
       Duration? position;
@@ -761,6 +786,20 @@ class Playback extends ChangeNotifier {
       }
       // Beklerken kanal ya da motor değişmiş olabilir.
       if (_disposed || !t.isActive || position == null) return;
+      if (started && !moved && !_paused) {
+        final from = first ??= position;
+        if ((position - from).abs() >= const Duration(milliseconds: 500)) {
+          moved = true;
+        } else if (isStuckAtStart(++still, buffering: _waitingForData)) {
+          _onStuck();
+          return;
+        }
+      }
+      if (moved && usingMpv && ++played == 6) {
+        final silent = await _mpvSilent();
+        if (_disposed || !t.isActive) return;
+        if (silent && _onSilent('MPV sesi çalamadı')) return;
+      }
       final result = _speed.add(position, clock.elapsed,
           steady: started && playing && !_waitingForData);
       if (result == PlaybackSpeed.slow) {
@@ -770,6 +809,67 @@ class Playback extends ChangeNotifier {
         _remember(engine);
       }
     });
+  }
+
+  /// İlk kare geldiği halde yayın bu kadar saniyedir hiç ilerlemediyse
+  /// oynatıcı açılışta takılmıştır (ör. ses çıkışı açılamadığında).
+  static bool isStuckAtStart(int seconds, {required bool buffering}) =>
+      seconds >= (buffering ? 15 : 8);
+
+  void _onStuck() {
+    _stopSpeedCheck();
+    if (usingExo) _exoWorthRevisit = false;
+    _advance('${engine.label}: yayın açıldı ama ilerlemedi.');
+  }
+
+  /// MPV'de ses parçası olduğu halde ses çözülemiyor ya da ses aygıtı
+  /// açılamıyor mu?
+  Future<bool> _mpvSilent() async {
+    final pl = _mpv;
+    final mpv = pl?.platform;
+    if (pl == null || mpv is! mk.NativePlayer) return false;
+    final hasAudio =
+        pl.state.tracks.audio.any((a) => a.id != 'auto' && a.id != 'no');
+    final params = pl.state.audioParams;
+    final rate = params.sampleRate ?? 0;
+    if (rate > 0) {
+      _setAudioInfo(params.format, params.channelCount);
+    }
+    try {
+      final output = await mpv.getProperty('current-ao');
+      return hasAudio && (rate == 0 || output == 'null');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Görüntü var ama ses yok: sesi çalabilecek oynatıcıya geç. Başka
+  /// oynatıcı kalmadıysa yayın olduğu gibi sürer ve false döner.
+  bool _onSilent(String why) {
+    if (_settled) return false;
+    final tried = {..._tried, engine};
+    final next = nextAfterSlow(engines, tried);
+    if (next == null) return false;
+    _stopSpeedCheck();
+    _audioCheck?.cancel();
+    _addLog(why);
+    _tried.add(engine);
+    _silentOn.add(engine);
+    if (usingExo) _exoWorthRevisit = false;
+    final u = item?.url ?? _baseUrl;
+    if (channelEngines[u] == engine) _forget(u);
+    _switchTo(next, 'Ses çalınamadı');
+    return true;
+  }
+
+  void _setAudioInfo(String? codec, int? channels) {
+    final text = [
+      if (codec != null && codec.isNotEmpty) codec,
+      if (channels != null) '$channels kanal',
+    ].join(', ');
+    if (text.isEmpty || text == audioInfo) return;
+    audioInfo = text;
+    _notify();
   }
 
   bool get _waitingForData => usingExo
@@ -833,9 +933,24 @@ class Playback extends ChangeNotifier {
     }
   }
 
-  /// ExoPlayer bazı ses biçimlerini (MP2, AC3 vb.) her cihazda çözemez;
-  /// görüntü gelir ama ses çıkmaz. Ses parçası olduğu halde hiçbiri
-  /// seçilemediyse kanal MPV ile yeniden açılır ve bu kanal için hatırlanır.
+  /// ExoPlayer'ın sesiyle ilgili sorun; sorun yoksa null.
+  ///
+  /// - Yayında ses parçası bulunamadı (bazı TS yayınlarında tanınmaz).
+  /// - Parça var ama cihaz çözemiyor (MP2, AC3 vb.).
+  /// - Çok kanallı ses (5.1): ExoPlayer bunu çözmeden televizyona yollar ve
+  ///   televizyon desteklemiyorsa hata vermeden sessiz kalır. MPV ve VLC
+  ///   stereoya indirir. Kullanıcının seçtiği oynatıcıda buna karışılmaz.
+  static String? exoAudioProblem(
+      {required int tracks,
+      required bool selected,
+      int? channels,
+      bool chosen = false}) {
+    if (tracks == 0) return 'ses parçası bulunamadı';
+    if (!selected) return 'cihaz bu sesi çözemiyor';
+    if ((channels ?? 0) > 2 && !chosen) return 'çok kanallı ses';
+    return null;
+  }
+
   void _scheduleAudioCheck(VideoPlayerController c) {
     _audioCheck?.cancel();
     var tries = 0;
@@ -851,21 +966,19 @@ class Playback extends ChangeNotifier {
       }
       try {
         final tracks = await c.getAudioTracks();
-        if (exo != c) return t.cancel();
-        if (tracks.isEmpty) {
-          // Parça bilgisi henüz gelmemiş olabilir; birkaç kez bak.
-          if (tries > 6) t.cancel();
-          return;
-        }
+        if (exo != c || _disposed) return t.cancel();
+        // Parça bilgisi henüz gelmemiş olabilir; birkaç kez bak.
+        if (tracks.isEmpty && tries < 4) return;
         t.cancel();
-        if (!tracks.any((a) => a.isSelected)) {
-          final codecs = tracks.map((a) => a.codec ?? '?').toSet().join(', ');
-          _addLog('ExoPlayer bu sesi çalamıyor ($codecs); başka oynatıcıya geçiliyor');
-          _tried.add(VideoEngine.exo);
-          _exoWorthRevisit = false;
-          _remember(VideoEngine.mpv);
-          _switchTo(VideoEngine.mpv, 'Ses çalınamadı');
-        }
+        final active = tracks.where((a) => a.isSelected).firstOrNull;
+        final codecs = tracks.map((a) => a.codec ?? '?').toSet().join(', ');
+        if (active != null) _setAudioInfo(active.codec, active.channelCount);
+        final problem = exoAudioProblem(
+            tracks: tracks.length,
+            selected: active != null,
+            channels: active?.channelCount,
+            chosen: _manual || settings.playerEngine != PlayerEngine.auto);
+        if (problem != null) _onSilent('ExoPlayer: $problem ($codecs)');
       } catch (_) {
         t.cancel();
       }
@@ -895,6 +1008,7 @@ class Playback extends ChangeNotifier {
     if (usingExo) {
       final c = exo;
       if (c == null) return;
+      _paused = c.value.isPlaying;
       c.value.isPlaying ? await c.pause() : await c.play();
       _notify();
       return;
@@ -905,6 +1019,7 @@ class Playback extends ChangeNotifier {
       n.playing ? await n.pause() : await n.play();
       return;
     }
+    _paused = _mpv?.state.playing ?? false;
     await player.playOrPause();
   }
 

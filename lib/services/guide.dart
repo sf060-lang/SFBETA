@@ -109,6 +109,7 @@ const guideSections = [
     GuideTopic('Ses yok ya da görüntü ağır', 'Ses gelmiyor, ağır çekim, siyah ekran',
         Icons.volume_off_rounded, [
       'Önce televizyonun ve cihazın sesine bak.',
+      'Kanal sessiz açılırsa 15 saniye bekle. SFBETA sesi çalabilecek başka bir oynatıcı dener.',
       'Kanal ağır çekimde oynuyorsa yaklaşık 15 saniye bekle. SFBETA başka bir oynatıcıya kendiliğinden geçer.',
       'Tam ekranda Menü ya da kırmızı tuşa bas; bilgisayarda F1. Kanal sıradaki oynatıcıyla açılır ve seçim hatırlanır.',
       'Küçük pencerede yayının altındaki "Ses ya da görüntü sorunu mu var?" düğmesine bas. Telefonda Ayarlar > Oynatıcı motoru\'ndan başka bir oynatıcı seç.',

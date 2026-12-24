@@ -22,6 +22,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
   gösterilir. Konum yalnızca cihazda saklanır, veriler anahtarsız Open-Meteo servisinden gelir.
 - **Saat ve IPTV bitiş tarihi:** Ana sayfanın sağ üst köşesinde (telefonda başlığın altında) gösterilir. Süresi 7 günden az kalan
   her kaynak için uyarı çıkar. Tarih, Xtream hesabından ya da `get.php` biçimindeki M3U bağlantısının sunucusundan okunur.
+- **Ses ve açılış denetimi:** Canlı kanalda ses parçası bulunamazsa, çözülemezse ya da ses çok kanallıysa (5.1) kanal sesi stereoya indirebilen oynatıcıyla açılır. İlk kareden sonra ilerlemeyen yayın da sıradaki oynatıcıya geçer. Tam ekrandaki bilgi kutusunda oynatıcı ve ses biçimi yazar.
 - **Ekran koruyucu:** Yayın oynarken hangi oynatıcı kullanılırsa kullanılsın ekran koruyucu açılmaz. Yayın duraklatılınca ya da kapanınca 30 saniye sonra cihazın kendi ayarı yeniden geçerli olur.
 - **Ağır çekim denetimi:** Canlı yayın gerçek hızın gerisinde kalırsa kanal kendiliğinden daha hızlı oynatabilecek oynatıcıyla yeniden açılır; hiçbiri yetişemezse MPV'nin hafif çözmesi kullanılır. Bir oynatıcı, kanalı gerçek hızda oynattığı ölçülmeden o kanal için hatırlanmaz.
 - **İnternet hız testi:** Ayarlar'da gecikme, indirme ve yükleme hızını ölçer; bağlantının IPTV için yeterli olup olmadığını söyler.
