@@ -356,7 +356,12 @@ class HomeScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: SfColors.green.withValues(alpha: 0.5)),
         ),
-        child: ListTile(
+        // Kumanda vurgusu kutunun zemininin üstünde görünsün.
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
           leading: const Icon(Icons.auto_awesome, color: SfColors.green),
           title: Text(c.updateMessage!),
           subtitle: c.addedItems.isEmpty
@@ -376,7 +381,7 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.close),
             onPressed: c.clearUpdateMessage,
           ),
-        ),
+        )),
       ),
     );
   }
