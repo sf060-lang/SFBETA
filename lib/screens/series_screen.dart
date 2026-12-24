@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/iptv_controller.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/player_settings.dart';
 import 'fullscreen_player.dart';
 
 /// Xtream dizisinin sezon ve bölümleri.
@@ -68,7 +69,9 @@ class _SeriesScreenState extends State<SeriesScreen> {
                         onTap: () => FullscreenPlayer.openVod(context,
                             url: e.url,
                             title:
-                                '${widget.show.name} S${e.season}B${e.number}'),
+                                '${widget.show.name} S${e.season}B${e.number}',
+                            vod: VodInfo(widget.show.name,
+                                season: e.season, episode: e.number)),
                       ),
                   ],
                 ),

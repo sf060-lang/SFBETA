@@ -226,6 +226,8 @@ class IptvController extends ChangeNotifier {
       ..clear()
       ..addAll(await storage.loadChannelEngines());
     Playback.onChannelEnginesChanged = storage.saveChannelEngines;
+    Playback.preferredAudio = await storage.loadAudioLanguage();
+    Playback.onPreferredAudioChanged = storage.saveAudioLanguage;
     if (appUpdates) {
       loadAnnouncements();
       _announcementTimer ??= Timer.periodic(

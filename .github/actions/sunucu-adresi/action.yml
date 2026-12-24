@@ -6,12 +6,16 @@ inputs:
   adres:
     description: SFBETA_SERVER gizli değeri
     required: true
+  altyazi:
+    description: SFBETA_ALTYAZI gizli değeri (OpenSubtitles anahtarı); boş olabilir
+    required: false
 runs:
   using: composite
   steps:
     - shell: bash
       env:
         ADRES: ${{ inputs.adres }}
+        ALTYAZI: ${{ inputs.altyazi }}
       run: |
         ADRES=$(printf '%s' "$ADRES" | tr -d '[:space:]')
         ADRES=${ADRES%/}
@@ -29,5 +33,15 @@ runs:
         echo "::add-mask::$SUNUCU"
         # Flutter değeri derleme araçlarına base64 olarak geçirir.
         echo "::add-mask::$(printf 'SFBETA_SERVER=%s' "$ADRES" | base64 | tr -d '\r\n')"
-        printf '{"SFBETA_SERVER":"%s"}\n' "$ADRES" > sunucu.json
+        # Anahtar yoksa uygulamada altyazı indirme görünmez.
+        ALTYAZI=$(printf '%s' "$ALTYAZI" | tr -d '[:space:]')
+        if [ -n "$ALTYAZI" ]; then
+          if ! printf '%s' "$ALTYAZI" | grep -Eq '^[A-Za-z0-9_-]+$'; then
+            echo "::error::SFBETA_ALTYAZI hatalı. Yalnızca OpenSubtitles API anahtarı yazılmalı."
+            exit 1
+          fi
+          echo "::add-mask::$ALTYAZI"
+          echo "::add-mask::$(printf 'SFBETA_ALTYAZI=%s' "$ALTYAZI" | base64 | tr -d '\r\n')"
+        fi
+        printf '{"SFBETA_SERVER":"%s","SFBETA_ALTYAZI":"%s"}\n' "$ADRES" "$ALTYAZI" > sunucu.json
         echo "Sunucu adresi hazır."

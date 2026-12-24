@@ -23,7 +23,12 @@ class NativePlayers(
     private interface Engine {
         fun play()
         fun pause()
-        fun seekBy(ms: Long)
+        fun seekTo(ms: Long)
+        fun state(): Map<String, Any>
+        fun tracks(kind: String): List<Map<String, Any?>>
+
+        /** [track] null ise altyazı kapanır; diğer türlerde bir şey yapmaz. */
+        fun selectTrack(kind: String, track: Int?)
         fun setVolume(percent: Int)
         fun release()
     }
@@ -48,7 +53,18 @@ class NativePlayers(
                 }
                 "play" -> engine?.play()
                 "pause" -> engine?.pause()
-                "seekBy" -> engine?.seekBy((call.argument<Number>("ms") ?: 0).toLong())
+                "seekTo" -> engine?.seekTo((call.argument<Number>("ms") ?: 0).toLong())
+                "state" -> {
+                    result.success(engine?.state())
+                    return
+                }
+                "tracks" -> {
+                    result.success(engine?.tracks(call.argument<String>("kind") ?: ""))
+                    return
+                }
+                "selectTrack" -> engine?.selectTrack(
+                    call.argument<String>("kind") ?: "", call.argument<Int>("track")
+                )
                 "volume" -> engine?.setVolume(call.argument<Int>("percent") ?: 100)
                 "release" -> players.remove(id)?.let {
                     it.engine.release()
@@ -164,8 +180,38 @@ class NativePlayers(
             player.pause()
         }
 
-        override fun seekBy(ms: Long) {
-            player.setTime(maxOf(0L, player.getTime() + ms))
+        override fun seekTo(ms: Long) {
+            player.setTime(ms)
+        }
+
+        override fun state(): Map<String, Any> {
+            val video = player.getCurrentVideoTrack()
+            return mapOf(
+                "position" to maxOf(0L, player.getTime()),
+                "duration" to maxOf(0L, player.getLength()),
+                "width" to (video?.width ?: 0),
+                "height" to (video?.height ?: 0)
+            )
+        }
+
+        override fun tracks(kind: String): List<Map<String, Any?>> {
+            val (list, current) = when (kind) {
+                "audio" -> player.getAudioTracks() to player.getAudioTrack()
+                "subtitle" -> player.getSpuTracks() to player.getSpuTrack()
+                else -> player.getVideoTracks() to player.getVideoTrack()
+            }
+            // -1 "kapalı" seçeneğidir; onu uygulama kendisi gösterir.
+            return list.orEmpty().filter { it.id >= 0 }.map {
+                mapOf("id" to it.id, "name" to it.name, "selected" to (it.id == current))
+            }
+        }
+
+        override fun selectTrack(kind: String, track: Int?) {
+            when (kind) {
+                "audio" -> if (track != null) player.setAudioTrack(track)
+                "subtitle" -> player.setSpuTrack(track ?: -1)
+                "video" -> if (track != null) player.setVideoTrack(track)
+            }
         }
 
         override fun setVolume(percent: Int) {
@@ -237,10 +283,37 @@ class NativePlayers(
             if (prepared) player.pause()
         }
 
-        override fun seekBy(ms: Long) {
-            if (prepared) {
-                player.seekTo(maxOf(0L, player.currentPosition + ms).toInt())
-            }
+        override fun seekTo(ms: Long) {
+            if (prepared) player.seekTo(ms.toInt())
+        }
+
+        override fun state(): Map<String, Any> =
+            if (!prepared) emptyMap()
+            else mapOf(
+                "position" to player.currentPosition,
+                "duration" to maxOf(0, player.duration),
+                "width" to player.videoWidth,
+                "height" to player.videoHeight
+            )
+
+        override fun tracks(kind: String): List<Map<String, Any?>> {
+            if (!prepared || kind != "audio") return emptyList()
+            val type = android.media.MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO
+            val current = player.getSelectedTrack(type)
+            return player.trackInfo.withIndex()
+                .filter { it.value.trackType == type }
+                .map {
+                    mapOf(
+                        "id" to it.index,
+                        "name" to "",
+                        "language" to it.value.language,
+                        "selected" to (it.index == current)
+                    )
+                }
+        }
+
+        override fun selectTrack(kind: String, track: Int?) {
+            if (prepared && kind == "audio" && track != null) player.selectTrack(track)
         }
 
         override fun setVolume(percent: Int) {

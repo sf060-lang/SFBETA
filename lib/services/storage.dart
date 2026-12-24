@@ -196,6 +196,15 @@ class Storage {
         }));
   }
 
+  // ---- Film ve dizilerde son seçilen ses dili ----
+  static const _audioKey = 'sfbeta.audio_language';
+
+  Future<String?> loadAudioLanguage() async =>
+      (await SharedPreferences.getInstance()).getString(_audioKey);
+
+  Future<void> saveAudioLanguage(String language) async =>
+      (await SharedPreferences.getInstance()).setString(_audioKey, language);
+
   // ---- Abonelik bitiş tarihleri (kaynak kimliğine göre) ----
   static const _accountsKey = 'sfbeta.accounts';
 

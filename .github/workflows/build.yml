@@ -27,6 +27,7 @@ jobs:
       - uses: ./.github/actions/sunucu-adresi
         with:
           adres: ${{ secrets.SFBETA_SERVER }}
+          altyazi: ${{ secrets.SFBETA_ALTYAZI }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -43,6 +44,7 @@ jobs:
       - uses: ./.github/actions/sunucu-adresi
         with:
           adres: ${{ secrets.SFBETA_SERVER }}
+          altyazi: ${{ secrets.SFBETA_ALTYAZI }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -99,6 +101,7 @@ jobs:
       - uses: ./.github/actions/sunucu-adresi
         with:
           adres: ${{ secrets.SFBETA_SERVER }}
+          altyazi: ${{ secrets.SFBETA_ALTYAZI }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -124,6 +127,7 @@ jobs:
       - uses: ./.github/actions/sunucu-adresi
         with:
           adres: ${{ secrets.SFBETA_SERVER }}
+          altyazi: ${{ secrets.SFBETA_ALTYAZI }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

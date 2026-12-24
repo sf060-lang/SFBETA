@@ -1,5 +1,8 @@
 import 'package:flutter/services.dart';
 
+import 'languages.dart';
+import 'playback.dart' show TrackOption;
+
 /// Android'deki yedek oynatıcılardan biri (VLC ya da sistem oynatıcısı).
 /// Görüntü [textureId] dokusuna çizilir.
 class NativePlayer {
@@ -15,6 +18,10 @@ class NativePlayer {
 
   int? textureId;
   double aspect = 16 / 9;
+  Duration position = Duration.zero;
+  Duration duration = Duration.zero;
+  int width = 0;
+  int height = 0;
   bool playing = false;
   bool buffering = true;
 
@@ -70,7 +77,45 @@ class NativePlayer {
 
   Future<void> play() => _call('play');
   Future<void> pause() => _call('pause');
-  Future<void> seekBy(int seconds) => _call('seekBy', {'ms': seconds * 1000});
+  Future<void> seekTo(Duration to) =>
+      _call('seekTo', {'ms': to.inMilliseconds});
+
+  /// Konumu, süreyi ve görüntü boyutunu yerel oynatıcıdan alır.
+  Future<void> refresh() async {
+    final s = await _channel.invokeMapMethod<String, Object?>(
+        'state', {'id': _id});
+    if (s == null) return;
+    int n(String key) => (s[key] as num?)?.toInt() ?? 0;
+    position = Duration(milliseconds: n('position'));
+    duration = Duration(milliseconds: n('duration'));
+    width = n('width');
+    height = n('height');
+  }
+
+  Future<List<TrackOption>> tracks(String kind) async {
+    final list = await _channel.invokeListMethod<Map<Object?, Object?>>(
+        'tracks', {'id': _id, 'kind': kind});
+    return [
+      for (final (i, t) in (list ?? const []).indexed)
+        () {
+          final name = '${t['name'] ?? ''}';
+          // VLC dili adın içinde verir: "Track 1 - [Turkish]"
+          final inName = RegExp(r'\[([^\]]+)\]').firstMatch(name)?.group(1);
+          final lang = normalizeLanguage(t['language'] as String? ?? inName);
+          return TrackOption(
+              '${t['id']}',
+              kind == 'video'
+                  ? (name.isEmpty ? '${i + 1}. görüntü' : name)
+                  : trackLabel(i + 1,
+                      language: lang, title: lang == null ? name : null),
+              language: lang,
+              selected: t['selected'] == true);
+        }()
+    ];
+  }
+
+  Future<void> selectTrack(String kind, String? id) => _call('selectTrack',
+      {'kind': kind, 'track': id == null ? null : int.tryParse(id)});
   Future<void> setVolume(int percent) => _call('volume', {'percent': percent});
 
   Future<void> dispose() async {

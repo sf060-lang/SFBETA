@@ -2,14 +2,29 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart' hide NativePlayer;
-import 'package:media_kit/media_kit.dart' as mk show NativePlayer;
+import 'package:media_kit/media_kit.dart' as mk
+    show NativePlayer, SubtitleTrack, VideoTrack;
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/models.dart';
+import 'languages.dart';
 import 'native_player.dart';
 import 'screen_awake.dart';
 import 'speed_monitor.dart';
+import 'subtitles.dart';
+import 'versions.dart';
+
+enum TrackKind { video, audio, subtitle }
+
+/// Yayındaki bir görüntü, ses ya da altyazı parçası.
+class TrackOption {
+  final String id;
+  final String label;
+  final String? language;
+  final bool selected;
+  const TrackOption(this.id, this.label, {this.language, this.selected = false});
+}
 
 /// Tek bir oynatıcı: önizleme penceresi ile tam ekran aynı oynatıcıyı
 /// paylaşır, böylece tam ekrana geçince yayın yeniden açılmaz.
@@ -175,6 +190,8 @@ class Playback extends ChangeNotifier {
     _watchdog?.cancel();
     _vodRetry?.cancel();
     _rememberTimer?.cancel();
+    _vodTicker?.cancel();
+    _seekDelay?.cancel();
     _notify();
     await _stopPlayers();
     return true;
@@ -635,12 +652,14 @@ class Playback extends ChangeNotifier {
   }
 
   /// Bir kanalı ya da filmi açar.
-  Future<void> openItem(MediaItem i, {List<MediaItem>? list}) async {
+  Future<void> openItem(MediaItem i,
+      {List<MediaItem>? list, Duration resumeAt = Duration.zero}) async {
     item = i;
     if (list != null) playlist = list;
     _resetAttempts();
     log.clear();
     _baseUrl = i.url;
+    _newContent(resumeAt);
     await _openUrl(i.url);
   }
 
@@ -649,6 +668,7 @@ class Playback extends ChangeNotifier {
     _resetAttempts();
     log.clear();
     _baseUrl = u;
+    _newContent(Duration.zero);
     await _openUrl(u);
   }
 
@@ -674,6 +694,16 @@ class Playback extends ChangeNotifier {
     buffering = true;
     audioInfo = null;
     _paused = false;
+    _openDone = false;
+    _applied = false;
+    _applyTries = 0;
+    _seekDelay?.cancel();
+    _seekSettle?.cancel();
+    _seekTarget = null;
+    // Film başka oynatıcıyla ya da yeniden açılırsa kaldığı yerden sürsün.
+    _resume = !_isLive && _lastPosition > const Duration(seconds: 10)
+        ? _lastPosition
+        : null;
     _stopSpeedCheck();
     _firstPos = Duration.zero;
     _watchdog?.cancel();
@@ -715,6 +745,7 @@ class Playback extends ChangeNotifier {
       case VideoEngine.mpv || VideoEngine.mpvSoft:
         await _openMpv(target, u, headers, ua, id);
     }
+    if (id == _openId) _openDone = true;
   }
 
   Future<void> _openMpv(VideoEngine target, String u,
@@ -1039,25 +1070,346 @@ class Playback extends ChangeNotifier {
     return next;
   }
 
-  Future<void> seek(int seconds) async {
+  void seek(int seconds) => seekTo(position + Duration(seconds: seconds));
+
+  // ---- Film ve dizi: konum ----
+  /// Tuşa art arda basılırken biriken hedef; oynatıcı oraya varınca silinir.
+  Duration? _seekTarget;
+  bool _seekSent = false;
+  Timer? _seekDelay;
+  Timer? _seekSettle;
+  Timer? _vodTicker;
+  Duration _lastPosition = Duration.zero;
+
+  /// Oynatıcı değişince ya da bağlantı kopunca dönülecek konum.
+  Duration? _resume;
+
+  /// Son açma isteği tamamlandı mı? Öncesinde eski yayının konumu okunur.
+  bool _openDone = false;
+  int _applyTries = 0;
+  bool _applied = false;
+
+  Duration get _rawPosition =>
+      (usingExo
+          ? exo?.value.position
+          : usingNative
+              ? native?.position
+              : _mpv?.state.position) ??
+      Duration.zero;
+
+  /// Gösterilecek konum: sarma sürüyorsa hedef.
+  Duration get position => _seekTarget ?? _resume ?? _rawPosition;
+
+  Duration get duration =>
+      (usingExo
+          ? exo?.value.duration
+          : usingNative
+              ? native?.duration
+              : _mpv?.state.duration) ??
+      Duration.zero;
+
+  /// Filmin verilen anına gider. Art arda gelen istekler birleştirilir.
+  void seekTo(Duration to) {
+    if (_isLive || url.isEmpty) return;
+    final end = duration - const Duration(seconds: 2);
+    if (end > Duration.zero && to > end) to = end;
+    if (to < Duration.zero) to = Duration.zero;
+    if (_resume != null) {
+      // Yayın henüz açılıyor; açılınca bu konuma gidilecek.
+      _resume = to;
+      _notify();
+      return;
+    }
+    _seekTarget = to;
+    _seekSent = false;
+    _seekDelay?.cancel();
+    _seekDelay = Timer(const Duration(milliseconds: 350), _sendSeek);
+    _notify();
+  }
+
+  Future<void> _sendSeek() async {
+    final to = _seekTarget;
+    if (to == null || _disposed) return;
+    _seekSent = true;
+    _seekSettle?.cancel();
+    _seekSettle = Timer(const Duration(seconds: 5), _clearSeek);
+    try {
+      if (usingExo) {
+        await exo?.seekTo(to);
+      } else if (usingNative) {
+        await native?.seekTo(to);
+      } else {
+        await _mpv?.seek(to);
+      }
+    } catch (_) {
+      _clearSeek();
+    }
+  }
+
+  void _clearSeek() {
+    _seekDelay?.cancel();
+    _seekSettle?.cancel();
+    if (_seekTarget == null || _disposed) return;
+    _seekTarget = null;
+    _notify();
+  }
+
+  void _newContent(Duration resumeAt) {
+    _lastPosition = resumeAt;
+    subtitles = null;
+    subtitleName = null;
+    subtitleDelay = Duration.zero;
+    _startVodTicker();
+  }
+
+  void _startVodTicker() {
+    _vodTicker?.cancel();
+    if (_isLive) return;
+    _vodTicker =
+        Timer.periodic(const Duration(milliseconds: 500), (_) => _vodTick());
+  }
+
+  void _vodTick() {
+    if (!started || !_openDone || url.isEmpty) return;
+    if (usingNative) native?.refresh().ignore();
+    final raw = _rawPosition;
+    final back = _resume;
+    if (back != null) {
+      if (duration > Duration.zero) {
+        _resume = null;
+        seekTo(back);
+      } else if (raw > const Duration(seconds: 15)) {
+        // Süresi bilinmeyen yayında sarılamıyor; baştan sürdür.
+        _resume = null;
+      }
+    } else if (raw > Duration.zero) {
+      final target = _seekTarget;
+      if (target == null) {
+        _lastPosition = raw;
+      } else {
+        _lastPosition = target;
+        if (_seekSent && (raw - target).abs() < const Duration(seconds: 3)) {
+          _clearSeek();
+        }
+      }
+    }
+    if (!_applied && raw > Duration.zero) _applyChoices();
+  }
+
+  // ---- Çözünürlük, ses dili ve altyazı ----
+  /// Son seçilen ses dili; sonraki film ve bölümlerde varsa o dil açılır.
+  static String? preferredAudio;
+  static void Function(String language)? onPreferredAudioChanged;
+
+  /// İndirilen altyazı; görüntünün üzerine uygulama çizer.
+  List<SubtitleCue>? subtitles;
+  String? subtitleName;
+
+  /// Altyazıyı geciktirir (+) ya da öne alır (-).
+  Duration subtitleDelay = Duration.zero;
+
+  /// Şu an ekranda olması gereken indirilmiş altyazı.
+  String? get subtitleText {
+    final cues = subtitles;
+    return cues == null || !started
+        ? null
+        : subtitleAt(cues, _rawPosition - subtitleDelay);
+  }
+
+  Future<void> setSubtitles(List<SubtitleCue>? cues, [String? name]) async {
+    subtitles = cues;
+    subtitleName = name;
+    subtitleDelay = Duration.zero;
+    _notify();
+    // Yayının kendi altyazısıyla üst üste binmesin.
+    if (cues != null) await selectTrack(TrackKind.subtitle, null);
+  }
+
+  void shiftSubtitles(Duration by) {
+    subtitleDelay += by;
+    _notify();
+  }
+
+  Future<void> _applyChoices() async {
+    _applied = true;
+    final id = _openId;
+    final want = preferredAudio;
+    try {
+      if (want != null) {
+        final list = await tracks(TrackKind.audio);
+        if (_disposed || id != _openId) return;
+        if (list.isEmpty && ++_applyTries < 10) {
+          _applied = false;
+          return;
+        }
+        final match = list.where((t) => t.language == want).firstOrNull;
+        if (match != null &&
+            !list.any((t) => t.selected && t.language == want)) {
+          await _select(TrackKind.audio, match.id);
+        }
+      }
+      if (subtitles != null && id == _openId) {
+        await _select(TrackKind.subtitle, null);
+      }
+    } catch (_) {}
+  }
+
+  /// Yayının görüntü boyutu; bilinmiyorsa null.
+  (int, int)? get videoSize {
+    final (w, h) = usingExo
+        ? (
+            exo?.value.size.width.round() ?? 0,
+            exo?.value.size.height.round() ?? 0
+          )
+        : usingNative
+            ? (native?.width ?? 0, native?.height ?? 0)
+            : (_mpv?.state.width ?? 0, _mpv?.state.height ?? 0);
+    return w > 0 && h > 0 ? (w, h) : null;
+  }
+
+  /// Yayındaki parçalar. Oynatıcı bu türü desteklemiyorsa boş döner.
+  Future<List<TrackOption>> tracks(TrackKind kind) async {
+    try {
+      if (usingNative) return await native?.tracks(kind.name) ?? const [];
+      if (usingExo) return await _exoTracks(kind);
+      return await _mpvTracks(kind);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<TrackOption>> _exoTracks(TrackKind kind) async {
+    final c = exo;
+    if (c == null || kind == TrackKind.subtitle) return const [];
+    if (kind == TrackKind.audio) {
+      final list = await c.getAudioTracks();
+      return [
+        for (final (i, t) in list.indexed)
+          TrackOption(
+              t.id,
+              trackLabel(i + 1,
+                  language: t.language,
+                  title: t.label,
+                  channels: t.channelCount),
+              language: normalizeLanguage(t.language ?? t.label),
+              selected: t.isSelected)
+      ];
+    }
+    if (!c.isVideoTrackSupportAvailable()) return const [];
+    final list = await c.getVideoTracks();
+    return [
+      for (final (i, t) in list.indexed)
+        TrackOption(
+            t.id,
+            (t.width ?? 0) > 0 && (t.height ?? 0) > 0
+                ? resolutionLabel(t.width!, t.height!)
+                : t.label ?? '${i + 1}. görüntü',
+            selected: t.isSelected)
+    ];
+  }
+
+  Future<List<TrackOption>> _mpvTracks(TrackKind kind) async {
+    final pl = _mpv;
+    final mpv = pl?.platform;
+    if (pl == null || mpv is! mk.NativePlayer) return const [];
+    final (name, short) = switch (kind) {
+      TrackKind.video => ('video', 'vid'),
+      TrackKind.audio => ('audio', 'aid'),
+      TrackKind.subtitle => ('sub', 'sid'),
+    };
+    var current = await mpv.getProperty('current-tracks/$name/id');
+    if (current.isEmpty) current = await mpv.getProperty(short);
+    bool real(String id) => id != 'auto' && id != 'no';
+    final all = pl.state.tracks;
+    return switch (kind) {
+      TrackKind.video => [
+          for (final (i, t) in all.video
+              .where((t) => real(t.id) && !(t.albumart ?? false))
+              .indexed)
+            TrackOption(
+                t.id,
+                (t.w ?? 0) > 0 && (t.h ?? 0) > 0
+                    ? resolutionLabel(t.w!, t.h!)
+                    : t.title ?? '${i + 1}. görüntü',
+                selected: t.id == current)
+        ],
+      TrackKind.audio => [
+          for (final (i, t) in all.audio.where((t) => real(t.id)).indexed)
+            TrackOption(
+                t.id,
+                trackLabel(i + 1,
+                    language: t.language,
+                    title: t.title,
+                    channels: t.channelscount),
+                language: normalizeLanguage(t.language),
+                selected: t.id == current)
+        ],
+      TrackKind.subtitle => [
+          for (final (i, t) in all.subtitle.where((t) => real(t.id)).indexed)
+            TrackOption(
+                t.id, trackLabel(i + 1, language: t.language, title: t.title),
+                language: normalizeLanguage(t.language),
+                selected: t.id == current)
+        ],
+    };
+  }
+
+  /// Parça seçer. [option] null ise görüntü otomatik, altyazı kapalı olur.
+  Future<void> selectTrack(TrackKind kind, TrackOption? option) async {
+    if (kind == TrackKind.subtitle && option != null) {
+      subtitles = null;
+      subtitleName = null;
+    }
+    if (kind == TrackKind.audio && option?.language != null) {
+      preferredAudio = option!.language;
+      onPreferredAudioChanged?.call(preferredAudio!);
+    }
+    try {
+      await _select(kind, option?.id);
+    } catch (e) {
+      _addLog('Parça seçilemedi: $e');
+    }
+    if (!_disposed) _notify();
+  }
+
+  Future<void> _select(TrackKind kind, String? id) async {
+    if (usingNative) {
+      await native?.selectTrack(kind.name, id);
+      return;
+    }
     if (usingExo) {
       final c = exo;
       if (c == null) return;
-      final pos = c.value.position + Duration(seconds: seconds);
-      await c.seekTo(pos < Duration.zero ? Duration.zero : pos);
+      if (kind == TrackKind.audio && id != null) await c.selectAudioTrack(id);
+      if (kind == TrackKind.video && c.isVideoTrackSupportAvailable()) {
+        final list = await c.getVideoTracks();
+        await c.selectVideoTrack(list.where((t) => t.id == id).firstOrNull);
+      }
       return;
     }
-    if (usingNative) {
-      await native?.seekBy(seconds);
-      return;
+    final pl = _mpv;
+    if (pl == null) return;
+    final all = pl.state.tracks;
+    switch (kind) {
+      case TrackKind.video:
+        await pl.setVideoTrack(all.video.where((t) => t.id == id).firstOrNull ??
+            mk.VideoTrack.auto());
+      case TrackKind.audio:
+        final t = all.audio.where((t) => t.id == id).firstOrNull;
+        if (t != null) await pl.setAudioTrack(t);
+      case TrackKind.subtitle:
+        await pl.setSubtitleTrack(
+            all.subtitle.where((t) => t.id == id).firstOrNull ??
+                mk.SubtitleTrack.no());
     }
-    final pos = player.state.position + Duration(seconds: seconds);
-    await player.seek(pos < Duration.zero ? Duration.zero : pos);
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _vodTicker?.cancel();
+    _seekDelay?.cancel();
+    _seekSettle?.cancel();
     _all.remove(this);
     _updateScreen();
     _vodRetry?.cancel();

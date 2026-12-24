@@ -5,10 +5,13 @@ import 'package:flutter/services.dart';
 
 import '../models/models.dart';
 import '../services/playback.dart';
+import '../services/versions.dart';
 import '../state/iptv_controller.dart';
 import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/player_settings.dart';
 import '../widgets/video_view.dart';
+import '../widgets/vod_controls.dart';
 
 /// Tam ekran oynatıcı. Canlı kanalda önizlemedeki oynatıcıyı kullanır;
 /// Geri tuşu kanal listesine döner.
@@ -19,16 +22,20 @@ class FullscreenPlayer extends StatefulWidget {
   final bool ownsPlayback;
   final String? title;
 
+  /// Altyazı araması için dizi adı ve bölüm bilgisi.
+  final VodInfo? vod;
+
   const FullscreenPlayer({
     super.key,
     required this.playback,
     this.ownsPlayback = false,
     this.title,
+    this.vod,
   });
 
   /// Film ya da dizi bölümünü tam ekran açar.
   static Future<void> openVod(BuildContext context,
-      {MediaItem? item, String? url, String? title}) {
+      {MediaItem? item, String? url, String? title, VodInfo? vod}) {
     final p = Playback(IptvScope.of(context).settings);
     if (item != null) {
       p.openItem(item);
@@ -39,7 +46,7 @@ class FullscreenPlayer extends StatefulWidget {
       context,
       MaterialPageRoute(
         builder: (_) => FullscreenPlayer(
-            playback: p, ownsPlayback: true, title: title ?? item?.name),
+            playback: p, ownsPlayback: true, title: title, vod: vod),
       ),
     );
   }
@@ -57,6 +64,10 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
   Playback get p => widget.playback;
   bool get _live => p.item?.type == ContentType.live;
 
+  /// Film ve dizide kumandayla seçili düğme; null ise süre çubuğu seçili.
+  VodButton? _button;
+  int _repeats = 0;
+
   @override
   void initState() {
     super.initState();
@@ -70,30 +81,130 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
       _osd = osd;
     });
     _hide = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _info = false);
+      if (!mounted) return;
+      // Duraklatılmış filmde denetimler ekranda kalır.
+      if (!_live && p.started && !p.playing) return _showInfo();
+      setState(() {
+        _info = false;
+        _button = null;
+      });
     });
+  }
+
+  // ---- Film ve dizi denetimleri ----
+  void _toggle() {
+    final wasPlaying = p.playing;
+    p.playOrPause();
+    _showInfo(wasPlaying ? 'Duraklatıldı' : 'Oynatılıyor');
+  }
+
+  void _seek(int seconds) {
+    p.seek(seconds);
+    _showInfo('${seconds > 0 ? '+' : '-'}${seconds.abs()} sn');
+  }
+
+  void _press(VodButton b) {
+    switch (b) {
+      case VodButton.back:
+        _seek(-10);
+      case VodButton.play:
+        _toggle();
+      case VodButton.forward:
+        _seek(10);
+      case VodButton.settings:
+        _openSettings();
+    }
+  }
+
+  Future<void> _openSettings() async {
+    _showInfo();
+    final item = p.item;
+    final all = IptvScope.of(context).movies;
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black38,
+      builder: (_) => PlayerSettingsDialog(
+        playback: p,
+        info: widget.vod ?? VodInfo(item?.name ?? widget.title ?? ''),
+        versions: item == null ? const [] : otherVersions(item, all),
+      ),
+    );
+    if (mounted) {
+      _focus.requestFocus();
+      _showInfo();
+    }
+  }
+
+  KeyEventResult _onVodKey(KeyEvent e) {
+    final k = e.logicalKey;
+    final left = k == LogicalKeyboardKey.arrowLeft;
+    final right = k == LogicalKeyboardKey.arrowRight;
+    final rewind = k == LogicalKeyboardKey.mediaRewind;
+    final forward = k == LogicalKeyboardKey.mediaFastForward;
+    final onButtons = _info && _button != null;
+    if (rewind || forward || ((left || right) && !onButtons)) {
+      // Tuş basılı tutuldukça adım büyür.
+      _repeats = e is KeyRepeatEvent ? _repeats + 1 : 0;
+      final step = _repeats < 8
+          ? 10
+          : _repeats < 20
+              ? 30
+              : 60;
+      _seek(left || rewind ? -step : step);
+      return KeyEventResult.handled;
+    }
+    if (e is KeyRepeatEvent) return KeyEventResult.handled;
+    if (left || right) {
+      final i = (_button!.index + (right ? 1 : -1))
+          .clamp(0, VodButton.values.length - 1);
+      _button = VodButton.values[i];
+      _showInfo();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowUp) {
+      _button = k == LogicalKeyboardKey.arrowUp
+          ? null
+          : _button ?? VodButton.play;
+      _showInfo();
+      return KeyEventResult.handled;
+    }
+    final ok = k == LogicalKeyboardKey.select ||
+        k == LogicalKeyboardKey.enter ||
+        k == LogicalKeyboardKey.numpadEnter;
+    if (ok && p.error != null && !p.started) {
+      p.retry();
+      return KeyEventResult.handled;
+    }
+    if (ok && onButtons) {
+      _press(_button!);
+      return KeyEventResult.handled;
+    }
+    if (ok ||
+        k == LogicalKeyboardKey.space ||
+        k == LogicalKeyboardKey.mediaPlayPause ||
+        k == LogicalKeyboardKey.mediaPlay ||
+        k == LogicalKeyboardKey.mediaPause) {
+      _toggle();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.info) {
+      _showInfo();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
     final canZap = _live && p.playlist.length > 1;
-    if (e is KeyRepeatEvent &&
-        !(k == LogicalKeyboardKey.arrowLeft ||
-            k == LogicalKeyboardKey.arrowRight)) {
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.mediaPlayPause ||
-        (!_live &&
-            (k == LogicalKeyboardKey.select ||
-                k == LogicalKeyboardKey.enter ||
-                k == LogicalKeyboardKey.space))) {
-      final wasPlaying = p.playing;
-      p.playOrPause();
-      _showInfo(wasPlaying ? 'Duraklatıldı' : 'Oynatılıyor');
+    if (_live && e is KeyRepeatEvent) return KeyEventResult.handled;
+    if (_live && k == LogicalKeyboardKey.mediaPlayPause) {
+      _toggle();
       return KeyEventResult.handled;
     }
     if (p.canSwitchEngine &&
+        e is KeyDownEvent &&
         (k == LogicalKeyboardKey.contextMenu ||
             k == LogicalKeyboardKey.f1 ||
             k == LogicalKeyboardKey.colorF0Red)) {
@@ -125,20 +236,7 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
       _showInfo();
       return KeyEventResult.handled;
     }
-    if (!_live &&
-        (k == LogicalKeyboardKey.arrowRight ||
-            k == LogicalKeyboardKey.mediaFastForward)) {
-      p.seek(10);
-      _showInfo('+10 sn');
-      return KeyEventResult.handled;
-    }
-    if (!_live &&
-        (k == LogicalKeyboardKey.arrowLeft ||
-            k == LogicalKeyboardKey.mediaRewind)) {
-      p.seek(-10);
-      _showInfo('-10 sn');
-      return KeyEventResult.handled;
-    }
+    if (!_live) return _onVodKey(e);
     return KeyEventResult.ignored;
   }
 
@@ -160,12 +258,33 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
         autofocus: true,
         onKeyEvent: _onKey,
         child: GestureDetector(
-          onTap: () => _showInfo(),
+          onTap: () {
+            if (!_live && _info && p.playing) {
+              setState(() => _info = false);
+            } else {
+              _showInfo();
+            }
+          },
           child: Stack(
             fit: StackFit.expand,
             children: [
-              VideoView(playback: p, showControls: !_live),
-              Positioned(
+              VideoView(playback: p),
+              if (!_live) SubtitleOverlay(playback: p, raised: _info),
+              if (!_live && _info && (p.started || p.error == null))
+                ListenableBuilder(
+                  listenable: p,
+                  builder: (context, _) => VodControls(
+                    playback: p,
+                    title: p.item?.name ?? widget.title ?? '',
+                    osd: _osd,
+                    focused: _button,
+                    onPressed: _press,
+                    onInteraction: _showInfo,
+                    onClose: () => Navigator.maybePop(context),
+                  ),
+                ),
+              if (_live)
+                Positioned(
                 left: 24,
                 right: 24,
                 bottom: 24,

@@ -10,12 +10,10 @@ import '../services/privacy.dart';
 /// yayınlar için hata kutusu.
 class VideoView extends StatelessWidget {
   final Playback playback;
-  final bool showControls;
   final bool compact;
   const VideoView({
     super.key,
     required this.playback,
-    this.showControls = false,
     this.compact = false,
   });
 
@@ -42,9 +40,7 @@ class VideoView extends StatelessWidget {
                       // Ekranı açık tutmayı bütün oynatıcılar için
                       // Playback yönetir.
                       wakelock: false,
-                      controls: showControls
-                          ? AdaptiveVideoControls
-                          : NoVideoControls,
+                      controls: NoVideoControls,
                     ),
             ),
             if (!p.started && p.error == null && p.url.isNotEmpty)
