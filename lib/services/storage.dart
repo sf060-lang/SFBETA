@@ -164,25 +164,26 @@ class Storage {
   // ---- Varsayılandan başka oynatıcıyla açılan kanallar ----
   static const _mpvKey = 'sfbeta.mpv_channels';
 
-  static const _enginesKey = 'sfbeta.channel_engines';
+  /// Önceki anahtarlardaki kayıtlar okunmaz: kanalı ağır çekimde oynatan
+  /// oynatıcılar da saklanmış olabilir.
+  static const _enginesKey = 'sfbeta.channel_engines.v2';
+  static const _oldEngineKeys = [_mpvKey, 'sfbeta.channel_engines'];
 
   Future<Map<String, VideoEngine>> loadChannelEngines() async {
     final p = await SharedPreferences.getInstance();
-    // Eski sürümde yalnızca MPV ile açılacak kanallar tutuluyordu.
-    final result = {
-      for (final u in p.getStringList(_mpvKey) ?? const <String>[])
-        u: VideoEngine.mpv
-    };
+    for (final k in _oldEngineKeys) {
+      await p.remove(k);
+    }
     try {
       final saved = jsonDecode(p.getString(_enginesKey) ?? 'null');
-      if (saved is! Map) return result;
+      if (saved is! Map) return {};
       final names = VideoEngine.values.asNameMap();
       return {
         for (final e in saved.entries)
           if (names[e.value] case final v?) '${e.key}': v
       };
     } catch (_) {
-      return result;
+      return {};
     }
   }
 
@@ -193,7 +194,6 @@ class Storage {
         jsonEncode({
           for (final e in engines.entries.take(2000)) e.key: e.value.name
         }));
-    await p.remove(_mpvKey);
   }
 
   // ---- Abonelik bitiş tarihleri (kaynak kimliğine göre) ----

@@ -1,0 +1,88 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sfbeta/models/models.dart';
+import 'package:sfbeta/services/playback.dart';
+// ignore: depend_on_referenced_packages
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
+
+/// İlk [failures] açılışta hata veren, sonra oynayan sahte ExoPlayer.
+class _FakeExo extends VideoPlayerPlatform {
+  final int failures;
+  final String message;
+  int opened = 0;
+  _FakeExo(this.failures, this.message);
+
+  @override
+  Future<void> init() async {}
+  @override
+  Future<int?> createWithOptions(VideoCreationOptions options) async =>
+      ++opened;
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) async* {
+    if (playerId <= failures) {
+      throw PlatformException(code: 'VideoError', message: message);
+    }
+    yield VideoEvent(
+      eventType: VideoEventType.initialized,
+      duration: Duration.zero,
+      size: const Size(1280, 720),
+      rotationCorrection: 0,
+    );
+    await Completer<void>().future;
+  }
+
+  @override
+  Future<void> dispose(int playerId) async {}
+  @override
+  Future<void> play(int playerId) async {}
+  @override
+  Future<void> pause(int playerId) async {}
+  @override
+  Future<void> setLooping(int playerId, bool looping) async {}
+  @override
+  Future<void> setVolume(int playerId, double volume) async {}
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+  @override
+  Future<void> setMixWithOthers(bool mixWithOthers) async {}
+  @override
+  Future<Duration> getPosition(int playerId) async => Duration.zero;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('ExoPlayer\'ın geçici hatasında aynı oynatıcı bir kez daha denenir',
+      () async {
+    final fake = _FakeExo(1, 'Video player had error: Source error');
+    VideoPlayerPlatform.instance = fake;
+    final p = Playback(const AppSettings(), exoAvailable: true);
+    addTearDown(p.dispose);
+    await p.openItem(const MediaItem(
+        id: '1',
+        name: 'Kanal',
+        url: 'http://x.example/live/1.ts',
+        group: 'Genel',
+        type: ContentType.live));
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    expect(fake.opened, 2);
+    expect(p.engine, VideoEngine.exo);
+    expect(p.started, isTrue);
+    expect(p.error, isNull);
+  });
+
+  test('çözücü hatası ile bağlantı hatası ayırt edilir', () {
+    expect(
+        Playback.isDecoderError('Video player had error '
+            'androidx.media3.exoplayer.ExoPlaybackException: '
+            'MediaCodecVideoRenderer error, index=0'),
+        isTrue);
+    expect(
+        Playback.isDecoderError('Video player had error '
+            'androidx.media3.exoplayer.ExoPlaybackException: Source error'),
+        isFalse);
+  });
+}

@@ -134,6 +134,30 @@ http://example.com/c.ts
         [VideoEngine.mpv, VideoEngine.mpvSoft]);
   });
 
+  test('ağır çekimde yazılımla çözme denenmez, geçici hatada ExoPlayer\'a dönülür',
+      () {
+    final all =
+        Playback(const AppSettings(), exoAvailable: true).engines;
+    // ExoPlayer açamadı, MPV ağır kaldı.
+    const tried = {VideoEngine.exo, VideoEngine.mpv};
+    expect(Playback.nextAfterSlow(all, tried, revisitExo: true),
+        VideoEngine.exo);
+    expect(Playback.nextAfterSlow(all, tried), VideoEngine.vlc);
+    expect(Playback.nextAfterSlow(all, {...tried, VideoEngine.vlc}),
+        VideoEngine.system);
+    expect(
+        Playback.nextAfterSlow(
+            all, {...tried, VideoEngine.vlc, VideoEngine.system}),
+        isNull);
+    // Saklanmış MPV ile açılıp ağır kalan kanal önce ExoPlayer'a geçer.
+    expect(Playback.nextAfterSlow(all, {VideoEngine.mpv}), VideoEngine.exo);
+    // Windows ve iOS'ta başka hızlı oynatıcı yok.
+    final desktop =
+        Playback(const AppSettings(), exoAvailable: false).engines;
+    expect(Playback.nextAfterSlow(desktop, {VideoEngine.mpv}, revisitExo: true),
+        isNull);
+  });
+
   test('açılamayan dosya ile ara hatalar ayırt edilir', () {
     expect(Playback.isOpenFailure('Failed to open http://x/movie/1.mkv.'), isTrue);
     expect(Playback.isOpenFailure('Failed to recognize file format.'), isTrue);
