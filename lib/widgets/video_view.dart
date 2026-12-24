@@ -39,6 +39,9 @@ class VideoView extends StatelessWidget {
                       ? _NativeView(playback: p)
                       : Video(
                       controller: p.video,
+                      // Ekranı açık tutmayı bütün oynatıcılar için
+                      // Playback yönetir.
+                      wakelock: false,
                       controls: showControls
                           ? AdaptiveVideoControls
                           : NoVideoControls,

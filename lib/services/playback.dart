@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 
 import '../models/models.dart';
 import 'native_player.dart';
+import 'screen_awake.dart';
 import 'speed_monitor.dart';
 
 /// Tek bir oynatıcı: önizleme penceresi ile tam ekran aynı oynatıcıyı
@@ -94,6 +95,17 @@ class Playback extends ChangeNotifier {
   /// Açık oynatıcılar. Birçok IPTV hesabı aynı anda tek bağlantıya izin
   /// verir; yeni bir yayın açılırken diğerleri durdurulur.
   static final _all = <Playback>{};
+
+  /// Yayın açılırken ve oynarken ekran koruyucu devreye girmez; durdurulan
+  /// ya da hiç açılamayan yayında girebilir.
+  bool get _needsScreen =>
+      !_disposed &&
+      url.isNotEmpty &&
+      error == null &&
+      (!started || buffering || playing);
+
+  static void _updateScreen() =>
+      ScreenAwake.want(_all.any((p) => p._needsScreen));
 
   /// Son açma isteğinin numarası; eskiyen istekler yarıda bırakılır.
   int _openId = 0;
@@ -284,6 +296,7 @@ class Playback extends ChangeNotifier {
       buffering = b;
       _notify();
     }));
+    _subs.add(player.stream.playing.listen((_) => _updateScreen()));
     // Görüntü boyutu, ses ya da ilerleyen zaman: yayın oynuyor demektir.
     _subs.add(player.stream.width.listen((w) {
       if (w != null && w > 0) _mpvStarted();
@@ -310,6 +323,7 @@ class Playback extends ChangeNotifier {
     final c = exo;
     if (c == null || !usingExo) return;
     final v = c.value;
+    _updateScreen();
     if (v.hasError) {
       _onExoError(v.errorDescription ?? 'ExoPlayer hatası');
       return;
@@ -514,6 +528,7 @@ class Playback extends ChangeNotifier {
   }
 
   void _notify() {
+    _updateScreen();
     if (!_disposed) notifyListeners();
   }
 
@@ -929,6 +944,7 @@ class Playback extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _all.remove(this);
+    _updateScreen();
     _vodRetry?.cancel();
     _rememberTimer?.cancel();
     _speedCheck?.cancel();

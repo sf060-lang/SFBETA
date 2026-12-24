@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sfbeta/models/models.dart';
 import 'package:sfbeta/services/playback.dart';
+import 'package:sfbeta/services/screen_awake.dart';
 // ignore: depend_on_referenced_packages
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
@@ -72,6 +73,25 @@ void main() {
     expect(p.engine, VideoEngine.exo);
     expect(p.started, isTrue);
     expect(p.error, isNull);
+  });
+
+  test('ExoPlayer oynarken ekran koruyucu engellenir', () async {
+    final calls = <bool>[];
+    final old = ScreenAwake.apply;
+    ScreenAwake.apply = (on) async => calls.add(on);
+    addTearDown(() => ScreenAwake.apply = old);
+    VideoPlayerPlatform.instance = _FakeExo(0, '');
+    final p = Playback(const AppSettings(), exoAvailable: true);
+    await p.openItem(const MediaItem(
+        id: '2',
+        name: 'Kanal',
+        url: 'http://x.example/live/2.ts',
+        group: 'Genel',
+        type: ContentType.live));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(p.started, isTrue);
+    expect(calls, [true]);
+    p.dispose();
   });
 
   test('çözücü hatası ile bağlantı hatası ayırt edilir', () {
