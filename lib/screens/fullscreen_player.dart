@@ -214,6 +214,15 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
       _showInfo('$to ile açılıyor');
       return KeyEventResult.handled;
     }
+    // Kanal açılamadıysa OK, ekrandaki "Tekrar dene" gibi çalışır.
+    if (_live &&
+        p.error != null &&
+        !p.started &&
+        e is KeyDownEvent &&
+        (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter)) {
+      p.retry();
+      return KeyEventResult.handled;
+    }
     if (_live &&
         (k == LogicalKeyboardKey.select ||
             k == LogicalKeyboardKey.enter ||

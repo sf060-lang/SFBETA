@@ -346,7 +346,6 @@ Kapat|Close|Schließen
 Kurulumu yeniden aç|Open install again|Installation erneut öffnen
 Güncelleme yapılamadı: {}|Could not update: {}|Update fehlgeschlagen: {}
 Güncelleme|Update|Update
-Yayın açılamadı|Could not open the stream|Stream konnte nicht geöffnet werden
 {} ile dene|Try with {}|Mit {} versuchen
 Ayrıntı:\n{}|Details:\n{}|Details:\n{}
 Oynatıcı: {}|Player: {}|Player: {}
@@ -448,7 +447,6 @@ Ana ekranda Canlı TV, Filmler ya da Diziler kutusuna bas. Önce grubu, sonra ka
 Geniş ekranda kanal önce küçük pencerede açılır. Aynı kanala bir daha basınca tam ekran olur.|On wide screens the channel first opens in a small window. Press the same channel again for full screen.
 Tam ekranda yukarı ve aşağı oklar kanal değiştirir. OK, kanal bilgisini gösterir.|In full screen, the up and down arrows change the channel. OK shows channel information.
 Film ve dizide OK duraklatır. Sol ve sağ oklar 10 saniye geri ya da ileri sarar; basılı tutarsan daha hızlı sarar.|In movies and series OK pauses. The left and right arrows go back or forward 10 seconds; hold them to go faster.
-Film ve dizide aşağı oka basınca düğmeler seçilir. Dişli simgesinde çözünürlük, ses dili ve altyazı seçenekleri var.|In movies and series, press the down arrow to select the buttons. The gear icon has resolution, audio language and subtitle options.
 Geri tuşu listeye döner.|The Back button returns to the list.
 Arama|Search
 Kanalı, filmi ya da diziyi adıyla bulma|Finding a channel, movie or series by name
@@ -482,7 +480,6 @@ Cihazında internetin çalıştığına bak. Başka bir uygulamayla dene.|Check 
 "Sunucu ... hatası verdi" yazıyorsa 10-15 dakika bekleyip yeniden dene.|If it says "The server returned error ...", wait 10-15 minutes and try again.
 Bilgilerin doğruysa ve hâlâ giremiyorsan destek iste.|If your details are correct and you still cannot log in, ask for support.
 Bir kanal açılmıyor|One channel does not open
-"Yayın açılamadı" yazıyor|It says "Could not open the stream"
 Biraz bekle. SFBETA sırayla başka oynatıcıları kendisi dener; bu bir dakikayı geçebilir.|Wait a little. SFBETA tries other players one after another; this can take more than a minute.
 Başka bir kanal aç. Diğerleri açılıyorsa sorun büyük olasılıkla o kanaldadır; daha sonra yeniden dene.|Open another channel. If others work, the problem is probably that channel; try again later.
 Hata ekranında "HLS ile dene" ya da "TS ile dene" düğmesi varsa ona bas.|If the error screen has a "Try with HLS" or "Try with TS" button, press it.
@@ -597,4 +594,33 @@ VPN hızı düşürebilir. Yayın donarsa VPN'i kapatıp yeniden dene.|A VPN can
 Bazı IPTV sunucuları yurt dışı bağlantıları kabul etmez. VPN açıkken kanallar açılmazsa önce VPN'i kapat.|Some IPTV servers do not accept connections from abroad. If channels do not open with the VPN on, turn it off first.|Manche IPTV-Server akzeptieren keine Verbindungen aus dem Ausland. Wenn Sender mit VPN nicht öffnen, schalte es zuerst aus.
 Bu uygulamalar SFBETA'ya ait değildir; koşullarını kendi sağlayıcıları belirler. Bulunduğun ülkede bazıları engellenmiş olabilir.|These apps do not belong to SFBETA; their providers set the terms. Some may be blocked in your country.|Diese Apps gehören nicht zu SFBETA; die Bedingungen legen ihre Anbieter fest. Einige können in deinem Land gesperrt sein.
 Ayarlar > Ücretsiz VPN: güvenilir VPN uygulamalarını kur, aç ve VPN'in açık olup olmadığını gör.|Settings > Free VPN: install and open trusted VPN apps and see whether the VPN is on.|Einstellungen > Kostenloses VPN: vertrauenswürdige VPN-Apps installieren, öffnen und sehen, ob das VPN an ist.
+Bu kanal şu an açılamıyor|This channel cannot be opened right now|Dieser Sender kann gerade nicht geöffnet werden
+Bu yayın şu an açılamıyor|This stream cannot be opened right now|Dieser Stream kann gerade nicht geöffnet werden
+Lütfen daha sonra tekrar deneyin. Sorun devam ederse yayın sağlayıcınıza bildirin.|Please try again later. If the problem continues, tell your provider.|Bitte versuchen Sie es später erneut. Wenn das Problem bestehen bleibt, wenden Sie sich an Ihren Anbieter.
+Açılmayan kanalda ne yapman gerektiğini söyleyen daha açık bir yazı çıkar.|A clearer message tells you what to do when a channel does not open.|Eine klarere Meldung sagt dir, was zu tun ist, wenn ein Sender nicht öffnet.
+Kanal açılmazsa kumandada OK ile yeniden deneyebilirsin.|If a channel does not open, press OK on the remote to try again.|Wenn ein Sender nicht öffnet, versuche es mit OK auf der Fernbedienung erneut.
+Kullanım kılavuzu yenilendi: film ayarları, SEÇ İZLE, dil ve VPN anlatıldı.|The user guide was updated: movie settings, PICK & WATCH, language and VPN.|Die Anleitung wurde aktualisiert: Filmeinstellungen, WÄHL & SCHAU, Sprache und VPN.
+Film ve dizi ayarları|Movie and series settings
+Sarma, çözünürlük, ses dili, altyazı|Seeking, resolution, audio language, subtitles
+Film oynarken aşağı oka bas, dişli simgesine gel ve OK'e bas. Telefonda ekrana, sonra dişliye dokun.|While a movie is playing, press the down arrow, go to the gear icon and press OK. On a phone, tap the screen and then the gear.
+"Çözünürlük", yayının ya da listenin sunduğu diğer kaliteleri gösterir. Tek kalite varsa değiştirilemez.|"Resolution" shows the other qualities offered by the stream or the list. If there is only one, it cannot be changed.
+"Ses dili", yayının içindeki sesleri gösterir. Yayında olmayan bir dil sonradan indirilemez.|"Audio language" shows the audio tracks inside the stream. A language that is not in the stream cannot be downloaded.
+"Altyazı ara ve indir" ile film adını ve dili seçip altyazı indirebilirsin. Yazı sesle uyuşmazsa aynı yerden yarım saniye öne al ya da geciktir.|With "Find and download subtitles" you can choose the movie name and language and download subtitles. If they do not match the audio, move them half a second earlier or later in the same place.
+Ücretsiz filmler ve resmî platformlar|Free movies and official platforms
+Ana ekranda SEÇ İZLE kutusuna bas. Bu bölüm için IPTV aboneliği gerekmez.|Press the PICK & WATCH box on the home screen. You do not need an IPTV subscription for it.
+"Ücretsiz izle" altındaki filmler SFBETA'da oynar. Bunlar çoğunlukla eski ve yabancı dilde filmlerdir.|Movies under "Watch for free" play inside SFBETA. They are mostly old movies in foreign languages.
+Yeni bir film için adını yaz ve bir platform seç. Platform kendi uygulamasında ya da tarayıcıda açılır; bazıları üyelik ister.|For a new movie, type its name and choose a platform. It opens in its own app or in the browser; some need a subscription.
+Uygulama dili|App language
+Türkçe, İngilizce ya da Almanca|Turkish, English or German
+Ana ekranda dünya simgesine bas ya da Ayarlar'ın en üstündeki "Dil / Language" satırını aç.|Press the globe icon on the home screen or open "Dil / Language" at the top of Settings.
+Dili seçince ekranlar hemen değişir. Kanal ve film adları listeden geldiği gibi kalır.|The screens change as soon as you choose a language. Channel and movie names stay as they are in the list.
+VPN uygulaması kurma ve açma|Installing and opening a VPN app
+Ayarlar > Ücretsiz VPN'i aç ve bir uygulama seç. Kurulu değilse mağaza ya da indirme sayfası açılır.|Open Settings > Free VPN and choose an app. If it is not installed, the store or download page opens.
+VPN'i kendi uygulamasında bağla, sonra SFBETA'ya dön. Android'de ekranın üstünde "VPN açık" yazar.|Connect the VPN in its own app, then return to SFBETA. On Android the top of the screen says "VPN is on".
+IPTV izlemek için VPN gerekmez. VPN açıkken yayın donar ya da açılmazsa VPN'i kapat.|You do not need a VPN to watch IPTV. If streams freeze or do not open while it is on, turn the VPN off.
+Güncellemeden sonra "Neler değişti?" ekranı çıkar. Sonra yeniden okumak için: Ayarlar > Yenilikler.|After an update the "What changed?" screen appears. To read it again: Settings > What's new.
+Listene yeni kanal, film ya da dizi eklenince ana ekranda adları görünür. Tamamı için: Ayarlar > Yeni eklenenler.|When new channels, movies or series are added to your list, their names appear on the home screen. For all of them: Settings > Newly added.
+"Bu kanal şu an açılamıyor" yazıyor|It says "This channel cannot be opened right now"
+Tam ekranda OK'e basınca kanal yeniden denenir. Telefonda ve bilgisayarda "Tekrar dene"ye bas.|In full screen, press OK to try the channel again. On a phone or computer press "Try again".
+VPN açıksa kapatıp yeniden dene. Bazı sunucular VPN bağlantılarını kabul etmez.|If a VPN is on, turn it off and try again. Some servers do not accept VPN connections.
 ''';

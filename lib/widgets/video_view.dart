@@ -65,15 +65,31 @@ class VideoView extends StatelessWidget {
             if (p.error != null && !p.started)
               Container(
                 color: Colors.black87,
+                alignment: Alignment.center,
                 padding: EdgeInsets.all(compact ? 8 : 16),
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
                       Icon(Icons.error_outline, size: compact ? 28 : 40),
                       const SizedBox(height: 6),
-                      const Text('Yayın açılamadı',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
+                      Text(
+                          p.item?.type == ContentType.live
+                              ? 'Bu kanal şu an açılamıyor'
+                              : 'Bu yayın şu an açılamıyor',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: compact ? 15 : 24,
+                              fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Text(
+                            'Lütfen daha sonra tekrar deneyin. Sorun devam ederse yayın sağlayıcınıza bildirin.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: compact ? 12 : 17, height: 1.35)),
+                      ),
+                      SizedBox(height: compact ? 8 : 14),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -93,13 +109,15 @@ class VideoView extends StatelessWidget {
                         ],
                       ),
                       if (!compact) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 14),
                         Text(
                           'Ayrıntı:\n${withoutAddresses([
                             ...p.log,
                             if (!p.log.contains(p.error)) p.error!
                           ].join('\n'))}',
-                          style: const TextStyle(fontSize: 12),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.white60),
                         ),
                       ],
                     ],
