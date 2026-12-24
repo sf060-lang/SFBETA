@@ -11,7 +11,9 @@ import '../widgets/update_dialog.dart';
 import '../widgets/language_dialog.dart';
 import 'guide_screen.dart';
 import 'sources_screen.dart';
+import 'new_items_screen.dart';
 import 'speed_test_screen.dart';
+import 'whats_new_screen.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/tv_field.dart';
 
@@ -64,6 +66,14 @@ class SettingsScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const GuideScreen())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_rounded,
+                  color: SfColors.green),
+              title: const Text('Yenilikler'),
+              subtitle: const Text('Sürümlerde neler değişti?'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => WhatsNewScreen.openAll(context),
             ),
             header('Uygulama sürümü'),
             ListTile(
@@ -150,6 +160,16 @@ class SettingsScreen extends StatelessWidget {
                     child: const Text('Şimdi güncelle'),
                   ),
                 ),
+              ),
+            if (c.addedItems.isNotEmpty)
+              ListTile(
+                leading:
+                    const Icon(Icons.fiber_new_rounded, color: SfColors.green),
+                title: const Text('Yeni eklenenler'),
+                subtitle: Text('${c.addedItems.length} içerik'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const NewItemsScreen())),
               ),
             header('İnternet'),
             ListTile(

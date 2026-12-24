@@ -90,6 +90,8 @@ void main() {
     }
     expect(c.live.length, 5);
     expect(c.updateMessage, contains('4 yeni içerik'));
+    expect(c.addedItems, hasLength(4));
+    expect(c.addedItems.map((i) => i.name), isNot(contains('Haber 1')));
     expect(
         storage.caches['s1']!.savedAt
             .isAfter(DateTime.now().subtract(const Duration(minutes: 1))),

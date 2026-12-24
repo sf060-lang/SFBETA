@@ -4,6 +4,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'l10n/l10n.dart';
 import 'screens/home_screen.dart';
+import 'screens/whats_new_screen.dart';
 import 'services/storage.dart';
 import 'theme.dart';
 import 'state/iptv_controller.dart';
@@ -45,7 +46,7 @@ class SfBetaApp extends StatelessWidget {
           },
           child: child!,
         ),
-        home: const HomeScreen(),
+        home: const WhatsNewGate(child: HomeScreen()),
       )),
     );
   }

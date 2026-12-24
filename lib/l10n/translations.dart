@@ -391,7 +391,6 @@ SEÇ İZLE|PICK & WATCH|WÄHL & SCHAU
 Ücretsiz klasik filmler|Free classic movies|Kostenlose Filmklassiker
 Film ara|Search movies|Filme suchen
 Yeni film ve dizileri resmî platformlarda ara|Search new movies and series on official platforms|Neue Filme und Serien auf offiziellen Plattformen suchen
-Aradığın ad platformun kendi uygulamasında ya da tarayıcıda açılır. Bazıları abonelik ister.|Your search opens in the platform's own app or in the browser. Some need a subscription.|Deine Suche öffnet sich in der App der Plattform oder im Browser. Einige erfordern ein Abo.
 Nerede izlenir? (JustWatch)|Where to watch (JustWatch)|Wo läuft es? (JustWatch)
 Ücretsiz izle|Watch for free|Kostenlos ansehen
 Bu filmler Internet Archive'dan gelir ve açık lisanslı ya da telifsiz olarak işaretlenmiştir.|These movies come from the Internet Archive and are marked as openly licensed or public domain.|Diese Filme stammen vom Internet Archive und sind als frei lizenziert oder gemeinfrei gekennzeichnet.
@@ -563,4 +562,25 @@ Giriş, liste ve yayın hatalarında çıkan sayılar|Numbers shown in login, li
 500, 502, 503 ya da 504: Sunucuda geçici sorun var. 30 dakika bekle. Sürerse destek iste.|500, 502, 503 or 504: The server has a temporary problem. Wait 30 minutes. If it continues, ask for support.
 Zaman aşımı ya da "saniyede başlamadı": Sunucu zamanında yanıt vermedi. İnternet hızını ölç, başka bir kanal dene.|Timeout: The server did not answer in time. Measure your internet speed and try another channel.
 "... oynatıcı denendi": Hiçbir oynatıcı yayını açamadı. Yayın büyük olasılıkla kapalıdır.|"... players tried": No player could open the stream. The stream is probably off.
+Platformlar kendi uygulamasında ya da tarayıcıda açılır. Yazdığın ad JustWatch, YouTube, Netflix ve Prime Video'da doğrudan aranır; diğerlerinde ana sayfa açılır.|Platforms open in their own app or in the browser. The name you type is searched directly on JustWatch, YouTube, Netflix and Prime Video; the others open their home page.|Plattformen öffnen sich in ihrer App oder im Browser. Dein Suchtext wird bei JustWatch, YouTube, Netflix und Prime Video direkt gesucht; bei den anderen öffnet sich die Startseite.
+Ücretsiz içeriği olanlar|With free content|Mit kostenlosen Inhalten
+Üyelikle|With a subscription|Mit Abo
+Yenilikler|What's new|Neuigkeiten
+Sürümlerde neler değişti?|What changed in each version?|Was hat sich geändert?
+Neler değişti?|What changed?|Was ist neu?
+SFBETA güncellendi. İşte değişenler:|SFBETA has been updated. Here is what changed:|SFBETA wurde aktualisiert. Das ist neu:
+Sürüm {}|Version {}|Version {}
+Uygulama güncellenince neler değiştiği bu ekranda gösterilir.|After an update, this screen shows what changed.|Nach einem Update zeigt dieser Bildschirm, was sich geändert hat.
+Eski sürümlerin yenilikleri de Ayarlar > Yenilikler bölümünde.|Changes in older versions are under Settings > What's new.|Änderungen älterer Versionen stehen unter Einstellungen > Neuigkeiten.
+SEÇ İZLE'ye tabii, puhutv, GAİN, Exxen, Disney+, MUBI ve TV+ eklendi.|tabii, puhutv, GAİN, Exxen, Disney+, MUBI and TV+ were added to PICK & WATCH.|tabii, puhutv, GAİN, Exxen, Disney+, MUBI und TV+ wurden zu WÄHL & SCHAU hinzugefügt.
+Uygulama dili seçilebilir: Türkçe, İngilizce ve Almanca.|Choose the app language: Turkish, English or German.|App-Sprache wählbar: Türkisch, Englisch und Deutsch.
+SEÇ İZLE bölümü: ücretsiz eski filmler ve resmî platformlarda arama.|PICK & WATCH: free classic movies and search on official platforms.|WÄHL & SCHAU: kostenlose Filmklassiker und Suche auf offiziellen Plattformen.
+Film ve dizilerde altyazı arama ve indirme.|Find and download subtitles for movies and series.|Untertitel für Filme und Serien suchen und laden.
+Film ve dizilerde süre çubuğu, ileri ve geri sarma, duraklatma.|Progress bar, forward, back and pause for movies and series.|Zeitleiste, Vor- und Zurückspulen und Pause für Filme und Serien.
+Dişli simgesinden çözünürlük, ses dili ve altyazı seçimi.|Choose resolution, audio language and subtitles from the gear icon.|Auflösung, Tonsprache und Untertitel über das Zahnrad wählen.
+Sessiz açılan ya da açılışta takılan kanallar başka oynatıcıya geçer.|Channels that open without sound or get stuck switch to another player.|Sender ohne Ton oder mit Startproblemen wechseln zu einem anderen Player.
+Yayın oynarken ekran koruyucu açılmaz.|The screen saver no longer starts during playback.|Der Bildschirmschoner startet nicht mehr während der Wiedergabe.
+Ağır çekimde kalan kanallar daha hızlı oynatıcıya geçer.|Channels playing in slow motion switch to a faster player.|Sender in Zeitlupe wechseln zu einem schnelleren Player.
+Liste yenilenince eklenen kanal, film ve dizilerin adları gösterilir.|After a list update, the names of new channels, movies and series are shown.|Nach einer Listenaktualisierung werden die Namen neuer Sender, Filme und Serien angezeigt.
+Yeni eklenenler|Newly added|Neu hinzugefügt
 ''';

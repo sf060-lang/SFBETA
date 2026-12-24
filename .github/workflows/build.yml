@@ -83,8 +83,12 @@ jobs:
       - name: Sürüm bilgisi (uygulama içi güncelleme için)
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          printf '{"version":"%s","build":%s,"commit":"%s"}\n' \
-            "$VERSION" "${{ github.run_number }}" "${GITHUB_SHA::7}" > out/version.json
+          # Güncelleme penceresinde bu sürümde değişenler de yazar.
+          NOTES=$(jq -r --arg v "$VERSION" \
+            '.[] | select(.surum == $v) | .degisenler | join("\n")' yenilikler.json)
+          jq -cn --arg v "$VERSION" --argjson b "${{ github.run_number }}" \
+            --arg c "${GITHUB_SHA::7}" --arg n "$NOTES" \
+            '{version: $v, build: $b, commit: $c, notes: $n}' > out/version.json
           cat out/version.json
       - uses: actions/upload-artifact@v4
         with:

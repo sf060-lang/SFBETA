@@ -97,7 +97,13 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           Text('Yüklü sürüm: ${c.appVersion}'),
           if (u != null && u.notes.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(u.notes),
+            const Text('Neler değişti?',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            for (final line in u.notes.split('\n'))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(line),
+              ),
           ],
           const SizedBox(height: 8),
           Text(_android
@@ -173,10 +179,12 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         SizedBox(width: 8),
         Text('Güncelleme'),
       ]),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: body,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: body,
+        ),
       ),
       actions: actions,
     );

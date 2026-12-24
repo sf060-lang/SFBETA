@@ -1,0 +1,40 @@
+[
+  {
+    "surum": "1.18.0",
+    "degisenler": [
+      "Uygulama güncellenince neler değiştiği bu ekranda gösterilir.",
+      "Eski sürümlerin yenilikleri de Ayarlar > Yenilikler bölümünde.",
+      "Liste yenilenince eklenen kanal, film ve dizilerin adları gösterilir.",
+      "SEÇ İZLE'ye tabii, puhutv, GAİN, Exxen, Disney+, MUBI ve TV+ eklendi."
+    ]
+  },
+  {
+    "surum": "1.17.0",
+    "degisenler": [
+      "Uygulama dili seçilebilir: Türkçe, İngilizce ve Almanca.",
+      "SEÇ İZLE bölümü: ücretsiz eski filmler ve resmî platformlarda arama.",
+      "Film ve dizilerde altyazı arama ve indirme."
+    ]
+  },
+  {
+    "surum": "1.16.0",
+    "degisenler": [
+      "Film ve dizilerde süre çubuğu, ileri ve geri sarma, duraklatma.",
+      "Dişli simgesinden çözünürlük, ses dili ve altyazı seçimi."
+    ]
+  },
+  {
+    "surum": "1.15.7",
+    "degisenler": [
+      "Sessiz açılan ya da açılışta takılan kanallar başka oynatıcıya geçer."
+    ]
+  },
+  {
+    "surum": "1.15.6",
+    "degisenler": ["Yayın oynarken ekran koruyucu açılmaz."]
+  },
+  {
+    "surum": "1.15.5",
+    "degisenler": ["Ağır çekimde kalan kanallar daha hızlı oynatıcıya geçer."]
+  }
+]

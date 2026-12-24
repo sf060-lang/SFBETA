@@ -33,10 +33,20 @@ const filmPeriods = [
 /// sayfasını açar; içeriği platformun kendisi sunar.
 class WatchPlatform {
   final String name;
-  final String Function(String query) _link;
-  const WatchPlatform(this.name, this._link);
+  final String Function(String query)? _search;
+  final String home;
 
-  Uri link(String query) => Uri.parse(_link(Uri.encodeQueryComponent(query)));
+  /// Üyelik ücreti olmadan izlenebilen içeriği var mı?
+  final bool free;
+  const WatchPlatform(this.name, this.home,
+      {String Function(String query)? search, this.free = false})
+      : _search = search;
+
+  /// Arama sayfası; arama metni yoksa ya da platform dışarıdan aramayı
+  /// desteklemiyorsa ana sayfa.
+  Uri link(String query) => Uri.parse(query.isEmpty || _search == null
+      ? home
+      : _search(Uri.encodeQueryComponent(query)));
 }
 
 String _justWatch(String q) => 'https://www.justwatch.com/tr/arama?q=$q';
@@ -45,10 +55,19 @@ String _netflix(String q) => 'https://www.netflix.com/search?q=$q';
 String _prime(String q) => 'https://www.primevideo.com/search?phrase=$q';
 
 const watchPlatforms = [
-  WatchPlatform('Nerede izlenir? (JustWatch)', _justWatch),
-  WatchPlatform('YouTube', _youtube),
-  WatchPlatform('Netflix', _netflix),
-  WatchPlatform('Prime Video', _prime),
+  WatchPlatform('Nerede izlenir? (JustWatch)', 'https://www.justwatch.com/tr',
+      search: _justWatch, free: true),
+  WatchPlatform('YouTube', 'https://www.youtube.com',
+      search: _youtube, free: true),
+  WatchPlatform('tabii', 'https://www.tabii.com', free: true),
+  WatchPlatform('puhutv', 'https://puhutv.com', free: true),
+  WatchPlatform('Netflix', 'https://www.netflix.com', search: _netflix),
+  WatchPlatform('Prime Video', 'https://www.primevideo.com', search: _prime),
+  WatchPlatform('Disney+', 'https://www.disneyplus.com'),
+  WatchPlatform('GAİN', 'https://www.gain.tv'),
+  WatchPlatform('Exxen', 'https://www.exxen.com'),
+  WatchPlatform('MUBI', 'https://mubi.com'),
+  WatchPlatform('TV+', 'https://tvplus.com.tr'),
 ];
 
 /// Internet Archive'ın uzun metrajlı film koleksiyonunda arama yapar.

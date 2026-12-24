@@ -196,6 +196,15 @@ class Storage {
         }));
   }
 
+  // ---- Yenilikleri gösterilen son sürüm ----
+  static const _seenKey = 'sfbeta.seen_version';
+
+  Future<String?> loadSeenVersion() async =>
+      (await SharedPreferences.getInstance()).getString(_seenKey);
+
+  Future<void> saveSeenVersion(String version) async =>
+      (await SharedPreferences.getInstance()).setString(_seenKey, version);
+
   // ---- Uygulama dili ----
   static const _languageKey = 'sfbeta.language';
 

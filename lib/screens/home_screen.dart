@@ -11,6 +11,7 @@ import '../widgets/update_dialog.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/language_dialog.dart';
 import 'iptv_screen.dart';
+import 'new_items_screen.dart';
 import 'pick_watch_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
@@ -100,7 +101,7 @@ class HomeScreen extends StatelessWidget {
                     if (c.availableUpdate != null)
                       SliverToBoxAdapter(child: _appUpdateBanner(context, c)),
                     if (c.updateMessage != null)
-                      SliverToBoxAdapter(child: _updateBanner(c)),
+                      SliverToBoxAdapter(child: _updateBanner(context, c)),
                     SliverPadding(
                       padding: const EdgeInsets.only(top: 12, bottom: 24),
                       sliver: SliverGrid.count(
@@ -346,7 +347,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _updateBanner(IptvController c) {
+  Widget _updateBanner(BuildContext context, IptvController c) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Container(
@@ -358,6 +359,18 @@ class HomeScreen extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.auto_awesome, color: SfColors.green),
           title: Text(c.updateMessage!),
+          subtitle: c.addedItems.isEmpty
+              ? null
+              : Text(
+                  '${c.addedItems.take(3).map((i) => i.name).join(', ')}'
+                  '${c.addedItems.length > 3 ? '...' : ''}',
+                  translate: false,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+          onTap: c.addedItems.isEmpty
+              ? null
+              : () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const NewItemsScreen())),
           trailing: IconButton(
             style: tvIconStyle,
             icon: const Icon(Icons.close),

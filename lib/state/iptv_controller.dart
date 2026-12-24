@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../l10n/l10n.dart' show AppLanguage;
 import '../models/models.dart';
+import '../services/changelog.dart';
 import '../services/announcements.dart';
 import '../services/m3u_parser.dart';
 import '../services/playback.dart';
@@ -70,6 +71,32 @@ class IptvController extends ChangeNotifier {
     return availableUpdate;
   }
 
+  // ---- Yenilikler ----
+  /// Güncellemeden sonra gösterilecek yenilikler; yoksa boş.
+  List<Release> whatsNew = const [];
+
+  /// Kurulu sürüm son açılıştan beri değiştiyse yenilikleri hazırlar.
+  Future<void> loadWhatsNew() async {
+    if (appVersion.isEmpty) return;
+    try {
+      final seen = await storage.loadSeenVersion();
+      if (seen == appVersion) return;
+      // İlk kurulumda (henüz liste yokken) gösterilecek bir değişiklik yok.
+      if (seen != null || sources.isNotEmpty) {
+        whatsNew = releasesSince(await loadReleases(), appVersion, seen);
+      }
+      if (whatsNew.isEmpty) await storage.saveSeenVersion(appVersion);
+    } catch (_) {}
+  }
+
+  /// Yenilikleri verir ve görüldü olarak saklar.
+  List<Release> takeWhatsNew() {
+    final result = whatsNew;
+    whatsNew = const [];
+    if (result.isNotEmpty) storage.saveSeenVersion(appVersion).ignore();
+    return result;
+  }
+
   // ---- Duyurular ----
   List<Announcement> _announcements = [];
   Set<String> _dismissed = {};
@@ -114,6 +141,10 @@ class IptvController extends ChangeNotifier {
 
   /// Son güncellemeden sonra kullanıcıya gösterilecek kısa bilgi.
   String? updateMessage;
+
+  /// Son güncellemede eklenenler; kilitliyken gizli gruplar yer almaz.
+  List<MediaItem> _added = const [];
+  List<MediaItem> get addedItems => _visible(_added);
   DateTime? lastRefresh;
 
   List<MediaItem> _live = [];
@@ -245,6 +276,7 @@ class IptvController extends ChangeNotifier {
     }
     pinSet = await storage.hasPin();
     sources = await storage.loadSources();
+    await loadWhatsNew();
     accounts = await storage.loadAccounts();
     if (sources.isNotEmpty) refreshAccounts();
     final id = await storage.activeSourceId();
@@ -347,6 +379,7 @@ class IptvController extends ChangeNotifier {
     loading = true;
     error = null;
     updateMessage = null;
+    _added = const [];
     notifyListeners();
 
     favorites = await storage.loadFavorites(s.id);
@@ -412,6 +445,13 @@ class IptvController extends ChangeNotifier {
       for (final i in [..._live, ..._movies, ..._series]) i.favKey
     };
     final hadOld = oldIds.isNotEmpty;
+    // Önceki listede hiç bulunmayan bir tür (ör. filmler o gün alınamadıysa)
+    // topluca "yeni" sayılmasın.
+    final oldTypes = {
+      if (_live.isNotEmpty) ContentType.live,
+      if (_movies.isNotEmpty) ContentType.movie,
+      if (_series.isNotEmpty) ContentType.series,
+    };
     try {
       List<MediaItem> live, movies, series;
       String? listEpg;
@@ -447,9 +487,11 @@ class IptvController extends ChangeNotifier {
       _apply(cache);
       error = null;
       if (hadOld) {
-        final added = [...live, ...movies, ...series]
-            .where((i) => !oldIds.contains(i.favKey) && !isHidden(i))
-            .length;
+        _added = [
+          for (final i in [...live, ...movies, ...series])
+            if (oldTypes.contains(i.type) && !oldIds.contains(i.favKey)) i
+        ];
+        final added = addedItems.length;
         updateMessage = added > 0
             ? 'Liste güncellendi: $added yeni içerik eklendi.'
             : 'Liste güncellendi.';

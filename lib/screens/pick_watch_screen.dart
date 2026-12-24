@@ -149,18 +149,26 @@ class _PickWatchScreenState extends State<PickWatchScreen> {
                   ),
                 ),
                 _title('Yeni film ve dizileri resmî platformlarda ara'),
-                Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final p in watchPlatforms)
-                    OutlinedButton.icon(
-                      onPressed: () => _open(p),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                      label: Text(p.name),
-                    ),
-                ]),
+                for (final free in const [true, false]) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                    child: Text(free ? 'Ücretsiz içeriği olanlar' : 'Üyelikle',
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w600)),
+                  ),
+                  Wrap(spacing: 10, runSpacing: 10, children: [
+                    for (final p in watchPlatforms.where((p) => p.free == free))
+                      OutlinedButton.icon(
+                        onPressed: () => _open(p),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: Text(p.name),
+                      ),
+                  ]),
+                ],
                 const Padding(
                   padding: EdgeInsets.fromLTRB(8, 8, 8, 0),
                   child: Text(
-                      'Aradığın ad platformun kendi uygulamasında ya da tarayıcıda açılır. Bazıları abonelik ister.',
+                      'Platformlar kendi uygulamasında ya da tarayıcıda açılır. Yazdığın ad JustWatch, YouTube, Netflix ve Prime Video\'da doğrudan aranır; diğerlerinde ana sayfa açılır.',
                       style: TextStyle(fontSize: 13, color: Colors.white70)),
                 ),
                 _title('Ücretsiz izle'),
