@@ -58,6 +58,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Ekrandaki satırlar; kumandayla yukarı ve aşağı gezinirken kullanılır.
   var _rowsOnScreen = <List<FocusNode>>[];
 
+  /// Kısa bir satırdan geçince dönülecek sütun.
+  int _column = 0;
+
   FocusNode _node(String id) =>
       _nodes.putIfAbsent(id, () => FocusNode(debugLabel: 'ayar:$id'));
 
@@ -84,17 +87,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final r = rows.indexWhere((row) => row.any((n) => n.hasPrimaryFocus));
     if (r < 0) return KeyEventResult.ignored;
     final col = rows[r].indexWhere((n) => n.hasPrimaryFocus);
+    // Kısa satırda sütun sona yaslanır; asıl sütun unutulmaz.
+    if (col != _column.clamp(0, rows[r].length - 1)) _column = col;
     FocusNode? to;
     if (k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowUp) {
       final next = r + (k == LogicalKeyboardKey.arrowDown ? 1 : -1);
       // İlk satırın üstünde ekran başlığı var.
       if (next < 0) return KeyEventResult.ignored;
       if (next >= rows.length) return KeyEventResult.handled;
-      to = rows[next][col.clamp(0, rows[next].length - 1)];
+      to = rows[next][_column.clamp(0, rows[next].length - 1)];
     } else if (k == LogicalKeyboardKey.arrowLeft ||
         k == LogicalKeyboardKey.arrowRight) {
       final next = col + (k == LogicalKeyboardKey.arrowRight ? 1 : -1);
       if (next < 0 || next >= rows[r].length) return KeyEventResult.handled;
+      _column = next;
       to = rows[r][next];
     }
     if (to == null) return KeyEventResult.ignored;

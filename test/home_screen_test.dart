@@ -65,9 +65,9 @@ void main() {
         'Yeni liste ekle',
         'Kanalları 24 saatte bir güncelle',
         'İnternet hız testi',
-        'Yetişkin içerik kilidi',
+        'Şifre belirle',
       ])
-        tester.getTopLeft(find.text(t)).dy
+        tester.getTopLeft(find.byKey(ValueKey('ayar:$t'))).dy
     ];
     expect(tops, [...tops]..sort());
     // Aynı başlığın kutucukları yan yana durur.

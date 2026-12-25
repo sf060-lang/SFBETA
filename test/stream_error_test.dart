@@ -26,6 +26,8 @@ class _Silent extends VideoPlayerPlatform {
   Stream<VideoEvent> videoEventsFor(int playerId) =>
       StreamController<VideoEvent>().stream;
   @override
+  Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
+  @override
   Future<void> dispose(int playerId) async {}
   @override
   Future<void> setMixWithOthers(bool mixWithOthers) async {}
@@ -88,8 +90,8 @@ void main() {
     ));
     expect(find.text('Bu yayın şu an açılamıyor'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    p.dispose();
     await tester.pumpWidget(const SizedBox());
+    p.dispose();
     await tester.pump(const Duration(seconds: 40));
   });
 }
