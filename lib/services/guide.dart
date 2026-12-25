@@ -66,6 +66,7 @@ const guideSections = [
     GuideTopic('Radyo', 'Türkiye ve dünya radyoları', Icons.radio_rounded, [
       'Ana ekranda Radyo kutusuna bas. Türkiye radyoları açılır; başka bir ülke için "Ülke seç"e bas ya da radyonun adını yaz.',
       'Çalan radyoyu durdurmak için aynı radyoya ya da alttaki durdurma düğmesine bas. Yıldıza basınca radyo Favoriler\'e eklenir.',
+      'Kumandada satırdayken sağ oka basınca yıldıza geçersin; OK radyoyu favorilere ekler.',
       'Radyo, ana ekrana dönünce de çalar. Kanal, film ya da dizi açınca susar. Radyo için IPTV aboneliği gerekmez.',
     ]),
     GuideTopic('SEÇ İZLE', 'Ücretsiz filmler ve resmî platformlar',

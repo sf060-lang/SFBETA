@@ -1,5 +1,12 @@
 [
   {
+    "surum": "1.22.1",
+    "degisenler": [
+      "Radyolar: kumandada OK artık yıldıza değil radyoya basar.",
+      "Açılmayan radyoda ikinci oynatıcı ve radyonun diğer adresi kendiliğinden denenir."
+    ]
+  },
+  {
     "surum": "1.22.0",
     "degisenler": [
       "Yeni Radyo bölümü: Türkiye'den ve dünyadan ücretsiz internet radyoları.",

@@ -64,4 +64,45 @@ void main() {
     expect((_decoOf(t, 'C').border! as Border).top.color, Colors.white);
     expect(_decoOf(t, 'A').gradient, isNull);
   });
+
+  testWidgets('aşağı ok yıldıza değil karta gider', (t) async {
+    final opened = <int>[], starred = <int>[];
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(
+        body: Column(children: [
+          for (var i = 0; i < 3; i++)
+            FocusCard(
+              autofocus: i == 0,
+              onTap: () => opened.add(i),
+              builder: (_, __) => Row(children: [
+                Expanded(child: Text('K$i')),
+                IconButton(
+                    onPressed: () => starred.add(i),
+                    icon: const Icon(Icons.star)),
+              ]),
+            ),
+        ]),
+      ),
+    ));
+    await t.pumpAndSettle();
+    Future<void> press(LogicalKeyboardKey k) async {
+      await t.sendKeyEvent(k);
+      await t.pumpAndSettle();
+    }
+
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(_decoOf(t, 'K0').gradient, isNull);
+    await press(LogicalKeyboardKey.enter);
+    expect(starred, [0]);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(_decoOf(t, 'K1').gradient, isNotNull);
+    await press(LogicalKeyboardKey.enter);
+    expect(opened, [1]);
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.arrowLeft);
+    await press(LogicalKeyboardKey.enter);
+    expect(opened, [1, 1]);
+    expect(starred, [0]);
+  });
 }

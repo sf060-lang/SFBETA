@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Kumandayla seçildiğinde çok belirgin görünen satır/kart:
 /// renkli zemin, kalın beyaz çerçeve, parıltı ve hafif büyüme.
+///
+/// Kartın içindeki düğmelere (ör. yıldız) yalnızca karttan yan okla geçilir;
+/// yukarı ve aşağı oklar hep kartlara gider. Yoksa OK, kartı açmak yerine
+/// içindeki düğmeye basar.
 class FocusCard extends StatefulWidget {
   final Widget Function(BuildContext context, bool focused) builder;
   final VoidCallback? onTap;
@@ -35,12 +40,75 @@ class FocusCard extends StatefulWidget {
 
 class _FocusCardState extends State<FocusCard> {
   bool _focused = false;
+  final _own = FocusNode(debugLabel: 'kart');
+  final _inner = FocusNode(
+      debugLabel: 'kart-ici',
+      canRequestFocus: false,
+      skipTraversal: true,
+      descendantsAreTraversable: false);
+  late FocusNode _node = widget.focusNode ?? _own;
+
+  @override
+  void initState() {
+    super.initState();
+    _node.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(FocusCard old) {
+    super.didUpdateWidget(old);
+    final node = widget.focusNode ?? _own;
+    if (node == _node) return;
+    _node.removeListener(_changed);
+    _node = node..addListener(_changed);
+    _focused = node.hasPrimaryFocus;
+  }
+
+  @override
+  void dispose() {
+    _node.removeListener(_changed);
+    _own.dispose();
+    _inner.dispose();
+    super.dispose();
+  }
+
+  /// Kart yalnızca kendisi seçiliyken parlar, içindeki düğme seçiliyken değil.
+  void _changed() {
+    if (mounted && _node.hasPrimaryFocus != _focused) {
+      setState(() => _focused = _node.hasPrimaryFocus);
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final right = e.logicalKey == LogicalKeyboardKey.arrowRight;
+    if (!right && e.logicalKey != LogicalKeyboardKey.arrowLeft) {
+      return KeyEventResult.ignored;
+    }
+    final ltr = Directionality.of(context) == TextDirection.ltr;
+    final buttons = [
+      for (final n in _inner.descendants)
+        if (n.canRequestFocus && n.context != null) n
+    ]..sort((a, b) =>
+        a.rect.left.compareTo(b.rect.left) * (ltr ? 1 : -1));
+    final stops = [_node, ...buttons];
+    final at = stops.indexWhere((n) => n.hasPrimaryFocus);
+    if (at < 0) return KeyEventResult.ignored;
+    final next = at + (right == ltr ? 1 : -1);
+    if (next < 0 || next >= stops.length) return KeyEventResult.ignored;
+    stops[next].requestFocus();
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) {
     final f = _focused;
     final radius = BorderRadius.circular(16);
-    return Padding(
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onKey,
+      child: Padding(
       padding: widget.margin,
       child: AnimatedScale(
         scale: f ? 1.03 : 1.0,
@@ -82,12 +150,11 @@ class _FocusCardState extends State<FocusCard> {
             color: Colors.transparent,
             child: InkWell(
               autofocus: widget.autofocus,
-              focusNode: widget.focusNode,
+              focusNode: _node,
               borderRadius: radius,
               focusColor: Colors.transparent,
               onTap: widget.onTap,
               onLongPress: widget.onLongPress,
-              onFocusChange: (v) => setState(() => _focused = v),
               child: Padding(
                 padding: widget.padding,
                 child: DefaultTextStyle.merge(
@@ -95,12 +162,14 @@ class _FocusCardState extends State<FocusCard> {
                       ? const TextStyle(
                           color: Colors.white, fontWeight: FontWeight.w600)
                       : null,
-                  child: widget.builder(context, f),
+                  child: Focus.withExternalFocusNode(
+                      focusNode: _inner, child: widget.builder(context, f)),
                 ),
               ),
             ),
           ),
         ),
+      ),
       ),
     );
   }

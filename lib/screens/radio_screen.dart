@@ -232,9 +232,14 @@ class _StationCard extends StatelessWidget {
     return FocusCard(
       selected: active,
       margin: const EdgeInsets.all(4),
-      onTap: () => active && radio.status != RadioStatus.failed
-          ? radio.stop()
-          : radio.play(s),
+      onTap: () {
+        if (!active || radio.status == RadioStatus.failed) {
+          radio.play(s);
+        } else if (radio.status == RadioStatus.playing) {
+          radio.stop();
+        }
+        // Bağlanırken yeniden basmak açılışı kesmez.
+      },
       onLongPress: () => radio.toggleFavorite(s),
       builder: (context, _) => Row(children: [
         ClipRRect(

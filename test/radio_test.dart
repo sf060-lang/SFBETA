@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sfbeta/main.dart';
+import 'package:sfbeta/screens/radio_screen.dart';
 import 'package:sfbeta/services/radio.dart';
 import 'package:sfbeta/services/radio_output.dart';
 import 'package:sfbeta/state/iptv_controller.dart';
@@ -48,6 +50,8 @@ void main() {
   test('kayıt okunur, oynatılamayan atlanır, favori olarak saklanır', () {
     final s = _station('1');
     expect(s.url, 'http://example.com/1');
+    expect(s.source, 'http://example.com/1.pls');
+    expect(RadioStation.fromJson(s.toJson())!.source, s.source);
     expect(s.logo, isNull);
     expect(s.details, 'Türkiye · pop, haber, rock · 128 kbps');
     expect(RadioStation.fromJson(jsonDecode(jsonEncode(s.toJson())))!.details,
@@ -90,6 +94,65 @@ void main() {
     expect(c.status, RadioStatus.failed);
     await c.stop();
     expect(c.current, isNull);
+  });
+
+  test('açılmayan radyoda ikinci oynatıcı, sonra özgün adres denenir',
+      () async {
+    final out = _FakeOutput(), backup = _FakeOutput();
+    final c = RadioController(MemoryStorage(),
+        directory: _directory([]), output: out, backup: backup);
+    addTearDown(c.dispose);
+    await c.play(_station('1'));
+    out.onEnded!();
+    expect(backup.opened, ['http://example.com/1']);
+    // Bırakılan oynatıcının geç olayı yeni denemeyi bozmaz.
+    out.onEnded!();
+    expect(c.status, RadioStatus.connecting);
+    backup.onEnded!();
+    expect(out.opened, ['http://example.com/1', 'http://example.com/1.pls']);
+    out.onStarted!();
+    expect(c.status, RadioStatus.playing);
+
+    await c.play(_station('2'));
+    out.onEnded!();
+    backup.onEnded!();
+    out.onEnded!();
+    expect(c.status, RadioStatus.failed);
+  });
+
+  testWidgets('kumandada OK radyoyu açar, yıldıza yan okla geçilir',
+      (tester) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final out = _FakeOutput();
+    final storage = MemoryStorage();
+    final c = IptvController(storage,
+        radio:
+            RadioController(storage, directory: _directory([]), output: out));
+    await c.init();
+    await tester.pumpWidget(IptvScope(
+        controller: c, child: const MaterialApp(home: RadioScreen())));
+    await tester.pumpAndSettle();
+    for (final chip in const ['Türkiye', 'Bütün dünya', 'Ülke seç']) {
+      out.opened.clear();
+      Focus.of(tester.element(find.text(chip))).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(out.opened, hasLength(1), reason: chip);
+      expect(storage.radios, isEmpty, reason: chip);
+      await c.radio.stop();
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(storage.radios, hasLength(1));
+    expect(c.radio.current, isNull);
   });
 
   for (final size in const [Size(360, 740), Size(1280, 720)]) {

@@ -7,6 +7,9 @@ class RadioStation {
   final String id;
   final String name;
   final String url;
+
+  /// Radyonun dizine yazdığı özgün adres; [url] açılmazsa denenir.
+  final String? source;
   final String? logo;
 
   /// İki harfli ülke kodu (TR); bilinmiyorsa boş.
@@ -18,6 +21,7 @@ class RadioStation {
     required this.id,
     required this.name,
     required this.url,
+    this.source,
     this.logo,
     this.country = '',
     this.tags = '',
@@ -44,6 +48,7 @@ class RadioStation {
       id: id,
       name: name,
       url: url,
+      source: web(text('url')) && text('url') != url ? text('url') : null,
       logo: web(logo) ? logo : null,
       country: text('countrycode').toUpperCase(),
       tags: text('tags')
@@ -60,6 +65,7 @@ class RadioStation {
         'stationuuid': id,
         'name': name,
         'url_resolved': url,
+        'url': source ?? url,
         'favicon': logo,
         'countrycode': country,
         'tags': tags,
@@ -197,10 +203,18 @@ class RadioDirectory {
     );
   }
 
-  /// Dizin, dinlenme sayısını uygulamaların bildirmesini ister.
-  Future<void> countClick(RadioStation s) async {
+  /// Dizin, dinlenme sayısını uygulamaların bildirmesini ister. Yanıtta
+  /// radyonun güncel adresi gelir; favorilerde saklanan adres eskimiş olabilir.
+  Future<String?> countClick(RadioStation s) async {
     try {
-      await _json('/json/url/${Uri.encodeComponent(s.id)}');
-    } catch (_) {}
+      final j = await _json('/json/url/${Uri.encodeComponent(s.id)}');
+      final url = j is Map ? '${j['url'] ?? ''}'.trim() : '';
+      final u = Uri.tryParse(url);
+      return u != null && (u.isScheme('http') || u.isScheme('https'))
+          ? url
+          : null;
+    } catch (_) {
+      return null;
+    }
   }
 }
