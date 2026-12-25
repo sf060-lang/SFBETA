@@ -258,8 +258,12 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
     super.dispose();
   }
 
+  // Sarma okları ve süre çubuğu her dilde soldan sağa durur.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Directionality(
+      textDirection: TextDirection.ltr, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final c = IptvScope.of(context);
     return Scaffold(
       backgroundColor: Colors.black,

@@ -99,7 +99,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       to = rows[next][_column.clamp(0, rows[next].length - 1)];
     } else if (k == LogicalKeyboardKey.arrowLeft ||
         k == LogicalKeyboardKey.arrowRight) {
-      final next = col + (k == LogicalKeyboardKey.arrowRight ? 1 : -1);
+      // Arapçada kutucuklar sağdan sola dizilir.
+      final rtl = Directionality.of(context) == TextDirection.rtl;
+      final next = col + ((k == LogicalKeyboardKey.arrowRight) != rtl ? 1 : -1);
       if (next < 0 || next >= rows[r].length) return KeyEventResult.handled;
       _column = next;
       to = rows[r][next];

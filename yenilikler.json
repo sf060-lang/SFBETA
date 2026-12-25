@@ -1,5 +1,13 @@
 [
   {
+    "surum": "1.22.0",
+    "degisenler": [
+      "Yeni Radyo bölümü: Türkiye'den ve dünyadan ücretsiz internet radyoları.",
+      "Yeni diller: Fransızca, Arapça ve Rusça.",
+      "Ana ekrandaki duyurular seçtiğin dilde görünür."
+    ]
+  },
+  {
     "surum": "1.21.0",
     "degisenler": [
       "Ana ekrandaki büyük IPTV kutusu kaldırıldı; bölümler hemen görünür.",

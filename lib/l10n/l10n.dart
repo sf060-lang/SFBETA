@@ -9,10 +9,13 @@ class AppLanguage {
     'tr': 'Türkçe',
     'en': 'English',
     'de': 'Deutsch',
+    'fr': 'Français',
+    'ar': 'العربية',
+    'ru': 'Русский',
   };
 
   /// Tablodaki sütun sırası (Türkçeden sonra).
-  static const _columns = ['en', 'de'];
+  static const _columns = ['en', 'de', 'fr', 'ar', 'ru'];
 
   static final current = m.ValueNotifier<String>('tr');
 
@@ -36,8 +39,9 @@ class AppLanguage {
       final cells = line.split('|');
       if (cells.length < 2) continue;
       final source = cells.first.replaceAll(r'\n', '\n');
-      final target = (column + 1 < cells.length ? cells[column + 1] : cells[1])
-          .replaceAll(r'\n', '\n');
+      final own = column + 1 < cells.length ? cells[column + 1] : '';
+      final target =
+          (own.isEmpty ? cells[1] : own).replaceAll(r'\n', '\n');
       if (!_slot.hasMatch(source)) {
         _exact[source] = target;
         continue;
@@ -94,6 +98,23 @@ String tr(String text) => AppLanguage.translate(text);
 class LanguageScope extends m.InheritedNotifier<m.ValueNotifier<String>> {
   LanguageScope({super.key, required super.child})
       : super(notifier: AppLanguage.current);
+}
+
+/// Arapçada ekranları sağdan sola dizer.
+class LanguageDirection extends m.StatelessWidget {
+  final m.Widget child;
+  const LanguageDirection({super.key, required this.child});
+
+  @override
+  m.Widget build(m.BuildContext context) {
+    context.dependOnInheritedWidgetOfExactType<LanguageScope>();
+    return m.Directionality(
+      textDirection: AppLanguage.current.value == 'ar'
+          ? m.TextDirection.rtl
+          : m.TextDirection.ltr,
+      child: child,
+    );
+  }
 }
 
 /// Flutter'ın Text'i yerine kullanılır: metni seçilen dile çevirir.

@@ -15,6 +15,7 @@ class AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = announcement;
+    final (:title, :message) = a.textFor(AppLanguage.current.value);
     final (icon, color) = switch (a.kind) {
       AnnouncementKind.info => (Icons.campaign_rounded, SfColors.cyan),
       AnnouncementKind.news => (Icons.auto_awesome_rounded, SfColors.green),
@@ -37,14 +38,16 @@ class AnnouncementCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (a.title.isNotEmpty)
-                  Text(a.title,
+                if (title.isNotEmpty)
+                  Text(title,
+                      translate: false,
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.bold)),
-                if (a.message.isNotEmpty)
+                if (message.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(a.message,
+                    child: Text(message,
+                        translate: false,
                         style: const TextStyle(fontSize: 15, height: 1.35)),
                   ),
                 if (a.link != null)

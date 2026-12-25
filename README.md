@@ -5,7 +5,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 
 ## Özellikler
 
-- **Renkli ana ekran:** Karşılama ve Canlı TV, Filmler, Diziler, EPG, Ayarlar kutuları.
+- **Renkli ana ekran:** Karşılama ve Canlı TV, Filmler, Diziler, EPG, Radyo, Ayarlar kutuları.
 - **SFBETA Aboneliği:** Aboneler yalnızca liste adı, kullanıcı adı ve parola yazarak giriş yapar; sunucu adresi uygulamadan gelir.
 - **Başka liste ya da sunucu:** M3U/M3U8 bağlantısı, cihazdaki M3U dosyası ya da Xtream Codes (sunucu, kullanıcı adı, şifre).
 - **İçerik:** Canlı TV, Filmler, Diziler (sezon ve bölümler) gruplara ayrılmış olarak.
@@ -26,6 +26,8 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Yeni eklenenler:** Liste yenilenince eklenen kanal, film ve dizilerin adları ana sayfadaki bilgi kutusundan ve Ayarlar'dan açılır.
 - **Ücretsiz VPN:** Ayarlar'da Proton VPN, Windscribe ve Cloudflare WARP'ı kurdurur ya da açar, Android'de VPN'in açık olup olmadığını gösterir. SFBETA'nın kendi VPN sunucusu yoktur.
 - **Uygulama dili:** Türkçe, İngilizce ve Almanca. Ana sayfadaki dünya simgesinden ya da Ayarlar'dan değişir. Çeviriler `lib/l10n/translations.dart` dosyasındadır; kodda metinler Türkçe yazılır.
+- **Radyo:** Türkiye'den ve dünyadan ücretsiz internet radyoları (radio-browser.info açık dizini); ülke seçme, arama, favoriler.
+- **Duyuru çevirisi:** `duyurular.json` içindeki her duyurunun `ceviriler` alanına en, de, fr, ar ve ru metinleri yazılır.
 - **SEÇ İZLE (Ayarlar'da):** IPTV listesinden bağımsız film arama. Eski filmler Internet Archive'dan (yalnızca açık lisanslı ya da telifsiz işaretli olanlar) uygulamada oynar; yeni film ve diziler için yalnızca yasal platformlar (JustWatch, YouTube, tabii, puhutv, Netflix vb.) açılır.
 - **Film ve dizi denetimleri:** Süre çubuğu, 10 saniye geri/ileri (basılı tutunca hızlanır), duraklatma ve ayarlar. Ayarlarda çözünürlük (yayındaki seçenekler ya da aynı filmin listedeki başka kalitesi), ses dili ve altyazı seçilir. Seçilen ses dili sonraki bölümlerde de kullanılır.
 - **Altyazı indirme (isteğe bağlı):** OpenSubtitles.com'dan dile göre altyazı arar. Çalışması için depoya `SFBETA_ALTYAZI` adlı gizli değer olarak bir OpenSubtitles API anahtarı eklenmelidir; yoksa seçenek uygulamada görünmez.

@@ -7,11 +7,13 @@ import '../theme.dart';
 import '../widgets/announcement_card.dart';
 import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/radio_bar.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/language_dialog.dart';
 import 'iptv_screen.dart';
 import 'new_items_screen.dart';
+import 'radio_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'sources_screen.dart';
@@ -60,6 +62,11 @@ class HomeScreen extends StatelessWidget {
           c.hasEpg ? 'Şimdi ve sonra' : 'Yayın akışı',
           SfColors.palette[2],
           () => _openIptv(context, IptvScreen.tabGuide)),
+      _Tile('Radyo', Icons.radio_rounded, 'Türkiye ve dünya radyoları',
+          SfColors.palette[3], () {
+        Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const RadioScreen()));
+      }),
       _Tile('Ayarlar', Icons.settings_rounded, 'Kilit, güncelleme, oynatma',
           SfColors.palette[7], () {
         Navigator.push(
@@ -82,6 +89,7 @@ class HomeScreen extends StatelessWidget {
                     SliverToBoxAdapter(child: _expiryWarnings(c)),
                     SliverToBoxAdapter(child: _announcements(c)),
                     SliverToBoxAdapter(child: WeatherCard(weather: c.weather)),
+                    SliverToBoxAdapter(child: RadioBar(radio: c.radio)),
                     if (!hasSource)
                       SliverToBoxAdapter(child: _addListCard(context)),
                     if (c.availableUpdate != null)

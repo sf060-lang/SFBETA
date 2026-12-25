@@ -63,13 +63,18 @@ const guideSections = [
       'Rehber bilgisi sağlayıcıdan gelir. Bazı kanallarda bilgi olmayabilir.',
       'Rehber hiç görünmüyorsa Ayarlar\'da "Rehberi otomatik yükle"nin açık olduğuna bak.',
     ]),
+    GuideTopic('Radyo', 'Türkiye ve dünya radyoları', Icons.radio_rounded, [
+      'Ana ekranda Radyo kutusuna bas. Türkiye radyoları açılır; başka bir ülke için "Ülke seç"e bas ya da radyonun adını yaz.',
+      'Çalan radyoyu durdurmak için aynı radyoya ya da alttaki durdurma düğmesine bas. Yıldıza basınca radyo Favoriler\'e eklenir.',
+      'Radyo, ana ekrana dönünce de çalar. Kanal, film ya da dizi açınca susar. Radyo için IPTV aboneliği gerekmez.',
+    ]),
     GuideTopic('SEÇ İZLE', 'Ücretsiz filmler ve resmî platformlar',
         Icons.local_movies_rounded, [
       'Ayarlar\'da SEÇ İZLE kutucuğuna bas. Bu bölüm için IPTV aboneliği gerekmez.',
       '"Ücretsiz izle" altındaki filmler SFBETA\'da oynar. Bunlar çoğunlukla eski ve yabancı dilde filmlerdir.',
       'Yeni bir film için adını yaz ve bir platform seç. Platform kendi uygulamasında ya da tarayıcıda açılır; bazıları üyelik ister.',
     ]),
-    GuideTopic('Uygulama dili', 'Türkçe, İngilizce ya da Almanca',
+    GuideTopic('Uygulama dili', 'Altı dilden birini seçme',
         Icons.language_rounded, [
       'Ana ekranda dünya simgesine bas ya da Ayarlar\'ın en üstündeki "Dil / Language" kutucuğunu aç.',
       'Dili seçince ekranlar hemen değişir. Kanal ve film adları listeden geldiği gibi kalır.',

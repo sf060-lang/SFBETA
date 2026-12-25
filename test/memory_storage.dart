@@ -1,4 +1,5 @@
 import 'package:sfbeta/models/models.dart';
+import 'package:sfbeta/services/radio.dart';
 import 'package:sfbeta/services/storage.dart';
 import 'package:sfbeta/services/weather.dart';
 
@@ -90,6 +91,12 @@ class MemoryStorage extends Storage {
   Future<String?> loadLanguage() async => language;
   @override
   Future<void> saveLanguage(String code) async => language = code;
+
+  List<RadioStation> radios = [];
+  @override
+  Future<List<RadioStation>> loadRadioFavorites() async => radios;
+  @override
+  Future<void> saveRadioFavorites(List<RadioStation> s) async => radios = s;
 
   String? audioLanguage;
   @override

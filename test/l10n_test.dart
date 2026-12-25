@@ -18,7 +18,7 @@ void main() {
     final seen = <String>{};
     for (final line in translationTable.trim().split('\n')) {
       final cells = line.split('|');
-      expect(cells.length, inInclusiveRange(2, 3), reason: line);
+      expect(cells.length, anyOf(2, 6), reason: line);
       expect(seen.add(cells.first), isTrue, reason: 'iki kez: $line');
       for (final c in cells.skip(1)) {
         expect(c.trim(), isNotEmpty, reason: line);
@@ -41,6 +41,36 @@ void main() {
     expect(tr('Ayarlar'), 'Einstellungen');
     AppLanguage.use('xx');
     expect(AppLanguage.current.value, 'tr');
+  });
+
+  test('Fransızca, Arapça ve Rusça seçilir; çevirisi olmayan İngilizce kalır',
+      () {
+    for (final (code, text) in const [
+      ('fr', 'Paramètres'),
+      ('ar', 'الإعدادات'),
+      ('ru', 'Настройки')
+    ]) {
+      AppLanguage.use(code);
+      expect(tr('Ayarlar'), text);
+      expect(tr('Nasıl kullanılır?'), 'How do I use it?');
+    }
+  });
+
+  testWidgets('Arapçada ekran sağdan sola dizilir', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = IptvController(MemoryStorage());
+    await c.init();
+    await tester.pumpWidget(SfBetaApp(controller: c));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Canlı TV')).dx,
+        lessThan(tester.getCenter(find.text('Filmler')).dx));
+    await c.setLanguage('ar');
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('البث المباشر')).dx,
+        greaterThan(tester.getCenter(find.text('الأفلام')).dx));
+    expect(tester.takeException(), isNull);
   });
 
   test('kılavuzun tamamı İngilizceye çevrilir', () {

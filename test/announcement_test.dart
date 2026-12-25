@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sfbeta/l10n/l10n.dart' show AppLanguage;
 import 'package:sfbeta/main.dart';
 import 'package:sfbeta/services/announcements.dart';
 import 'package:sfbeta/state/iptv_controller.dart';
@@ -41,7 +42,26 @@ void main() {
   test('depodaki duyurular.json geçerlidir', () {
     final text = File('duyurular.json').readAsStringSync();
     expect((jsonDecode(text) as Map)['duyurular'], isA<List>());
-    Announcement.parse(text);
+    // Her duyuru, uygulamanın bütün dillerinde yazılmış olmalı.
+    for (final a in Announcement.parse(text)) {
+      for (final code in AppLanguage.names.keys) {
+        if (code != 'tr') expect(a.translations, contains(code), reason: a.id);
+      }
+    }
+  });
+
+  test('duyuru seçilen dilde, yoksa İngilizce, o da yoksa Türkçe', () {
+    Announcement read(Map ceviriler) => Announcement.fromJson(
+        {'baslik': 'Bakım', 'mesaj': 'Yarın', 'ceviriler': ceviriler})!;
+    final a = read({
+      'en': {'baslik': 'Maintenance', 'mesaj': 'Tomorrow'},
+      'fr': {'baslik': 'Entretien', 'mesaj': 'Demain'},
+      'ru': 'bozuk'
+    });
+    expect(a.textFor('tr').title, 'Bakım');
+    expect(a.textFor('fr').message, 'Demain');
+    expect(a.textFor('ru').title, 'Maintenance');
+    expect(read({}).textFor('ar').title, 'Bakım');
   });
 
   testWidgets('duyuru ana sayfada görünür ve kapatılınca kaybolur',

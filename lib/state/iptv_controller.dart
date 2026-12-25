@@ -17,6 +17,7 @@ import '../services/storage.dart';
 import '../services/updater.dart';
 import '../services/xmltv_parser.dart';
 import '../services/xtream_client.dart';
+import 'radio_controller.dart';
 import 'weather_controller.dart';
 
 /// Uygulamanın IPTV durumunu tutan denetleyici.
@@ -27,13 +28,16 @@ class IptvController extends ChangeNotifier {
   final bool appUpdates;
   final Updater updater;
   final WeatherController weather;
+  final RadioController radio;
   final AnnouncementService announcementService;
   IptvController(this.storage,
       {this.appUpdates = false,
       Updater? updater,
       WeatherController? weather,
+      RadioController? radio,
       AnnouncementService? announcements})
       : updater = updater ?? Updater(),
+        radio = radio ?? RadioController(storage),
         announcementService = announcements ?? AnnouncementService(),
         weather = weather ?? WeatherController(storage, online: appUpdates);
 
@@ -129,6 +133,7 @@ class IptvController extends ChangeNotifier {
   @override
   void dispose() {
     _announcementTimer?.cancel();
+    radio.dispose();
     super.dispose();
   }
 
@@ -261,6 +266,7 @@ class IptvController extends ChangeNotifier {
     settings = await storage.loadSettings();
     AppLanguage.use(await storage.loadLanguage());
     weather.init();
+    radio.init();
     Playback.channelEngines
       ..clear()
       ..addAll(await storage.loadChannelEngines());

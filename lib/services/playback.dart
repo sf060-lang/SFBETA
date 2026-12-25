@@ -197,7 +197,11 @@ class Playback extends ChangeNotifier {
     return true;
   }
 
+  /// Yayın açılmadan hemen önce çağrılır (çalan radyoyu susturmak için).
+  static Future<void> Function()? beforeOpen;
+
   Future<bool> _suspendOthers() async {
+    await beforeOpen?.call();
     var any = false;
     for (final p in _all.toList()) {
       if (p != this && await p.suspend()) any = true;

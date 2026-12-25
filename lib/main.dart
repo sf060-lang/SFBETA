@@ -33,7 +33,8 @@ class SfBetaApp extends StatelessWidget {
         theme: buildTheme(),
         // TV kumandası: yukarı/aşağı oklar yazı alanlarında da bir sonraki
         // öğeye geçer; OK (select) tuşu seçili öğeyi açar.
-        builder: (context, child) => Shortcuts(
+        builder: (context, child) => LanguageDirection(
+            child: Shortcuts(
           shortcuts: const <ShortcutActivator, Intent>{
             SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(
                 TraversalDirection.up,
@@ -45,7 +46,7 @@ class SfBetaApp extends StatelessWidget {
             SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
           },
           child: child!,
-        ),
+        )),
         home: const WhatsNewGate(child: HomeScreen()),
       )),
     );

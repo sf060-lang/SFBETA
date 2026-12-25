@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import 'radio.dart';
 import 'weather.dart';
 
 /// Kaynaklar (şifreler dahil) cihazın güvenli deposunda, favoriler ise
@@ -213,6 +214,26 @@ class Storage {
 
   Future<void> saveLanguage(String code) async =>
       (await SharedPreferences.getInstance()).setString(_languageKey, code);
+
+  // ---- Favori radyolar ----
+  static const _radioKey = 'sfbeta.radio_favorites';
+
+  Future<List<RadioStation>> loadRadioFavorites() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_radioKey);
+    if (raw == null) return [];
+    try {
+      return [
+        for (final e in jsonDecode(raw) as List)
+          if (RadioStation.fromJson(e) case final s?) s
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveRadioFavorites(List<RadioStation> stations) async =>
+      (await SharedPreferences.getInstance()).setString(
+          _radioKey, jsonEncode([for (final s in stations) s.toJson()]));
 
   // ---- Film ve dizilerde son seçilen ses dili ----
   static const _audioKey = 'sfbeta.audio_language';

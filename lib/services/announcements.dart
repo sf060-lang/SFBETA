@@ -16,6 +16,9 @@ class Announcement {
   final DateTime? end;
   final Uri? link;
 
+  /// Diğer dillerdeki başlık ve mesaj (dil kodu -> metinler).
+  final Map<String, ({String title, String message})> translations;
+
   const Announcement({
     required this.id,
     this.title = '',
@@ -24,11 +27,32 @@ class Announcement {
     this.start,
     this.end,
     this.link,
+    this.translations = const {},
   });
 
   bool isActive(DateTime now) =>
       (start == null || !now.isBefore(start!)) &&
       (end == null || now.isBefore(end!));
+
+  /// Seçilen dildeki metin. Çevirisi yoksa İngilizcesi, o da yoksa aslı.
+  ({String title, String message}) textFor(String language) {
+    final original = (title: title, message: message);
+    if (language == 'tr') return original;
+    return translations[language] ?? translations['en'] ?? original;
+  }
+
+  static Map<String, ({String title, String message})> _translations(
+      dynamic j) {
+    if (j is! Map) return const {};
+    return {
+      for (final e in j.entries)
+        if (e.value case final Map m)
+          '${e.key}': (
+            title: '${m['baslik'] ?? ''}'.trim(),
+            message: '${m['mesaj'] ?? ''}'.trim()
+          )
+    }..removeWhere((_, t) => t.title.isEmpty && t.message.isEmpty);
+  }
 
   static Announcement? fromJson(dynamic j) {
     if (j is! Map) return null;
@@ -57,6 +81,7 @@ class Announcement {
       link: link != null && link.isScheme('https') && link.host.isNotEmpty
           ? link
           : null,
+      translations: _translations(j['ceviriler']),
     );
   }
 

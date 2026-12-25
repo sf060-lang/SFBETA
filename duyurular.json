@@ -4,7 +4,29 @@
       "id": "2026-12-hos-geldiniz",
       "baslik": "Merhaba, değerli abonemiz!",
       "mesaj": "SFBETA TEAM olarak sizlere daha iyi hizmet verebilmek için çalışıyoruz. Yakında yeniliklerle daha kaliteli bir hizmet sunmayı hedefliyoruz. Duyurularımızı takip etmeyi unutmayın. İyi seyirler!",
-      "tur": "bilgi"
+      "tur": "bilgi",
+      "ceviriler": {
+        "en": {
+          "baslik": "Hello, dear subscriber!",
+          "mesaj": "At SFBETA TEAM we are working to serve you better. We aim to bring you new features and a higher quality service soon. Do not forget to follow our announcements. Enjoy watching!"
+        },
+        "de": {
+          "baslik": "Hallo, liebe Abonnenten!",
+          "mesaj": "Wir vom SFBETA TEAM arbeiten daran, euch einen besseren Service zu bieten. Bald möchten wir mit Neuerungen einen noch hochwertigeren Service anbieten. Vergesst nicht, unsere Mitteilungen zu verfolgen. Viel Spaß beim Zuschauen!"
+        },
+        "fr": {
+          "baslik": "Bonjour, cher abonné !",
+          "mesaj": "L'équipe SFBETA TEAM travaille pour mieux vous servir. Nous souhaitons vous proposer bientôt des nouveautés et un service de meilleure qualité. N'oubliez pas de suivre nos annonces. Bon visionnage !"
+        },
+        "ar": {
+          "baslik": "مرحبًا، مشتركنا العزيز!",
+          "mesaj": "نعمل في SFBETA TEAM لنقدم لكم خدمة أفضل. نهدف قريبًا إلى تقديم خدمة أعلى جودة مع مزايا جديدة. لا تنسوا متابعة إعلاناتنا. مشاهدة ممتعة!"
+        },
+        "ru": {
+          "baslik": "Здравствуйте, уважаемый абонент!",
+          "mesaj": "Мы, SFBETA TEAM, работаем, чтобы обслуживать вас лучше. Скоро мы планируем предложить новые возможности и более качественный сервис. Не забывайте следить за нашими объявлениями. Приятного просмотра!"
+        }
+      }
     }
   ]
 }
