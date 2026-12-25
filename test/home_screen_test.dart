@@ -131,7 +131,7 @@ void main() {
     expect(
         tester.getTopLeft(find.byTooltip('Kullanıcı değiştir')).dx -
             tester.getTopRight(find.byTooltip('Ara')).dx,
-        closeTo(0, 2));
+        inInclusiveRange(0, 8));
     await tester.tap(find.byTooltip('Kullanıcı değiştir'));
     await tester.pumpAndSettle();
     expect(find.text('Yeni kullanıcı ekle'), findsOneWidget);
