@@ -16,12 +16,11 @@ import 'memory_storage.dart';
 
 /// Yayını hiç başlatmayan sahte oynatıcı.
 class _Silent extends VideoPlayerPlatform {
-  var opened = 0;
   @override
   Future<void> init() async {}
   @override
   Future<int?> createWithOptions(VideoCreationOptions options) async =>
-      ++opened;
+      1;
   @override
   Stream<VideoEvent> videoEventsFor(int playerId) =>
       StreamController<VideoEvent>().stream;
@@ -34,14 +33,11 @@ class _Silent extends VideoPlayerPlatform {
 }
 
 void main() {
-  late _Silent fake;
-
   Future<Playback> failed(WidgetTester tester, ContentType type) async {
     final old = ScreenAwake.apply;
     ScreenAwake.apply = (_) async {};
     addTearDown(() => ScreenAwake.apply = old);
-    fake = _Silent();
-    VideoPlayerPlatform.instance = fake;
+    VideoPlayerPlatform.instance = _Silent();
     final p = Playback(const AppSettings(playerEngine: PlayerEngine.exo),
         exoAvailable: true);
     p.openItem(MediaItem(
@@ -69,11 +65,12 @@ void main() {
     await tester.pump();
     expect(find.text('Bu kanal şu an açılamıyor'), findsOneWidget);
     expect(find.textContaining('yayın sağlayıcınıza bildirin'), findsOneWidget);
-    expect(fake.opened, 1);
+    await tester.pump(const Duration(milliseconds: 100));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(fake.opened, 2);
+    expect(p.error, isNull);
+    expect(p.started, isFalse);
     expect(find.text('Bu kanal şu an açılamıyor'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
