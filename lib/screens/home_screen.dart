@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
           SfColors.palette[1], () => _openIptv(context, IptvScreen.tabMovies)),
       _Tile('Diziler', Icons.video_library_rounded, '${c.series.length} dizi',
           SfColors.palette[4], () => _openIptv(context, IptvScreen.tabSeries)),
-      _Tile('Radyo', Icons.radio_rounded, 'Türkiye ve dünya radyoları',
+      _Tile('Radyo', Icons.radio_rounded, 'Türkiye ve dünya',
           SfColors.palette[3], () {
         Navigator.push(
             context, MaterialPageRoute(builder: (_) => const RadioScreen()));
@@ -477,7 +477,7 @@ class _TileCardState extends State<_TileCard> {
                             fontWeight: FontWeight.w800,
                             color: Colors.white)),
                     Text(t.subtitle,
-                        maxLines: widget.side > 170 ? 2 : 1,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: Colors.white70, fontSize: 12 + 3 * (k - 1))),

@@ -98,7 +98,7 @@ void main() {
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(storage.language, 'en');
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
     expect(find.text('Add your own IPTV list to get started.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
