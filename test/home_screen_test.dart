@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sfbeta/main.dart';
 import 'package:sfbeta/models/models.dart';
 import 'package:sfbeta/services/privacy.dart';
+import 'package:sfbeta/services/storage.dart';
 import 'package:sfbeta/state/iptv_controller.dart';
+import 'package:sfbeta/widgets/clock.dart';
 
 import 'memory_storage.dart';
 
@@ -25,8 +27,8 @@ void main() {
     expect(find.text('SFBETA'), findsOneWidget);
     expect(find.text('IPTV'), findsNothing);
     expect(find.text('Başlamak için kendi IPTV listeni ekle.'), findsOneWidget);
-    expect(find.text('Ayarlar'), findsOneWidget);
-    for (final t in const ['Favoriler', 'Listelerim', 'Kaynaklar', 'SEÇ İZLE']) {
+    expect(find.byTooltip('Ayarlar'), findsOneWidget);
+    for (final t in const ['Ayarlar', 'EPG', 'Favoriler', 'Listelerim', 'Kaynaklar', 'SEÇ İZLE']) {
       expect(find.text(t), findsNothing);
     }
 
@@ -51,6 +53,54 @@ void main() {
     expect(find.text('Sunucu adresi'), findsNothing);
     expect(find.text('M3U bağlantısı ya da dosya'), findsWidgets);
   });
+
+  for (final size in const [Size(360, 740), Size(960, 540), Size(1920, 1080)]) {
+    testWidgets('kutular ekranı doldurur (${size.width.toInt()})',
+        (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final s = MemoryStorage()
+        ..settings = const AppSettings(autoEpg: false)
+        ..sources = const [
+          IptvSource(id: 's', name: 'Ev', type: SourceType.m3u, m3uUrl: 'x')
+        ]
+        ..active = 's'
+        ..accounts = {
+          's': AccountInfo(
+              expiresAt: DateTime.now().add(const Duration(days: 90)))
+        }
+        ..caches['s'] = ContentCache(
+            savedAt: DateTime.now(),
+            live: const [],
+            movies: const [],
+            series: const []);
+      final c = IptvController(s);
+      await c.init();
+      await tester.pumpWidget(SfBetaApp(controller: c));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+
+      Rect tile(String t) =>
+          tester.getRect(find.byKey(ValueKey('kutu:$t:true')));
+      final last = tile('Radyo');
+      expect(last.bottom, closeTo(size.height - 16, 1));
+      expect(last.right, closeTo(size.width - 16, 1));
+      expect(tile('Canlı TV').left, closeTo(16, 1));
+      // Geniş ekranda dördü yan yana, telefonda ikişer.
+      expect(tile('Diziler').top == tile('Canlı TV').top, size.width > 600);
+
+      // Saat en üstte, düğmeler altında, bitiş tarihi onların altında.
+      final clock = tester.getRect(find.byType(ClockText));
+      final gear = tester.getRect(find.byTooltip('Ayarlar'));
+      final expiry = tester.getRect(find.textContaining('IPTV bitiş'));
+      expect(clock.bottom, lessThanOrEqualTo(gear.top + 1));
+      expect(gear.bottom, lessThanOrEqualTo(expiry.top + 1));
+      for (final r in [clock, gear, expiry]) {
+        expect(r.right, greaterThan(size.width - 40));
+      }
+    });
+  }
 
   testWidgets('Ayarlar bölümleri istenen sırada', (tester) async {
     tester.view.physicalSize = const Size(800, 2400);

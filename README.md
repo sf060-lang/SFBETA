@@ -5,7 +5,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 
 ## Özellikler
 
-- **Renkli ana ekran:** Karşılama ve Canlı TV, Filmler, Diziler, EPG, Radyo, Ayarlar kutuları.
+- **Renkli ana ekran:** Ekranı kaplayan Canlı TV, Filmler, Diziler ve Radyo kutuları; arama, dil ve ayarlar üstteki simgelerde.
 - **SFBETA Aboneliği:** Aboneler yalnızca liste adı, kullanıcı adı ve parola yazarak giriş yapar; sunucu adresi uygulamadan gelir.
 - **Başka liste ya da sunucu:** M3U/M3U8 bağlantısı, cihazdaki M3U dosyası ya da Xtream Codes (sunucu, kullanıcı adı, şifre).
 - **İçerik:** Canlı TV, Filmler, Diziler (sezon ve bölümler) gruplara ayrılmış olarak.

@@ -78,7 +78,7 @@ void main() {
       expect(find.text('IPTV'), findsNothing);
       expect(find.text('İzlemeye başla'), findsNothing);
       final order = [
-        for (final s in const ['Canlı TV', 'Filmler', 'Diziler', 'EPG'])
+        for (final s in const ['Canlı TV', 'Filmler', 'Diziler', 'Radyo'])
           tester.getTopLeft(find.text(s))
       ];
       for (var i = 1; i < order.length; i++) {

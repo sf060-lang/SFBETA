@@ -59,7 +59,7 @@ const guideSections = [
     ]),
     GuideTopic('Yayın rehberi', 'Şimdi ne var, sonra ne var?',
         Icons.event_note_rounded, [
-      'EPG kutusunda kanalların yayın akışını görürsün. Bir kanalın bütün akışı için kanala uzun bas, "Yayın akışı"nı seç.',
+      'Canlı TV\'yi aç, üstteki EPG sekmesinde kanalların yayın akışını görürsün. Bir kanalın bütün akışı için kanala uzun bas, "Yayın akışı"nı seç.',
       'Rehber bilgisi sağlayıcıdan gelir. Bazı kanallarda bilgi olmayabilir.',
       'Rehber hiç görünmüyorsa Ayarlar\'da "Rehberi otomatik yükle"nin açık olduğuna bak.',
     ]),

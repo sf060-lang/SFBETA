@@ -1,5 +1,11 @@
 [
   {
+    "surum": "1.23.0",
+    "degisenler": [
+      "Yeni ana ekran: Canlı TV, Filmler, Diziler ve Radyo ekranı kaplar. Ayarlar üstteki çarkta, EPG Canlı TV içinde."
+    ]
+  },
+  {
     "surum": "1.22.1",
     "degisenler": [
       "Radyolar: kumandada OK artık yıldıza değil radyoya basar.",

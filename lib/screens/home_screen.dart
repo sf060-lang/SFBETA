@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart' hide Text;
 
 import '../l10n/l10n.dart';
@@ -56,21 +58,10 @@ class HomeScreen extends StatelessWidget {
           SfColors.palette[1], () => _openIptv(context, IptvScreen.tabMovies)),
       _Tile('Diziler', Icons.video_library_rounded, '${c.series.length} dizi',
           SfColors.palette[4], () => _openIptv(context, IptvScreen.tabSeries)),
-      _Tile(
-          'EPG',
-          Icons.event_note_rounded,
-          c.hasEpg ? 'Şimdi ve sonra' : 'Yayın akışı',
-          SfColors.palette[2],
-          () => _openIptv(context, IptvScreen.tabGuide)),
       _Tile('Radyo', Icons.radio_rounded, 'Türkiye ve dünya radyoları',
           SfColors.palette[3], () {
         Navigator.push(
             context, MaterialPageRoute(builder: (_) => const RadioScreen()));
-      }),
-      _Tile('Ayarlar', Icons.settings_rounded, 'Kilit, güncelleme, oynatma',
-          SfColors.palette[7], () {
-        Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
       }),
     ];
 
@@ -78,12 +69,13 @@ class HomeScreen extends StatelessWidget {
       body: GradientBackground(
         child: SafeArea(
           child: LayoutBuilder(builder: (context, box) {
-            final width = box.maxWidth.clamp(0.0, 1100.0) - 32;
-            final cols = width > 900 ? 4 : (width > 560 ? 3 : 2);
+            final width = box.maxWidth - 32;
             return Center(
               child: SizedBox(
                 width: width,
                 child: CustomScrollView(
+                  // Büyüyen kutunun kenarı kesilmesin.
+                  clipBehavior: Clip.none,
                   slivers: [
                     SliverToBoxAdapter(child: _header(context, c, width > 680)),
                     SliverToBoxAdapter(child: _expiryWarnings(c)),
@@ -96,22 +88,7 @@ class HomeScreen extends StatelessWidget {
                       SliverToBoxAdapter(child: _appUpdateBanner(context, c)),
                     if (c.updateMessage != null)
                       SliverToBoxAdapter(child: _updateBanner(context, c)),
-                    SliverPadding(
-                      padding: const EdgeInsets.only(top: 12, bottom: 24),
-                      sliver: SliverGrid.count(
-                        crossAxisCount: cols,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: 1.25,
-                        children: [
-                          for (final (i, t) in tiles.indexed)
-                            // Liste varken kumanda ilk kutudan başlasın.
-                            _TileCard(t,
-                                key: ValueKey('kutu:${t.title}:$hasSource'),
-                                autofocus: hasSource && i == 0),
-                        ],
-                      ),
-                    ),
+                    _tiles(tiles, hasSource),
                   ],
                 ),
               ),
@@ -122,43 +99,130 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  /// Bölüm kutuları: üsttekilerden kalan yerin tamamını kaplar. Yer çok
+  /// azsa kutular küçülmez, ekran kayar.
+  Widget _tiles(List<_Tile> tiles, bool hasSource) {
+    const gap = 12.0, bottom = 16.0, least = 130.0;
+    return SliverLayoutBuilder(builder: (context, box) {
+      final width = box.crossAxisExtent;
+      final free = box.viewportMainAxisExtent -
+          box.precedingScrollExtent -
+          gap -
+          bottom;
+      Size tile(int cols) {
+        final rows = (tiles.length / cols).ceil();
+        return Size((width - gap * (cols - 1)) / cols,
+            max(least, (free - gap * (rows - 1)) / rows));
+      }
+
+      // Kutuların kareye en yakın olduğu dizilim: televizyonda yan yana dört,
+      // telefonda ikişer.
+      double off(int cols) => log(tile(cols).aspectRatio).abs();
+      final cols =
+          const [2, 4, 1].reduce((a, b) => off(b) < off(a) ? b : a);
+      final size = tile(cols);
+      return SliverPadding(
+        padding: const EdgeInsets.only(top: gap, bottom: bottom),
+        sliver: SliverGrid.count(
+          crossAxisCount: cols,
+          mainAxisSpacing: gap,
+          crossAxisSpacing: gap,
+          childAspectRatio: size.aspectRatio,
+          children: [
+            for (final (i, t) in tiles.indexed)
+              // Liste varken kumanda ilk kutudan başlasın.
+              _TileCard(t,
+                  key: ValueKey('kutu:${t.title}:$hasSource'),
+                  side: size.shortestSide,
+                  autofocus: hasSource && i == 0),
+          ],
+        ),
+      );
+    });
+  }
+
+  /// Solda ad ve karşılama; sağda saat, altında düğmeler, onların altında
+  /// IPTV bitiş tarihi.
   Widget _header(BuildContext context, IptvController c, bool wide) {
-    const clock = ClockText(style: TextStyle(fontSize: 26));
     final account = c.activeAccount;
     final expiry = account == null ? null : _ExpiryChip(account);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
-      child: Column(children: [
-        _headerRow(context, c, [
-          if (wide)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Row(children: [
+            Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  clock,
-                  if (expiry != null) ...[const SizedBox(height: 4), expiry],
+                  const GradientText('SFBETA',
+                      style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 3)),
+                  Text('${greeting()}, hoş geldin!',
+                      style: const TextStyle(
+                          color: Colors.white70, fontSize: 15)),
                 ],
               ),
             ),
-        ]),
-        // Telefonda başlığın yanında yer kalmadığı için alt satırda.
-        if (!wide)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(children: [
-              clock,
-              const SizedBox(width: 12),
-              Expanded(
-                child: Align(
-                    alignment: Alignment.centerRight,
-                    child: expiry ?? const SizedBox.shrink()),
-              ),
-            ]),
-          ),
-      ]),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(end: 6),
+                  child: ClockText(style: TextStyle(fontSize: 26, height: 1.1)),
+                ),
+                Row(mainAxisSize: MainAxisSize.min, children: _buttons(context, c)),
+                if (wide && expiry != null) ...[
+                  const SizedBox(height: 4),
+                  expiry,
+                ],
+              ],
+            ),
+          ]),
+          // Telefonda adın yanına sığmaz, kendi satırında durur.
+          if (!wide && expiry != null) ...[const SizedBox(height: 6), expiry],
+        ],
+      ),
     );
   }
+
+  List<Widget> _buttons(BuildContext context, IptvController c) => [
+        for (final (tip, icon, onTap) in [
+          if (c.active != null)
+            (
+              'Ara',
+              Icons.search_rounded,
+              () {
+                Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const SearchScreen()));
+              }
+            ),
+          (
+            'Dil',
+            Icons.language_rounded,
+            () {
+              chooseLanguage(context);
+            }
+          ),
+          (
+            'Ayarlar',
+            Icons.settings_rounded,
+            () {
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()));
+            }
+          ),
+        ])
+          IconButton(
+            style: tvIconStyle,
+            tooltip: tr(tip),
+            icon: Icon(icon, size: 28),
+            onPressed: onTap,
+          ),
+      ];
 
   /// Süresi 7 günden az kalan her kaynak için bir uyarı.
   Widget _expiryWarnings(IptvController c) {
@@ -203,51 +267,6 @@ class HomeScreen extends StatelessWidget {
   static Color _expiryColor(AccountInfo a, DateTime now) => a.isExpired(now)
       ? Colors.redAccent
       : (a.needsWarning(now) ? SfColors.yellow : SfColors.green);
-
-  Widget _headerRow(
-      BuildContext context, IptvController c, List<Widget> corner) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const GradientText('SFBETA',
-                  style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 3)),
-              Text('${greeting()}, hoş geldin!',
-                  style:
-                      const TextStyle(color: Colors.white70, fontSize: 15)),
-            ],
-          ),
-        ),
-        ...corner,
-        if (c.active != null)
-          IconButton(
-            style: tvIconStyle,
-            tooltip: tr('Ara'),
-            icon: const Icon(Icons.search_rounded, size: 28),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SearchScreen())),
-          ),
-        IconButton(
-          style: tvIconStyle,
-          tooltip: tr('Dil'),
-          icon: const Icon(Icons.language_rounded, size: 28),
-          onPressed: () => chooseLanguage(context),
-        ),
-        IconButton(
-          style: tvIconStyle,
-          tooltip: tr('Ayarlar'),
-          icon: const Icon(Icons.settings_rounded, size: 28),
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen())),
-        ),
-      ],
-    );
-  }
 
   /// Henüz liste yokken görünen ekleme kutusu.
   Widget _addListCard(BuildContext context) {
@@ -390,7 +409,11 @@ class _Tile {
 class _TileCard extends StatefulWidget {
   final _Tile t;
   final bool autofocus;
-  const _TileCard(this.t, {super.key, this.autofocus = false});
+
+  /// Kutunun kısa kenarı; simge ve yazılar buna göre büyür.
+  final double side;
+  const _TileCard(this.t,
+      {super.key, required this.side, this.autofocus = false});
 
   @override
   State<_TileCard> createState() => _TileCardState();
@@ -402,8 +425,9 @@ class _TileCardState extends State<_TileCard> {
   @override
   Widget build(BuildContext context) {
     final t = widget.t;
+    final k = (widget.side / 140).clamp(1.0, 2.0);
     return AnimatedScale(
-      scale: _focused ? 1.05 : 1.0,
+      scale: _focused ? 1.03 : 1.0,
       duration: const Duration(milliseconds: 150),
       child: Material(
         color: Colors.transparent,
@@ -428,7 +452,7 @@ class _TileCardState extends State<_TileCard> {
                   color: _focused ? Colors.white : Colors.transparent,
                   width: 3),
             ),
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(12 * k),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -436,10 +460,10 @@ class _TileCardState extends State<_TileCard> {
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12 * k),
                   ),
-                  padding: const EdgeInsets.all(8),
-                  child: Icon(t.icon, color: Colors.white, size: 26),
+                  padding: EdgeInsets.all(8 * k),
+                  child: Icon(t.icon, color: Colors.white, size: 28 * k),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -448,15 +472,15 @@ class _TileCardState extends State<_TileCard> {
                     Text(t.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 17,
+                        style: TextStyle(
+                            fontSize: 17 * k,
                             fontWeight: FontWeight.w800,
                             color: Colors.white)),
                     Text(t.subtitle,
-                        maxLines: 1,
+                        maxLines: widget.side > 170 ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 12)),
+                        style: TextStyle(
+                            color: Colors.white70, fontSize: 12 + 3 * (k - 1))),
                   ],
                 ),
               ],
