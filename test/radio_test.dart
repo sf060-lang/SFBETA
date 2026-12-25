@@ -16,7 +16,9 @@ class _FakeOutput extends RadioOutput {
   final opened = <String>[];
   int stops = 0;
   @override
-  Future<void> open(String url) async => opened.add(url);
+  Future<void> open(String url,
+          {Map<String, String> headers = const {}}) async =>
+      opened.add(url);
   @override
   Future<void> stop() async => stops++;
   @override

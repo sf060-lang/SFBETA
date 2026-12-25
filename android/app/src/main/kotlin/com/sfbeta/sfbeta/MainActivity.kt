@@ -19,8 +19,14 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         nativePlayers?.releaseAll()
         nativePlayers = null
+        RadioService.commands = null
+        RadioService.hide(applicationContext)
         super.cleanUpFlutterEngine(flutterEngine)
     }
+
+    /** Radyo çalarken geri tuşu uygulamayı kapatmaz, arkaya alır. */
+    override fun popSystemNavigator(): Boolean =
+        if (RadioService.active) moveTaskToBack(true) else super.popSystemNavigator()
 
     /** Televizyonda önce TV arayüzü aranır. Uygulama kurulu değilse null. */
     private fun launchIntent(name: String?): Intent? =
@@ -35,6 +41,26 @@ class MainActivity : FlutterActivity() {
             flutterEngine.renderer,
             flutterEngine.dartExecutor.binaryMessenger
         )
+        val radio = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sfbeta/radio")
+        RadioService.commands = { radio.invokeMethod(it, null) }
+        radio.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "show" -> {
+                    RadioService.show(
+                        applicationContext,
+                        call.argument<String>("title") ?: "",
+                        call.argument<String>("text") ?: "",
+                        call.argument<String>("state") ?: "paused"
+                    )
+                    result.success(null)
+                }
+                "hide" -> {
+                    RadioService.hide(applicationContext)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sfbeta/apps")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

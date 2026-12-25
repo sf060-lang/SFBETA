@@ -174,7 +174,10 @@ class _RadioScreenState extends State<RadioScreen> {
               maxCrossAxisExtent: 420, mainAxisExtent: 88),
           itemCount: items.length,
           itemBuilder: (context, i) => _StationCard(
-              key: ValueKey(items[i].id), radio: _radio, station: items[i]),
+              key: ValueKey(items[i].id),
+              radio: _radio,
+              station: items[i],
+              queue: items),
         ),
       ),
       SliverToBoxAdapter(
@@ -218,7 +221,12 @@ class _RadioScreenState extends State<RadioScreen> {
 class _StationCard extends StatelessWidget {
   final RadioController radio;
   final RadioStation station;
-  const _StationCard({super.key, required this.radio, required this.station});
+  final List<RadioStation> queue;
+  const _StationCard(
+      {super.key,
+      required this.radio,
+      required this.station,
+      required this.queue});
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +242,7 @@ class _StationCard extends StatelessWidget {
       margin: const EdgeInsets.all(4),
       onTap: () => active && radio.status != RadioStatus.failed
           ? radio.stop()
-          : radio.play(s),
+          : radio.play(s, queue: queue, keepTrying: false),
       onLongPress: () => radio.toggleFavorite(s),
       builder: (context, _) => Row(children: [
         ClipRRect(

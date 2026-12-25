@@ -658,4 +658,14 @@ Radyo, ana ekrana dönünce de çalar. Kanal, film ya da dizi açınca susar. Ra
 Yeni Radyo bölümü: Türkiye'den ve dünyadan ücretsiz internet radyoları.|New Radio section: free internet stations from Türkiye and around the world.|Neuer Bereich Radio: kostenlose Internetradios aus der Türkei und aller Welt.|Nouvelle rubrique Radio : radios Internet gratuites de Turquie et du monde.|قسم الراديو الجديد: إذاعات إنترنت مجانية من تركيا والعالم.|Новый раздел «Радио»: бесплатные интернет-станции Турции и всего мира.
 Yeni diller: Fransızca, Arapça ve Rusça.|New languages: French, Arabic and Russian.|Neue Sprachen: Französisch, Arabisch und Russisch.|Nouvelles langues : français, arabe et russe.|لغات جديدة: الفرنسية والعربية والروسية.|Новые языки: французский, арабский и русский.
 Ana ekrandaki duyurular seçtiğin dilde görünür.|Announcements on the home screen appear in your language.|Mitteilungen auf der Startseite erscheinen in deiner Sprache.|Les annonces de l'accueil s'affichent dans votre langue.|تظهر إعلانات الصفحة الرئيسية بلغتك المختارة.|Объявления на главном экране показываются на выбранном языке.
+Araç Modu|Car mode|Automodus|Mode voiture|وضع السيارة|Режим для авто
+Radyo ve TV sesi, büyük düğmeler|Radio and TV audio, large buttons|Radio und TV-Ton, große Tasten|Radio et son TV, gros boutons|الراديو وصوت التلفاز بأزرار كبيرة|Радио и звук ТВ, большие кнопки
+TV (ses)|TV (audio)|TV (Ton)|TV (son)|التلفاز (صوت)|ТВ (звук)
+Kanal grubu|Channel group|Sendergruppe|Groupe de chaînes|مجموعة القنوات|Группа каналов
+Önceki yayın|Previous station|Vorheriger Sender|Station précédente|المحطة السابقة|Предыдущая станция
+Sonraki yayın|Next station|Nächster Sender|Station suivante|المحطة التالية|Следующая станция
+Bağlanılıyor...|Connecting...|Verbindung wird hergestellt...|Connexion...|جارٍ الاتصال...|Подключение...
+Bağlantı koptu, yeniden deneniyor...|Connection lost, retrying...|Verbindung verloren, neuer Versuch...|Connexion perdue, nouvelle tentative...|انقطع الاتصال، جارٍ إعادة المحاولة...|Связь потеряна, повторяем...
+Dinlemek için bir yayın seç|Choose something to listen to|Wähle etwas zum Hören|Choisissez une station à écouter|اختر محطة للاستماع|Выберите, что слушать
+TV kanalları için önce ana ekrandan IPTV listeni ekle.|For TV channels, first add your IPTV list on the home screen.|Füge für TV-Sender zuerst auf der Startseite deine IPTV-Liste hinzu.|Pour les chaînes TV, ajoutez d'abord votre liste IPTV depuis l'accueil.|لقنوات التلفاز أضف أولًا قائمة IPTV من الشاشة الرئيسية.|Для ТВ-каналов сначала добавьте список IPTV на главном экране.
 ''';

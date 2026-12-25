@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/models.dart';
+
 /// İnternetten ücretsiz yayın yapan bir radyo.
 class RadioStation {
   final String id;
@@ -14,6 +16,12 @@ class RadioStation {
   final String tags;
   final int bitrate;
 
+  /// Yayının istediği HTTP başlıkları (IPTV kanalları için).
+  final Map<String, String> headers;
+
+  /// Yalnızca sesi dinlenen bir TV kanalı mı?
+  final bool channel;
+
   const RadioStation({
     required this.id,
     required this.name,
@@ -22,7 +30,21 @@ class RadioStation {
     this.country = '',
     this.tags = '',
     this.bitrate = 0,
-  });
+    this.headers = const {},
+  }) : channel = false;
+
+  /// TV kanalı; yalnızca sesi çalınır. Radyo favorilerine kaydedilmez, çünkü
+  /// adresi abonelik bilgisi içerir.
+  RadioStation.fromChannel(MediaItem item, {required String userAgent})
+      : id = item.favKey,
+        name = item.name,
+        url = item.url,
+        logo = item.logo,
+        country = '',
+        tags = item.group,
+        bitrate = 0,
+        headers = {'User-Agent': userAgent, ...item.headers},
+        channel = true;
 
   /// Radio Browser kaydını ya da cihazda saklanan favoriyi okur; oynatılacak
   /// adresi olmayan kayıtlar null döner.

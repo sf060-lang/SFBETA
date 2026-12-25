@@ -11,6 +11,7 @@ import '../widgets/radio_bar.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/language_dialog.dart';
+import 'car_screen.dart';
 import 'iptv_screen.dart';
 import 'new_items_screen.dart';
 import 'radio_screen.dart';
@@ -66,6 +67,11 @@ class HomeScreen extends StatelessWidget {
           SfColors.palette[3], () {
         Navigator.push(
             context, MaterialPageRoute(builder: (_) => const RadioScreen()));
+      }),
+      _Tile('Araç Modu', Icons.directions_car_rounded,
+          'Radyo ve TV sesi, büyük düğmeler', SfColors.palette[5], () {
+        Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const CarScreen()));
       }),
       _Tile('Ayarlar', Icons.settings_rounded, 'Kilit, güncelleme, oynatma',
           SfColors.palette[7], () {

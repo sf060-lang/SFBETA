@@ -1,0 +1,52 @@
+# Araç Modu denemesi: yalnızca arac-modu dalında derler. Release'e hiçbir şey
+# eklemez; APK, Actions sayfasındaki dosyalardan indirilir.
+name: Araç Modu denemesi
+
+on:
+  push:
+    branches: [arac-modu]
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+  # Yayındaki 1.22.0 ile aynı yapı numarası: üstüne kurulur, sonraki resmi
+  # sürüm de bunun üstüne kurulabilir.
+  YAPI: '41'
+
+jobs:
+  deneme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/sunucu-adresi
+        with:
+          adres: ${{ secrets.SFBETA_SERVER }}
+          altyazi: ${{ secrets.SFBETA_ALTYAZI }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --dart-define=SFBETA_SERVER=http://sunucu.example:80
+      # Yayındaki sürümle aynı imza; yoksa üstüne kurulamaz.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sfbeta-imza-anahtari-v1
+          fail-on-cache-miss: true
+      - run: flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=sunucu.json --build-number=$YAPI
+      - run: |
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk out/SFBETA-arac-modu.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SFBETA-arac-modu
+          path: out/SFBETA-arac-modu.apk
+          retention-days: 14

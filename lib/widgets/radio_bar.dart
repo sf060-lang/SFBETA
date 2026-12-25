@@ -16,6 +16,7 @@ class RadioBar extends StatelessWidget {
           final s = radio.current;
           if (s == null) return const SizedBox.shrink();
           final failed = radio.status == RadioStatus.failed;
+          final paused = radio.status == RadioStatus.paused;
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 6),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -49,7 +50,9 @@ class RadioBar extends StatelessWidget {
                     Text(
                         switch (radio.status) {
                           RadioStatus.connecting => 'Radyoya bağlanılıyor...',
-                          RadioStatus.playing => 'Radyo çalıyor',
+                          RadioStatus.playing =>
+                            s.channel ? 'Oynatılıyor' : 'Radyo çalıyor',
+                          RadioStatus.paused => 'Duraklatıldı',
                           RadioStatus.failed =>
                             'Bu radyo şu an açılamıyor. Başka bir radyo dene.',
                         },
@@ -59,12 +62,14 @@ class RadioBar extends StatelessWidget {
                   ],
                 ),
               ),
-              if (failed)
+              if (failed || paused)
                 IconButton(
                   style: tvIconStyle,
-                  tooltip: tr('Tekrar dene'),
-                  icon: const Icon(Icons.refresh_rounded, size: 28),
-                  onPressed: () => radio.play(s),
+                  tooltip: tr(paused ? 'Oynat' : 'Tekrar dene'),
+                  icon: Icon(
+                      paused ? Icons.play_arrow_rounded : Icons.refresh_rounded,
+                      size: 28),
+                  onPressed: radio.resume,
                 ),
               IconButton(
                 style: tvIconStyle,
