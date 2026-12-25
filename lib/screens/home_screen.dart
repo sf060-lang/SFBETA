@@ -108,7 +108,8 @@ class HomeScreen extends StatelessWidget {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: 1.25,
+                        // Haritanın yanındaki dar ekranda yazılar sığsın.
+                        childAspectRatio: width < 330 ? 1.0 : 1.25,
                         children: [
                           for (final (i, t) in tiles.indexed)
                             // Liste varken kumanda ilk kutudan başlasın.
