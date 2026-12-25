@@ -83,7 +83,9 @@ void main() {
       ];
       for (var i = 1; i < order.length; i++) {
         final a = order[i - 1], b = order[i];
-        expect(b.dy > a.dy || (b.dy == a.dy && b.dx > a.dx), isTrue);
+        // Seçili kutu hafif büyüdüğü için aynı satırda birkaç piksel oynar.
+        final sameRow = (b.dy - a.dy).abs() < 20;
+        expect(sameRow ? b.dx > a.dx : b.dy > a.dy, isTrue);
       }
 
       await tester.tap(find.text('Canlı TV'));
