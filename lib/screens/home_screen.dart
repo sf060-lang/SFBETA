@@ -12,12 +12,11 @@ import '../widgets/weather_card.dart';
 import '../widgets/language_dialog.dart';
 import 'iptv_screen.dart';
 import 'new_items_screen.dart';
-import 'pick_watch_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'sources_screen.dart';
 
-/// Ana ekran: karşılama, IPTV bölümü ve hızlı geçiş kutuları.
+/// Ana ekran: karşılama ve bölüm kutuları.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -44,37 +43,23 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = IptvScope.of(context);
+    final hasSource = c.active != null;
     final tiles = [
-      _Tile('Canlı TV', Icons.live_tv_rounded, '${c.live.length} kanal',
-          SfColors.palette[0], () => _openIptv(context, IptvScreen.tabLive)),
       _Tile(
-          'Rehber',
-          Icons.event_note_rounded,
-          c.hasEpg ? 'Şimdi ve sonra' : 'Yayın akışı',
-          SfColors.palette[2],
-          () => _openIptv(context, IptvScreen.tabGuide)),
+          'Canlı TV',
+          Icons.live_tv_rounded,
+          c.loading ? 'Kanallar yükleniyor...' : '${c.live.length} kanal',
+          SfColors.palette[0], () => _openIptv(context, IptvScreen.tabLive)),
       _Tile('Filmler', Icons.movie_rounded, '${c.movies.length} film',
           SfColors.palette[1], () => _openIptv(context, IptvScreen.tabMovies)),
       _Tile('Diziler', Icons.video_library_rounded, '${c.series.length} dizi',
           SfColors.palette[4], () => _openIptv(context, IptvScreen.tabSeries)),
-      _Tile('Favoriler', Icons.star_rounded, '${c.favoriteItems.length} içerik',
-          SfColors.palette[5], () => _openIptv(context, IptvScreen.tabFav)),
       _Tile(
-          'Listelerim',
-          Icons.queue_music_rounded,
-          '${c.customLists.length} liste',
-          SfColors.palette[3],
-          () => _openIptv(context, IptvScreen.tabLists)),
-      _Tile('Kaynaklar', Icons.dns_rounded, '${c.sources.length} kaynak',
-          SfColors.palette[6], () {
-        Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const SourcesScreen()));
-      }),
-      _Tile('SEÇ İZLE', Icons.local_movies_rounded, 'Ücretsiz klasik filmler',
-          SfColors.palette[4], () {
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const PickWatchScreen()));
-      }),
+          'EPG',
+          Icons.event_note_rounded,
+          c.hasEpg ? 'Şimdi ve sonra' : 'Yayın akışı',
+          SfColors.palette[2],
+          () => _openIptv(context, IptvScreen.tabGuide)),
       _Tile('Ayarlar', Icons.settings_rounded, 'Kilit, güncelleme, oynatma',
           SfColors.palette[7], () {
         Navigator.push(
@@ -97,7 +82,8 @@ class HomeScreen extends StatelessWidget {
                     SliverToBoxAdapter(child: _expiryWarnings(c)),
                     SliverToBoxAdapter(child: _announcements(c)),
                     SliverToBoxAdapter(child: WeatherCard(weather: c.weather)),
-                    SliverToBoxAdapter(child: _hero(context, c)),
+                    if (!hasSource)
+                      SliverToBoxAdapter(child: _addListCard(context)),
                     if (c.availableUpdate != null)
                       SliverToBoxAdapter(child: _appUpdateBanner(context, c)),
                     if (c.updateMessage != null)
@@ -109,7 +95,13 @@ class HomeScreen extends StatelessWidget {
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
                         childAspectRatio: 1.25,
-                        children: [for (final t in tiles) _TileCard(t)],
+                        children: [
+                          for (final (i, t) in tiles.indexed)
+                            // Liste varken kumanda ilk kutudan başlasın.
+                            _TileCard(t,
+                                key: ValueKey('kutu:${t.title}:$hasSource'),
+                                autofocus: hasSource && i == 0),
+                        ],
                       ),
                     ),
                   ],
@@ -249,73 +241,36 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _hero(BuildContext context, IptvController c) {
-    final hasSource = c.active != null;
+  /// Henüz liste yokken görünen ekleme kutusu.
+  Widget _addListCard(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         gradient: SfColors.brand,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-              color: SfColors.pink.withValues(alpha: 0.35),
-              blurRadius: 24,
-              offset: const Offset(0, 10)),
-        ],
       ),
       padding: const EdgeInsets.all(22),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('IPTV',
-                    style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white)),
-                const SizedBox(height: 4),
-                Text(
-                  !hasSource
-                      ? 'Başlamak için kendi IPTV listeni ekle.'
-                      : c.loading
-                          ? 'Kanallar yükleniyor...'
-                          : '${c.active!.name} · ${c.live.length} canlı kanal',
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
-                ),
-                if (hasSource && c.lastRefresh != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      c.refreshingInBackground
-                          ? 'Liste güncelleniyor...'
-                          : 'Son güncelleme: ${_when(c.lastRefresh!)}',
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ),
-                const SizedBox(height: 14),
-                FilledButton.icon(
-                  autofocus: true,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: SfColors.purple,
-                    side: const BorderSide(color: Colors.transparent, width: 3),
-                  ).copyWith(
-                    side: WidgetStateProperty.resolveWith((st) =>
-                        st.contains(WidgetState.focused)
-                            ? const BorderSide(color: SfColors.yellow, width: 4)
-                            : null),
-                  ),
-                  onPressed: () => _openIptv(context, IptvScreen.tabLive),
-                  icon: Icon(hasSource ? Icons.play_arrow_rounded : Icons.add),
-                  label: Text(hasSource ? 'İzlemeye başla' : 'Liste ekle'),
-                ),
-              ],
+          const Text('Başlamak için kendi IPTV listeni ekle.',
+              style: TextStyle(color: Colors.white, fontSize: 15)),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            autofocus: true,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: SfColors.purple,
+              side: const BorderSide(color: Colors.transparent, width: 3),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((st) =>
+                  st.contains(WidgetState.focused)
+                      ? const BorderSide(color: SfColors.yellow, width: 4)
+                      : null),
             ),
+            onPressed: () => _openIptv(context, IptvScreen.tabLive),
+            icon: const Icon(Icons.add),
+            label: const Text('Liste ekle'),
           ),
-          const Icon(Icons.connected_tv_rounded,
-              size: 84, color: Colors.white24),
         ],
       ),
     );
@@ -385,14 +340,6 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-
-  static String _when(DateTime t) {
-    final now = DateTime.now();
-    final sameDay =
-        t.year == now.year && t.month == now.month && t.day == now.day;
-    final time = hm(t.toUtc());
-    return sameDay ? 'bugün $time' : '${t.day}.${t.month}.${t.year} $time';
-  }
 }
 
 /// Köşedeki IPTV bitiş tarihi.
@@ -434,7 +381,8 @@ class _Tile {
 
 class _TileCard extends StatefulWidget {
   final _Tile t;
-  const _TileCard(this.t);
+  final bool autofocus;
+  const _TileCard(this.t, {super.key, this.autofocus = false});
 
   @override
   State<_TileCard> createState() => _TileCardState();
@@ -453,6 +401,7 @@ class _TileCardState extends State<_TileCard> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
+          autofocus: widget.autofocus,
           onTap: t.onTap,
           onFocusChange: (f) => setState(() => _focused = f),
           focusColor: Colors.white.withValues(alpha: 0.15),

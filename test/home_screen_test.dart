@@ -14,7 +14,7 @@ final _host = Uri.parse(IptvSource.subscriptionServer).host;
 void main() {
   test('sunucu adresi derlemeden gelir', () => expect(_host, isNotEmpty));
 
-  testWidgets('ana ekranda IPTV bölümü var, liste ekleme açılır',
+  testWidgets('liste yokken ana ekranda liste ekleme açılır',
       (tester) async {
     tester.view.physicalSize = const Size(1000, 1400);
     tester.view.devicePixelRatio = 1;
@@ -23,10 +23,12 @@ void main() {
     await c.init();
     await tester.pumpWidget(SfBetaApp(controller: c));
     expect(find.text('SFBETA'), findsOneWidget);
-    expect(find.text('IPTV'), findsOneWidget);
+    expect(find.text('IPTV'), findsNothing);
     expect(find.text('Başlamak için kendi IPTV listeni ekle.'), findsOneWidget);
     expect(find.text('Ayarlar'), findsOneWidget);
-    expect(find.text('Listelerim'), findsOneWidget);
+    for (final t in const ['Favoriler', 'Listelerim', 'Kaynaklar', 'SEÇ İZLE']) {
+      expect(find.text(t), findsNothing);
+    }
 
     await tester.tap(find.text('Liste ekle').first);
     await tester.pumpAndSettle();
@@ -73,6 +75,18 @@ void main() {
     // Aynı başlığın kutucukları yan yana durur.
     expect(tester.getTopLeft(find.byKey(const ValueKey('ayar:Kaynaklar'))).dy,
         tester.getTopLeft(find.byKey(const ValueKey('ayar:Yeni liste ekle'))).dy);
+  });
+
+  testWidgets('SEÇ İZLE Ayarlar\'da durur', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = IptvController(MemoryStorage());
+    await c.init();
+    await tester.pumpWidget(SfBetaApp(controller: c));
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+    expect(find.text('SEÇ İZLE'), findsOneWidget);
   });
 
   testWidgets('Ayarlar ekranı açılır ve biçim değişir', (tester) async {

@@ -55,17 +55,17 @@ const guideSections = [
         Icons.star_rounded, [
       'Kanalın yanındaki yıldıza basınca kanal Favoriler\'e eklenir. Bir daha basınca çıkar.',
       'Film ve dizide kutucuğa uzun bas, "Favorilere ekle"yi seç.',
-      'Kendi listeni yapmak için kanala uzun bas, "Listeye ekle"yi, sonra "Yeni liste oluştur"u seç. Listelerin "Listelerim" kutusunda durur.',
+      'Kendi listeni yapmak için kanala uzun bas, "Listeye ekle"yi, sonra "Yeni liste oluştur"u seç. Favorilerin ve listelerin, Canlı TV\'yi açınca üstteki sekmelerde durur.',
     ]),
     GuideTopic('Yayın rehberi', 'Şimdi ne var, sonra ne var?',
         Icons.event_note_rounded, [
-      'Rehber kutusunda kanalların yayın akışını görürsün. Bir kanalın bütün akışı için kanala uzun bas, "Yayın akışı"nı seç.',
+      'EPG kutusunda kanalların yayın akışını görürsün. Bir kanalın bütün akışı için kanala uzun bas, "Yayın akışı"nı seç.',
       'Rehber bilgisi sağlayıcıdan gelir. Bazı kanallarda bilgi olmayabilir.',
       'Rehber hiç görünmüyorsa Ayarlar\'da "Rehberi otomatik yükle"nin açık olduğuna bak.',
     ]),
     GuideTopic('SEÇ İZLE', 'Ücretsiz filmler ve resmî platformlar',
         Icons.local_movies_rounded, [
-      'Ana ekranda SEÇ İZLE kutusuna bas. Bu bölüm için IPTV aboneliği gerekmez.',
+      'Ayarlar\'da SEÇ İZLE kutucuğuna bas. Bu bölüm için IPTV aboneliği gerekmez.',
       '"Ücretsiz izle" altındaki filmler SFBETA\'da oynar. Bunlar çoğunlukla eski ve yabancı dilde filmlerdir.',
       'Yeni bir film için adını yaz ve bir platform seç. Platform kendi uygulamasında ya da tarayıcıda açılır; bazıları üyelik ister.',
     ]),

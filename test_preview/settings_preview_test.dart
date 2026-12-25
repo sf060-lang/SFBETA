@@ -132,7 +132,7 @@ void main() {
     await c.init();
     await t.pumpWidget(SfBetaApp(controller: c));
     await t.pumpAndSettle();
-    await t.tap(find.text('İzlemeye başla'));
+    await t.tap(find.text('Canlı TV'));
     await t.pumpAndSettle();
     await t.tap(find.text('XXX Adult').first);
     await t.pumpAndSettle();

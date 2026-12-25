@@ -45,7 +45,6 @@ Günaydın|Good morning|Guten Morgen
 İyi akşamlar|Good evening|Guten Abend
 Canlı TV|Live TV|Live-TV
 {n} kanal|{n} channels|{n} Sender
-Rehber|TV guide|Programm
 Şimdi ve sonra|Now and next|Jetzt und danach
 Yayın akışı|Schedule|Programmübersicht
 Filmler|Movies|Filme
@@ -70,7 +69,6 @@ Kanallar yükleniyor...|Loading channels...|Sender werden geladen...
 {n} canlı kanal|{n} live channels|{n} Live-Sender
 Liste güncelleniyor...|Updating list...|Liste wird aktualisiert...
 Son güncelleme: {}|Last updated: {}|Zuletzt aktualisiert: {}
-İzlemeye başla|Start watching|Jetzt ansehen
 Liste ekle|Add list|Liste hinzufügen
 Yeni sürüm hazır: {}|New version ready: {}|Neue Version verfügbar: {}
 Yüklü sürüm: {}|Installed version: {}|Installierte Version: {}
@@ -455,9 +453,9 @@ Favoriler ve kendi listelerin|Favorites and your own lists
 Sevdiğin kanalları toplama|Collecting the channels you like
 Kanalın yanındaki yıldıza basınca kanal Favoriler'e eklenir. Bir daha basınca çıkar.|Press the star next to a channel to add it to Favorites. Press it again to remove it.
 Film ve dizide kutucuğa uzun bas, "Favorilere ekle"yi seç.|For movies and series, long-press the box and choose "Add to favorites".
-Kendi listeni yapmak için kanala uzun bas, "Listeye ekle"yi, sonra "Yeni liste oluştur"u seç. Listelerin "Listelerim" kutusunda durur.|To make your own list, long-press a channel, choose "Add to list" and then "Create new list". Your lists are in the "My lists" box.
+Kendi listeni yapmak için kanala uzun bas, "Listeye ekle"yi, sonra "Yeni liste oluştur"u seç. Favorilerin ve listelerin, Canlı TV'yi açınca üstteki sekmelerde durur.|To make your own list, long-press a channel, choose "Add to list" and then "Create new list". Your favorites and lists are in the tabs at the top after you open Live TV.
 Şimdi ne var, sonra ne var?|What is on now and next?
-Rehber kutusunda kanalların yayın akışını görürsün. Bir kanalın bütün akışı için kanala uzun bas, "Yayın akışı"nı seç.|The TV guide box shows the schedule of the channels. For a channel's full schedule, long-press it and choose "Schedule".
+EPG kutusunda kanalların yayın akışını görürsün. Bir kanalın bütün akışı için kanala uzun bas, "Yayın akışı"nı seç.|The EPG box shows the schedule of the channels. For a channel's full schedule, long-press it and choose "Schedule".
 Rehber bilgisi sağlayıcıdan gelir. Bazı kanallarda bilgi olmayabilir.|Guide information comes from the provider. Some channels may have none.
 Rehber hiç görünmüyorsa Ayarlar'da "Rehberi otomatik yükle"nin açık olduğuna bak.|If the guide never appears, check in Settings that "Load the guide automatically" is on.
 Kanalları şifreyle gizleme|Hiding channels with a PIN
@@ -607,7 +605,7 @@ Film oynarken aşağı oka bas, dişli simgesine gel ve OK'e bas. Telefonda ekra
 "Ses dili", yayının içindeki sesleri gösterir. Yayında olmayan bir dil sonradan indirilemez.|"Audio language" shows the audio tracks inside the stream. A language that is not in the stream cannot be downloaded.
 "Altyazı ara ve indir" ile film adını ve dili seçip altyazı indirebilirsin. Yazı sesle uyuşmazsa aynı yerden yarım saniye öne al ya da geciktir.|With "Find and download subtitles" you can choose the movie name and language and download subtitles. If they do not match the audio, move them half a second earlier or later in the same place.
 Ücretsiz filmler ve resmî platformlar|Free movies and official platforms
-Ana ekranda SEÇ İZLE kutusuna bas. Bu bölüm için IPTV aboneliği gerekmez.|Press the PICK & WATCH box on the home screen. You do not need an IPTV subscription for it.
+Ayarlar'da SEÇ İZLE kutucuğuna bas. Bu bölüm için IPTV aboneliği gerekmez.|Press the PICK & WATCH box in Settings. You do not need an IPTV subscription for it.
 "Ücretsiz izle" altındaki filmler SFBETA'da oynar. Bunlar çoğunlukla eski ve yabancı dilde filmlerdir.|Movies under "Watch for free" play inside SFBETA. They are mostly old movies in foreign languages.
 Yeni bir film için adını yaz ve bir platform seç. Platform kendi uygulamasında ya da tarayıcıda açılır; bazıları üyelik ister.|For a new movie, type its name and choose a platform. It opens in its own app or in the browser; some need a subscription.
 Uygulama dili|App language
@@ -637,4 +635,7 @@ Yetişkin kanalları şifreyle gizlenir. En az 4 rakamlı bir şifre belirle.|Ad
 Yalnızca sağlayıcın isterse değiştir.|Change this only if your provider asks for it.|Nur ändern, wenn dein Anbieter es verlangt.
 İnternetin yavaşsa süreyi uzat.|Increase this if your internet is slow.|Bei langsamem Internet erhöhen.
 Oynatma ayarları sıfırlandı.|Playback settings were reset.|Wiedergabe-Einstellungen zurückgesetzt.
+Ana ekrandaki büyük IPTV kutusu kaldırıldı; bölümler hemen görünür.|The large IPTV box on the home screen is gone; the sections show right away.|Das große IPTV-Feld auf der Startseite ist weg; die Bereiche sind sofort sichtbar.
+Yeni sıra: Canlı TV, Filmler, Diziler, EPG. Rehber bölümünün adı artık EPG.|New order: Live TV, Movies, Series, EPG. The TV guide section is now called EPG.|Neue Reihenfolge: Live-TV, Filme, Serien, EPG. Der Bereich Programm heißt jetzt EPG.
+Favoriler ve Listelerim, Canlı TV'yi açınca üstteki sekmelerde; Kaynaklar ve SEÇ İZLE, Ayarlar'da.|Favorites and My lists are in the tabs at the top after you open Live TV; Sources and PICK & WATCH are in Settings.|Favoriten und Meine Listen sind in den Tabs oben, wenn du Live-TV öffnest; Quellen und WÄHL & SCHAU sind in den Einstellungen.
 ''';

@@ -17,12 +17,12 @@ import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'sources_screen.dart';
 
-/// IPTV bölümü: Canlı TV, Rehber, Filmler, Diziler, Favoriler, Listelerim.
+/// IPTV bölümü: Canlı TV, Filmler, Diziler, EPG, Favoriler, Listelerim.
 class IptvScreen extends StatelessWidget {
   static const tabLive = 0,
-      tabGuide = 1,
-      tabMovies = 2,
-      tabSeries = 3,
+      tabMovies = 1,
+      tabSeries = 2,
+      tabGuide = 3,
       tabFav = 4,
       tabLists = 5;
 
@@ -105,15 +105,15 @@ class IptvScreen extends StatelessWidget {
               Tab(
                   icon: const Icon(Icons.live_tv_rounded, size: 20),
                   text: 'Canlı TV (${c.live.length})'),
-              const Tab(
-                  icon: Icon(Icons.event_note_rounded, size: 20),
-                  text: 'Rehber'),
               Tab(
                   icon: const Icon(Icons.movie_rounded, size: 20),
                   text: 'Filmler (${c.movies.length})'),
               Tab(
                   icon: const Icon(Icons.video_library_rounded, size: 20),
                   text: 'Diziler (${c.series.length})'),
+              const Tab(
+                  icon: Icon(Icons.event_note_rounded, size: 20),
+                  text: 'EPG'),
               Tab(
                   icon: const Icon(Icons.star_rounded, size: 20),
                   text: 'Favoriler (${c.favoriteItems.length})'),
@@ -141,9 +141,9 @@ class IptvScreen extends StatelessWidget {
                   : const TabBarView(
                       children: [
                         _GroupsView(type: ContentType.live),
-                        GuideView(),
                         _GroupsView(type: ContentType.movie),
                         _GroupsView(type: ContentType.series),
+                        GuideView(),
                         _FavoritesView(),
                         CustomListsView(),
                       ],

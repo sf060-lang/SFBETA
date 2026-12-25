@@ -13,6 +13,7 @@ import '../widgets/language_dialog.dart';
 import 'guide_screen.dart';
 import 'sources_screen.dart';
 import 'new_items_screen.dart';
+import 'pick_watch_screen.dart';
 import 'speed_test_screen.dart';
 import 'vpn_screen.dart';
 import 'whats_new_screen.dart';
@@ -266,6 +267,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _Tile('Yenilikler', Icons.auto_awesome_rounded,
             () => WhatsNewScreen.openAll(context),
             value: 'Sürümlerde neler değişti?'),
+        _Tile('SEÇ İZLE', Icons.local_movies_rounded,
+            () => _push(const PickWatchScreen()),
+            value: 'Ücretsiz klasik filmler'),
         _Tile('Uygulama sürümü', Icons.system_update_rounded,
             () => _checkUpdate(c),
             value: c.checkingUpdate

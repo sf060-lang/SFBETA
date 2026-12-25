@@ -1,5 +1,13 @@
 [
   {
+    "surum": "1.21.0",
+    "degisenler": [
+      "Ana ekrandaki büyük IPTV kutusu kaldırıldı; bölümler hemen görünür.",
+      "Yeni sıra: Canlı TV, Filmler, Diziler, EPG. Rehber bölümünün adı artık EPG.",
+      "Favoriler ve Listelerim, Canlı TV'yi açınca üstteki sekmelerde; Kaynaklar ve SEÇ İZLE, Ayarlar'da."
+    ]
+  },
+  {
     "surum": "1.20.0",
     "degisenler": [
       "Ayarlar yenilendi: seçenekler başlıklar altında kutucuklar hâlinde.",

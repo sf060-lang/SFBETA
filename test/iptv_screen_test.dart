@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sfbeta/main.dart';
 import 'package:sfbeta/models/models.dart';
@@ -73,9 +74,19 @@ void main() {
       final c = await _controller();
       await tester.pumpWidget(SfBetaApp(controller: c));
       await tester.pumpAndSettle();
-      expect(find.text('İzlemeye başla'), findsOneWidget);
+      // Büyük IPTV kutusu yok; bölümler istenen sırada.
+      expect(find.text('IPTV'), findsNothing);
+      expect(find.text('İzlemeye başla'), findsNothing);
+      final order = [
+        for (final s in const ['Canlı TV', 'Filmler', 'Diziler', 'EPG'])
+          tester.getTopLeft(find.text(s))
+      ];
+      for (var i = 1; i < order.length; i++) {
+        final a = order[i - 1], b = order[i];
+        expect(b.dy > a.dy || (b.dy == a.dy && b.dx > a.dx), isTrue);
+      }
 
-      await tester.tap(find.text('İzlemeye başla'));
+      await tester.tap(find.text('Canlı TV'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Canlı TV (30)'), findsOneWidget);
       if (size.width > 1000) {
@@ -85,7 +96,7 @@ void main() {
         expect(find.byTooltip('Tam ekran'), findsNothing);
       }
 
-      for (final tab in ['Rehber', 'Filmler', 'Favoriler', 'Listelerim']) {
+      for (final tab in ['Filmler', 'Diziler', 'EPG', 'Favoriler', 'Listelerim']) {
         final f = find.textContaining(tab).first;
         await tester.ensureVisible(f);
         await tester.pumpAndSettle();
@@ -95,6 +106,18 @@ void main() {
       expect(find.text('Yeni liste oluştur'), findsOneWidget);
     });
   }
+
+  testWidgets('kumandada OK, ilk kutu olan Canlı TV\'yi açar', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = await _controller();
+    await tester.pumpWidget(SfBetaApp(controller: c));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Canlı TV (30)'), findsOneWidget);
+  });
 
   testWidgets('kilit açıkken XXX grubu görünmez, ana ekranda kilit yok',
       (tester) async {
@@ -106,7 +129,7 @@ void main() {
     expect(c.live.length, 20);
     await tester.pumpWidget(SfBetaApp(controller: c));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('İzlemeye başla'));
+    await tester.tap(find.text('Canlı TV'));
     await tester.pumpAndSettle();
     expect(find.text('XXX'), findsNothing);
     expect(find.byTooltip('Kilidi aç'), findsOneWidget);
@@ -120,7 +143,7 @@ void main() {
     final c = await _controller();
     await tester.pumpWidget(SfBetaApp(controller: c));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('İzlemeye başla'));
+    await tester.tap(find.text('Canlı TV'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Spor'));
     await tester.pumpAndSettle();
@@ -150,7 +173,7 @@ void main() {
         final c = await _controller();
         await tester.pumpWidget(SfBetaApp(controller: c));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('İzlemeye başla'));
+        await tester.tap(find.text('Canlı TV'));
         await tester.pumpAndSettle();
         final t = find.textContaining(tab).first;
         await tester.ensureVisible(t);

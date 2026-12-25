@@ -62,7 +62,7 @@ void main() {
     final c = IptvController(storage);
     await c.init();
     await tester.pumpWidget(SfBetaApp(controller: c));
-    expect(find.text('SEÇ İZLE'), findsOneWidget);
+    expect(find.text('Canlı TV'), findsOneWidget);
     await tester.tap(find.byTooltip('Dil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('English'));

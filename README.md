@@ -5,7 +5,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 
 ## Özellikler
 
-- **Renkli ana ekran:** Karşılama, IPTV kartı ve Canlı TV, Rehber, Filmler, Diziler, Favoriler, Listelerim, Kaynaklar, Ayarlar kutuları.
+- **Renkli ana ekran:** Karşılama ve Canlı TV, Filmler, Diziler, EPG, Ayarlar kutuları.
 - **SFBETA Aboneliği:** Aboneler yalnızca liste adı, kullanıcı adı ve parola yazarak giriş yapar; sunucu adresi uygulamadan gelir.
 - **Başka liste ya da sunucu:** M3U/M3U8 bağlantısı, cihazdaki M3U dosyası ya da Xtream Codes (sunucu, kullanıcı adı, şifre).
 - **İçerik:** Canlı TV, Filmler, Diziler (sezon ve bölümler) gruplara ayrılmış olarak.
@@ -15,7 +15,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Yetişkin kilidi:** Ayarlar'dan şifre belirle. Adında XXX, +18, Adult gibi ifadeler olan gruplar kendiliğinden gizlenir;
   istediğin grubu elle de gizleyebilirsin. Kilit simgesine dokunup şifreyi girince görünür olurlar.
 - **Otomatik güncelleme:** Kanal listesi cihazda saklanır; uygulama açılırken 24 saatten eskiyse yeni kanallar indirilir.
-- **Yayın rehberi (EPG):** Kanal satırında şimdi ve sonra ne olduğu, Rehber sekmesinde tüm kanalların akışı.
+- **Yayın rehberi (EPG):** Kanal satırında şimdi ve sonra ne olduğu, EPG sekmesinde tüm kanalların akışı.
   XMLTV bağlantısı (.xml ya da .xml.gz), listedeki `url-tvg` ya da Xtream sunucusunun rehberi kullanılır.
 - **Oynatıcı:** Android'de beş oynatıcı vardır: ExoPlayer, MPV, VLC, MPV (yazılım) ve Android'in kendi oynatıcısı; Windows ve iOS'ta MPV ile MPV (yazılım). Yayın açılmazsa sıradaki oynatıcı kendiliğinden denenir, işe yarayan oynatıcı o kanal için hatırlanır. HLS (m3u8), MPEG-TS, MP4, MKV; canlı kanallarda önceki/sonraki kanal. Ayarlar'dan motor seçilebilir.
 - **Hava durumu:** İlk açılışta konum sorulur (cihaz konumu ya da şehir seçimi); ana sayfada anlık hava durumu
@@ -26,7 +26,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Yeni eklenenler:** Liste yenilenince eklenen kanal, film ve dizilerin adları ana sayfadaki bilgi kutusundan ve Ayarlar'dan açılır.
 - **Ücretsiz VPN:** Ayarlar'da Proton VPN, Windscribe ve Cloudflare WARP'ı kurdurur ya da açar, Android'de VPN'in açık olup olmadığını gösterir. SFBETA'nın kendi VPN sunucusu yoktur.
 - **Uygulama dili:** Türkçe, İngilizce ve Almanca. Ana sayfadaki dünya simgesinden ya da Ayarlar'dan değişir. Çeviriler `lib/l10n/translations.dart` dosyasındadır; kodda metinler Türkçe yazılır.
-- **SEÇ İZLE:** IPTV listesinden bağımsız film arama. Eski filmler Internet Archive'dan (yalnızca açık lisanslı ya da telifsiz işaretli olanlar) uygulamada oynar; yeni film ve diziler için yalnızca yasal platformlar (JustWatch, YouTube, tabii, puhutv, Netflix vb.) açılır.
+- **SEÇ İZLE (Ayarlar'da):** IPTV listesinden bağımsız film arama. Eski filmler Internet Archive'dan (yalnızca açık lisanslı ya da telifsiz işaretli olanlar) uygulamada oynar; yeni film ve diziler için yalnızca yasal platformlar (JustWatch, YouTube, tabii, puhutv, Netflix vb.) açılır.
 - **Film ve dizi denetimleri:** Süre çubuğu, 10 saniye geri/ileri (basılı tutunca hızlanır), duraklatma ve ayarlar. Ayarlarda çözünürlük (yayındaki seçenekler ya da aynı filmin listedeki başka kalitesi), ses dili ve altyazı seçilir. Seçilen ses dili sonraki bölümlerde de kullanılır.
 - **Altyazı indirme (isteğe bağlı):** OpenSubtitles.com'dan dile göre altyazı arar. Çalışması için depoya `SFBETA_ALTYAZI` adlı gizli değer olarak bir OpenSubtitles API anahtarı eklenmelidir; yoksa seçenek uygulamada görünmez.
 - **Ses ve açılış denetimi:** Canlı kanalda ses parçası bulunamazsa, çözülemezse ya da ses çok kanallıysa (5.1) kanal sesi stereoya indirebilen oynatıcıyla açılır. İlk kareden sonra ilerlemeyen yayın da sıradaki oynatıcıya geçer. Tam ekrandaki bilgi kutusunda oynatıcı ve ses biçimi yazar.
