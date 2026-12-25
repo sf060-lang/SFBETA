@@ -1,5 +1,12 @@
 [
   {
+    "surum": "1.24.0",
+    "degisenler": [
+      "Ana ekranda Kullanıcı değiştir: büyütecin yanındaki simgeyle başka listene geç ya da yeni kullanıcı ekle.",
+      "Film ve dizilerde oynatma hızı: yavaş oynat ya da 2 kata kadar hızlandır."
+    ]
+  },
+  {
     "surum": "1.23.0",
     "degisenler": [
       "Yeni ana ekran: Canlı TV, Filmler, Diziler ve Radyo ekranı kaplar. Ayarlar üstteki çarkta, EPG Canlı TV içinde."

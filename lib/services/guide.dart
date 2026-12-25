@@ -31,6 +31,7 @@ const guideSections = [
       'Başka bir sağlayıcın varsa "Başka liste ya da sunucu"yu seç. M3U bağlantısını ya da Xtream bilgilerini gir, "Kaydet ve aç"a bas.',
       'Büyük ve küçük harfe dikkat et. Göz simgesine basarsan yazdığın parolayı görürsün.',
       'İkinci bir liste için: Ayarlar > Yeni liste ekle. Listeler arasında geçmek için: Ayarlar > Kaynaklar.',
+      'Listeler arasında hızlı geçmek için ana ekranda büyütecin yanındaki kullanıcı simgesine bas ve listeni seç.',
     ]),
     GuideTopic('Kanal, film ve dizi izleme', 'Listeden seçme ve tam ekran',
         Icons.live_tv_rounded, [
@@ -43,6 +44,7 @@ const guideSections = [
     GuideTopic('Film ve dizi ayarları', 'Sarma, çözünürlük, ses dili, altyazı',
         Icons.tune_rounded, [
       'Film oynarken aşağı oka bas, dişli simgesine gel ve OK\'e bas. Telefonda ekrana, sonra dişliye dokun.',
+      'Oynatma hızını değiştirmek için hız simgesine bas ve 0.5x ile 2x arasında seç. Yeni bir film ya da bölüm normal hızda başlar.',
       '"Çözünürlük", yayının ya da listenin sunduğu diğer kaliteleri gösterir. Tek kalite varsa değiştirilemez.',
       '"Ses dili", yayının içindeki sesleri gösterir. Yayında olmayan bir dil sonradan indirilemez.',
       '"Altyazı ara ve indir" ile film adını ve dili seçip altyazı indirebilirsin. Yazı sesle uyuşmazsa aynı yerden yarım saniye öne al ya da geciktir.',

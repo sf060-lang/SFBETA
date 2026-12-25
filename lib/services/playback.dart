@@ -779,6 +779,7 @@ class Playback extends ChangeNotifier {
         } catch (_) {}
       }
     }
+    if (player.state.rate != 1) await player.setRate(1);
     if (_disposed || id != _openId) return;
     await player.open(Media(u, httpHeaders: headers));
     if (_disposed || id != _openId) return;
@@ -1159,6 +1160,8 @@ class Playback extends ChangeNotifier {
   }
 
   void _newContent(Duration resumeAt) {
+    // Aynı filmin başka kopyasına geçilince hız korunur.
+    if (_isLive || resumeAt == Duration.zero) speed = 1;
     _lastPosition = resumeAt;
     subtitles = null;
     subtitleName = null;
@@ -1200,6 +1203,37 @@ class Playback extends ChangeNotifier {
     if (!_applied && raw > Duration.zero) _applyChoices();
   }
 
+  // ---- Oynatma hızı ----
+  static const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+
+  /// Film ve dizinin oynatma hızı. Oynatıcı değişse de korunur; canlı yayında
+  /// ve yeni içerikte normaldir.
+  double speed = 1;
+
+  static String speedLabel(double v) =>
+      v == 1 ? 'Normal' : '${v == v.roundToDouble() ? v.round() : v}x';
+
+  Future<void> setSpeed(double v) async {
+    if (_isLive || url.isEmpty) return;
+    speed = v;
+    _notify();
+    try {
+      await _sendSpeed();
+    } catch (e) {
+      _addLog('Hız değiştirilemedi: $e');
+    }
+  }
+
+  Future<void> _sendSpeed() async {
+    if (usingExo) {
+      await exo?.setPlaybackSpeed(speed);
+    } else if (usingNative) {
+      await native?.setSpeed(speed);
+    } else {
+      await _mpv?.setRate(speed);
+    }
+  }
+
   // ---- Çözünürlük, ses dili ve altyazı ----
   /// Son seçilen ses dili; sonraki film ve bölümlerde varsa o dil açılır.
   static String? preferredAudio;
@@ -1238,6 +1272,12 @@ class Playback extends ChangeNotifier {
     _applied = true;
     final id = _openId;
     final want = preferredAudio;
+    if (speed != 1) {
+      try {
+        await _sendSpeed();
+      } catch (_) {}
+      if (_disposed || id != _openId) return;
+    }
     try {
       if (want != null) {
         final list = await tracks(TrackKind.audio);

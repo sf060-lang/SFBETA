@@ -17,7 +17,7 @@ String clockTime(Duration d) {
 }
 
 /// Film ve dizi denetim çubuğundaki düğmeler, soldan sağa.
-enum VodButton { back, play, forward, settings }
+enum VodButton { back, play, forward, speed, settings }
 
 /// Film ve dizi denetimleri: süre çubuğu, sarma, durdurma ve ayarlar.
 ///
@@ -106,6 +106,7 @@ class _VodControlsState extends State<VodControls> {
     final info = [
       'Oynatıcı: ${p.engineName}',
       if (size != null) '${size.$1}×${size.$2}',
+      if (p.speed != 1) 'Hız: ${Playback.speedLabel(p.speed)}',
       if (p.audioInfo != null) 'Ses: ${p.audioInfo}',
     ].join(' · ');
     return Stack(children: [
@@ -198,6 +199,8 @@ class _VodControlsState extends State<VodControls> {
                             p.playing ? 'Duraklat' : 'Oynat'),
                         _button(VodButton.forward, Icons.forward_10_rounded,
                             '10 saniye ileri'),
+                        _button(
+                            VodButton.speed, Icons.speed_rounded, 'Oynatma hızı'),
                         _button(VodButton.settings, Icons.settings_rounded,
                             'Çözünürlük, ses dili ve altyazı'),
                       ]),

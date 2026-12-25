@@ -353,7 +353,11 @@ class IptvController extends ChangeNotifier {
     accounts = {...accounts}..remove(s.id);
     await storage.saveAccounts(accounts);
     if (active?.id == s.id) {
+      _selection++;
       active = null;
+      loading = false;
+      refreshingInBackground = false;
+      epgLoading = false;
       _clear();
       await storage.setActiveSourceId(null);
     }
@@ -376,10 +380,17 @@ class IptvController extends ChangeNotifier {
 
   String? _epgUrl;
 
+  /// Kaç kez kaynak değiştirildi? Önceki kaynağın geç gelen listesi ya da
+  /// rehberi yenisinin üzerine yazılmasın.
+  int _selection = 0;
+
   /// Kaynağı açar. Önbellek 24 saatten yeniyse onu kullanır, değilse
   /// listeyi sunucudan yeniden indirir.
   Future<void> select(IptvSource s, {bool forceRefresh = false}) async {
+    final turn = ++_selection;
     active = s;
+    refreshingInBackground = false;
+    epgLoading = false;
     await storage.setActiveSourceId(s.id);
     _clear();
     loading = true;
@@ -388,14 +399,18 @@ class IptvController extends ChangeNotifier {
     _added = const [];
     notifyListeners();
 
-    favorites = await storage.loadFavorites(s.id);
-    customLists = await storage.loadCustomLists(s.id);
+    final favs = await storage.loadFavorites(s.id);
+    final lists = await storage.loadCustomLists(s.id);
     final locks = await storage.loadGroupLocks(s.id);
+    if (turn != _selection) return;
+    favorites = favs;
+    customLists = lists;
     lockedGroups = locks.$1;
     unlockedGroups = locks.$2;
     if (s.type == SourceType.xtream) _xtream = _xtreamFor(s);
 
     final cache = forceRefresh ? null : await storage.loadCache(s.id);
+    if (turn != _selection) return;
     if (cache != null) {
       _apply(cache);
       loading = false;
@@ -443,6 +458,7 @@ class IptvController extends ChangeNotifier {
   Future<void> _refreshFromNetwork({required bool background}) async {
     final s = active;
     if (s == null) return;
+    final turn = _selection;
     if (background) {
       refreshingInBackground = true;
       notifyListeners();
@@ -490,6 +506,11 @@ class IptvController extends ChangeNotifier {
         epgUrl: listEpg,
         groupOrder: groupOrder,
       );
+      if (turn != _selection) {
+        // Bu arada başka kaynağa geçildi; indirilen liste sonrası için kalır.
+        if (sources.any((e) => e.id == s.id)) await storage.saveCache(s.id, cache);
+        return;
+      }
       _apply(cache);
       error = null;
       if (hadOld) {
@@ -504,6 +525,7 @@ class IptvController extends ChangeNotifier {
       }
       await storage.saveCache(s.id, cache);
     } catch (e) {
+      if (turn != _selection) return;
       final msg = '$e'.replaceFirst('Exception: ', '');
       if (background || _live.isNotEmpty) {
         updateMessage = 'Liste güncellenemedi, kayıtlı liste gösteriliyor.';
@@ -511,11 +533,13 @@ class IptvController extends ChangeNotifier {
         error = msg;
       }
     } finally {
-      loading = false;
-      refreshingInBackground = false;
-      notifyListeners();
+      if (turn == _selection) {
+        loading = false;
+        refreshingInBackground = false;
+        notifyListeners();
+      }
     }
-    if (error == null) _loadEpg(_epgUrl);
+    if (turn == _selection && error == null) _loadEpg(_epgUrl);
   }
 
   void clearUpdateMessage() {
@@ -539,6 +563,7 @@ class IptvController extends ChangeNotifier {
   // ---- Yayın rehberi ----
   Future<void> _loadEpg(String? url) async {
     if (!settings.autoEpg || url == null || url.isEmpty) return;
+    final turn = _selection;
     epgLoading = true;
     notifyListeners();
     try {
@@ -558,14 +583,17 @@ class IptvController extends ChangeNotifier {
               now.subtract(const Duration(hours: 3)),
               now.add(const Duration(hours: 36)));
         });
+        if (turn != _selection) return;
         epg = data.programs;
         _matchEpgByName(data.names);
       }
     } catch (_) {
       // Rehber isteğe bağlıdır; hata kanalları engellemez.
     } finally {
-      epgLoading = false;
-      notifyListeners();
+      if (turn == _selection) {
+        epgLoading = false;
+        notifyListeners();
+      }
     }
   }
 

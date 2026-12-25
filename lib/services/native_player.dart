@@ -116,6 +116,7 @@ class NativePlayer {
 
   Future<void> selectTrack(String kind, String? id) => _call('selectTrack',
       {'kind': kind, 'track': id == null ? null : int.tryParse(id)});
+  Future<void> setSpeed(double v) => _call('speed', {'speed': v});
   Future<void> setVolume(int percent) => _call('volume', {'percent': percent});
 
   Future<void> dispose() async {

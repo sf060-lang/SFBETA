@@ -29,6 +29,7 @@ class NativePlayers(
 
         /** [track] null ise altyazı kapanır; diğer türlerde bir şey yapmaz. */
         fun selectTrack(kind: String, track: Int?)
+        fun setSpeed(speed: Float)
         fun setVolume(percent: Int)
         fun release()
     }
@@ -65,6 +66,7 @@ class NativePlayers(
                 "selectTrack" -> engine?.selectTrack(
                     call.argument<String>("kind") ?: "", call.argument<Int>("track")
                 )
+                "speed" -> engine?.setSpeed((call.argument<Number>("speed") ?: 1).toFloat())
                 "volume" -> engine?.setVolume(call.argument<Int>("percent") ?: 100)
                 "release" -> players.remove(id)?.let {
                     it.engine.release()
@@ -214,6 +216,10 @@ class NativePlayers(
             }
         }
 
+        override fun setSpeed(speed: Float) {
+            player.setRate(speed)
+        }
+
         override fun setVolume(percent: Int) {
             player.setVolume(percent)
         }
@@ -242,6 +248,7 @@ class NativePlayers(
     ) : Engine {
         private val player = android.media.MediaPlayer()
         private var prepared = false
+        private var speed = 1f
 
         init {
             player.setSurface(texture.getSurface())
@@ -276,7 +283,9 @@ class NativePlayers(
         }
 
         override fun play() {
-            if (prepared) player.start()
+            if (!prepared) return
+            player.start()
+            if (speed != 1f) applySpeed()
         }
 
         override fun pause() {
@@ -314,6 +323,16 @@ class NativePlayers(
 
         override fun selectTrack(kind: String, track: Int?) {
             if (prepared && kind == "audio" && track != null) player.selectTrack(track)
+        }
+
+        override fun setSpeed(speed: Float) {
+            this.speed = speed
+            // Duraklatılmışken hız vermek yayını başlatır; oynayınca verilir.
+            if (prepared && player.isPlaying) applySpeed()
+        }
+
+        private fun applySpeed() {
+            player.playbackParams = player.playbackParams.setSpeed(speed)
         }
 
         override fun setVolume(percent: Int) {

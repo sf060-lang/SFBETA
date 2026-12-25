@@ -102,6 +102,47 @@ void main() {
     });
   }
 
+  testWidgets('kullanıcı değiştirilir, ana ekranda kalınır', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    MediaItem channel(String id) => MediaItem(
+        id: id, name: id, url: id, group: 'g', type: ContentType.live);
+    ContentCache cache(List<MediaItem> live) => ContentCache(
+        savedAt: DateTime.now(),
+        live: live,
+        movies: const [],
+        series: const []);
+    final s = MemoryStorage()
+      ..settings = const AppSettings(autoEpg: false)
+      ..sources = const [
+        IptvSource(id: 'a', name: 'Ev', type: SourceType.m3u, m3uUrl: 'x'),
+        IptvSource(id: 'b', name: 'Yazlık', type: SourceType.m3u, m3uUrl: 'y'),
+      ]
+      ..active = 'a'
+      ..caches['a'] = cache([channel('1')])
+      ..caches['b'] = cache([channel('2'), channel('3')]);
+    final c = IptvController(s);
+    await c.init();
+    await tester.pumpWidget(SfBetaApp(controller: c));
+    await tester.pumpAndSettle();
+    expect(find.text('1 kanal'), findsOneWidget);
+    // Simge büyütecin hemen yanında.
+    expect(
+        tester.getTopLeft(find.byTooltip('Kullanıcı değiştir')).dx -
+            tester.getTopRight(find.byTooltip('Ara')).dx,
+        closeTo(0, 2));
+    await tester.tap(find.byTooltip('Kullanıcı değiştir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yeni kullanıcı ekle'), findsOneWidget);
+    await tester.tap(find.text('Yazlık'));
+    await tester.pumpAndSettle();
+    expect(c.active!.id, 'b');
+    expect(s.active, 'b');
+    expect(find.text('2 kanal'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Ayarlar bölümleri istenen sırada', (tester) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;

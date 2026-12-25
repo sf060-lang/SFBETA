@@ -24,6 +24,44 @@ class _Choice<T> {
   const _Choice(this.label, this.selected, this.value);
 }
 
+/// Seçenekleri sağdaki pencerede gösterir; iptalde null döner.
+Future<T?> _pick<T>(BuildContext context, String title, String? note,
+    List<_Choice<T>> choices) {
+  final first = choices.indexWhere((c) => c.selected);
+  return showDialog<T>(
+    context: context,
+    barrierColor: Colors.black38,
+    builder: (context) => _Panel(title: title, children: [
+      if (note != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Text(note,
+              style: const TextStyle(fontSize: 14, color: Colors.white70)),
+        ),
+      for (final (i, c) in choices.indexed)
+        ListTile(
+          autofocus: i == (first < 0 ? 0 : first),
+          leading: Icon(
+              c.selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: c.selected ? SfColors.pink : null),
+          title: Text(c.label),
+          onTap: () => Navigator.pop(context, c.value),
+        ),
+    ]),
+  );
+}
+
+/// Film ve dizinin oynatma hızını seçtirir.
+Future<void> choosePlaybackSpeed(BuildContext context, Playback p) async {
+  final v = await _pick<double>(context, 'Oynatma hızı', null, [
+    for (final v in Playback.speeds)
+      _Choice(Playback.speedLabel(v), v == p.speed, v),
+  ]);
+  if (v != null) await p.setSpeed(v);
+}
+
 /// Oynatırken açılan ayarlar: çözünürlük, ses dili, altyazı ve oynatıcı.
 class PlayerSettingsDialog extends StatefulWidget {
   final Playback playback;
@@ -70,31 +108,9 @@ class _PlayerSettingsDialogState extends State<PlayerSettingsDialog> {
     });
   }
 
-  Future<T?> _choose<T>(String title, String? note, List<_Choice<T>> choices) {
-    final first = choices.indexWhere((c) => c.selected);
-    return showDialog<T>(
-      context: context,
-      builder: (context) => _Panel(title: title, children: [
-        if (note != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Text(note,
-                style: const TextStyle(fontSize: 14, color: Colors.white70)),
-          ),
-        for (final (i, c) in choices.indexed)
-          ListTile(
-            autofocus: i == (first < 0 ? 0 : first),
-            leading: Icon(
-                c.selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: c.selected ? SfColors.pink : null),
-            title: Text(c.label),
-            onTap: () => Navigator.pop(context, c.value),
-          ),
-      ]),
-    );
-  }
+  Future<T?> _choose<T>(
+          String title, String? note, List<_Choice<T>> choices) =>
+      _pick(context, title, note, choices);
 
   Future<void> _resolution() async {
     final size = p.videoSize;
@@ -196,6 +212,12 @@ class _PlayerSettingsDialogState extends State<PlayerSettingsDialog> {
                   ? 'Bilinmiyor'
                   : resolutionLabel(size.$1, size.$2)),
               onTap: _resolution,
+            ),
+            ListTile(
+              leading: const Icon(Icons.speed_rounded),
+              title: const Text('Oynatma hızı'),
+              subtitle: Text(Playback.speedLabel(p.speed)),
+              onTap: () => choosePlaybackSpeed(context, p),
             ),
             ListTile(
               leading: const Icon(Icons.record_voice_over_rounded),

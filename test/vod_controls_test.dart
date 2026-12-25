@@ -17,6 +17,7 @@ import 'memory_storage.dart';
 /// 10 dakikalık, iki ses dilli film oynatan sahte oynatıcı.
 class _FakeFilm extends VideoPlayerPlatform {
   final seeks = <Duration>[];
+  final speeds = <double>[];
   var pauses = 0;
   var audio = '0_0';
   var _position = const Duration(seconds: 60);
@@ -49,7 +50,8 @@ class _FakeFilm extends VideoPlayerPlatform {
   @override
   Future<void> setVolume(int playerId, double volume) async {}
   @override
-  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+  Future<void> setPlaybackSpeed(int playerId, double speed) async =>
+      speeds.add(speed);
   @override
   Future<void> setMixWithOthers(bool mixWithOthers) async {}
   @override
@@ -147,8 +149,9 @@ void main() {
   testWidgets('kumandayla ayarlar açılır ve ses dili değişir', (tester) async {
     await open(tester, const Size(1280, 720));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    }
     expect(fake.seeks, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump(const Duration(milliseconds: 500));
@@ -165,6 +168,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(fake.audio, '0_1');
     expect(Playback.preferredAudio, 'en');
+    await close(tester);
+  });
+
+  testWidgets('kumandayla oynatma hızı değişir', (tester) async {
+    await open(tester, const Size(960, 540));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Oynatma hızı'), findsOneWidget);
+    await tester.tap(find.text('1.5x'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(fake.speeds.last, 1.5);
+    expect(find.textContaining('Hız: 1.5x'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await close(tester);
   });
 

@@ -112,9 +112,19 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
         _toggle();
       case VodButton.forward:
         _seek(10);
+      case VodButton.speed:
+        _chooseSpeed();
       case VodButton.settings:
         _openSettings();
     }
+  }
+
+  Future<void> _chooseSpeed() async {
+    _showInfo();
+    await choosePlaybackSpeed(context, p);
+    if (!mounted) return;
+    _focus.requestFocus();
+    _showInfo();
   }
 
   Future<void> _openSettings() async {

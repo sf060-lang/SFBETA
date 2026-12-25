@@ -10,6 +10,7 @@ import '../widgets/announcement_card.dart';
 import '../widgets/clock.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/radio_bar.dart';
+import '../widgets/source_dialog.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/language_dialog.dart';
@@ -156,11 +157,15 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const GradientText('SFBETA',
-                      style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 3)),
+                  // Dar telefonda düğmelere yer açmak için küçülür.
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: GradientText('SFBETA',
+                        style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 3)),
+                  ),
                   Text('${greeting()}, hoş geldin!',
                       style: const TextStyle(
                           color: Colors.white70, fontSize: 15)),
@@ -198,6 +203,14 @@ class HomeScreen extends StatelessWidget {
               () {
                 Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const SearchScreen()));
+              }
+            ),
+          if (c.sources.isNotEmpty)
+            (
+              'Kullanıcı değiştir',
+              Icons.switch_account_rounded,
+              () {
+                chooseSource(context);
               }
             ),
           (
