@@ -123,14 +123,29 @@ class _CarScreenState extends State<CarScreen> {
           child: LayoutBuilder(
             builder: (context, box) => ListenableBuilder(
               listenable: c.radio,
-              builder: (context, _) => Column(children: [
-                _tabs(),
-                if (_tv && c.live.isNotEmpty) _groupButton(c),
-                Expanded(child: _tv ? _tvList(c) : _radioList(c)),
-                _CarPlayer(
-                    radio: c.radio,
-                    tall: box.maxHeight >= 440 && box.maxWidth < 480),
-              ]),
+              builder: (context, _) {
+                final browser = Column(children: [
+                  _tabs(),
+                  if (_tv && c.live.isNotEmpty) _groupButton(c),
+                  Expanded(child: _tv ? _tvList(c) : _radioList(c)),
+                ]);
+                final low = box.maxHeight < 440;
+                // Haritanın altındaki basık alanda oynatıcı listenin yanında.
+                if (low && box.maxWidth >= 640) {
+                  return Row(children: [
+                    Expanded(child: browser),
+                    SizedBox(
+                        width: 300,
+                        child: Center(
+                            child: _CarPlayer(radio: c.radio, tall: true))),
+                  ]);
+                }
+                return Column(children: [
+                  Expanded(child: browser),
+                  _CarPlayer(
+                      radio: c.radio, tall: !low && box.maxWidth < 480),
+                ]);
+              },
             ),
           ),
         ),
