@@ -58,8 +58,10 @@ ve "SFBETA son sürüm" adlı Release sayfasına koyar:
 - **SFBETA-ios-imzasiz.ipa:** Apple imzası olmadığı için iPhone'a doğrudan kurulmaz. Sideloadly ya da AltStore gibi
   bir araçla kendi Apple hesabınla imzalayıp kurabilirsin (ücretsiz hesapta 7 günde bir yenilenir).
 
-APK her derlemede aynı anahtarla imzalanır (anahtar GitHub'ın önbelleğinde saklanır, depoda yer almaz), bu yüzden yeni sürüm eskisinin üstüne kurulur.
-Önbellek 7 gün kullanılmazsa silinir; o durumda bir sonraki sürümü kurmadan önce eskisini kaldırman gerekir.
+İki APK da her derlemede aynı anahtarla imzalanır, bu yüzden yeni sürüm eskisinin üstüne kurulur. Anahtar depoda yalnızca
+şifreli durur (`android/imza/anahtar.enc`); parolası `SFBETA_IMZA` gizli değerindedir. Anahtar bulunamazsa ya da imza farklıysa
+derleme durur, yeni anahtar üretilmez (`scripts/imza.sh`). Parolanın bir kopyasını güvenli bir yerde sakla; kaybolursa ve gizli değer
+silinirse yeni sürümler eskisinin üstüne kurulamaz.
 
 ### Fire TV / Android TV (Downloader)
 
