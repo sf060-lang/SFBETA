@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
+import 'screen_keyboard.dart';
 
 /// Kumandayla kullanılabilen yazı alanı.
 ///
 /// Android'de (telefon, Android TV, Fire TV) alan kumandayla seçildiğinde
 /// klavye hemen açılmaz; böylece yukarı/aşağı oklar alanlar arasında geçer.
-/// OK tuşuna basınca ya da dokununca yazmaya başlanır. Klavyedeki
-/// "İleri/Tamam" ile sonraki öğeye geçilir.
+/// OK tuşuna basınca uygulamanın kumandayla gezilen klavyesi açılır; bazı
+/// televizyonlarda cihazın klavyesi hiç açılmaz. Dokununca cihazın klavyesi
+/// açılır. Klavyedeki "İleri/Tamam" ile sonraki öğeye geçilir.
 class TvField extends StatefulWidget {
   /// Odak düğümünü alıp yazı alanını kuran fonksiyon. Verilen [FocusNode]
   /// yazı alanına geçirilmelidir.
@@ -40,13 +42,19 @@ class _TvFieldState extends State<TvField> {
   late final FocusNode _inner = FocusNode(
       debugLabel: 'yazi:${widget.label}', skipTraversal: TvField.remoteMode);
   bool _outerFocused = false;
+  bool _typing = false;
+
+  /// Uygulama kumandayla (ya da tuşlarla) mı kullanılıyor?
+  static bool get _byKeys =>
+      TvField.remoteMode &&
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 
   @override
   void initState() {
     super.initState();
     if (widget.startEditing) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _inner.requestFocus();
+        if (mounted) _byKeys ? _openKeyboard() : _inner.requestFocus();
       });
     }
   }
@@ -65,16 +73,55 @@ class _TvFieldState extends State<TvField> {
     super.dispose();
   }
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
-    if (!node.hasPrimaryFocus || e is! KeyDownEvent) {
-      return KeyEventResult.ignored;
+  /// Kumandayla yazmak için uygulamanın klavyesini açar.
+  Future<void> _openKeyboard() async {
+    if (_typing) return;
+    final field = _inner.context?.findAncestorStateOfType<EditableTextState>();
+    if (field == null) {
+      _inner.requestFocus();
+      return;
     }
+    _typing = true;
+    _outer.requestFocus();
+    final result = await showScreenKeyboard(context, field, widget.label);
+    // Odak, kapanan klavyeden bu ekrana dönsün.
+    await WidgetsBinding.instance.endOfFrame;
+    _typing = false;
+    if (!mounted) return;
+    if (result == KeyboardResult.system) {
+      _inner.requestFocus();
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted && _inner.hasFocus) {
+        SystemChannels.textInput.invokeMethod<void>('TextInput.show').ignore();
+      }
+      return;
+    }
+    _outer.requestFocus();
+    if (result != KeyboardResult.done || !field.mounted) return;
+    final edit = field.widget;
+    if (edit.onSubmitted != null) {
+      edit.onSubmitted!(edit.controller.text);
+    } else if (edit.textInputAction == TextInputAction.next) {
+      _outer.nextFocus();
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
+    if (_inner.hasPrimaryFocus &&
+        (k == LogicalKeyboardKey.select ||
+            k == LogicalKeyboardKey.gameButtonA)) {
+      // Cihazın klavyesi açılmadı ya da kapatıldı; alan takılı kalmasın.
+      _openKeyboard();
+      return KeyEventResult.handled;
+    }
+    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
     if (k == LogicalKeyboardKey.select ||
         k == LogicalKeyboardKey.enter ||
         k == LogicalKeyboardKey.numpadEnter ||
         k == LogicalKeyboardKey.gameButtonA) {
-      _inner.requestFocus();
+      _openKeyboard();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;

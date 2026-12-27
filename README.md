@@ -44,7 +44,7 @@ Uygulamanın içinde hiçbir kanal ya da yayın yoktur; içerik, senin eklediği
 - **Ayarlar:** Başlıklar altında toplanmış kutucuklar. Yetişkin kilidi, otomatik güncelleme, canlı yayın biçimi (TS / HLS), oynatıcı kimliği (User-Agent), bağlantı süresi, rehber.
 - **Uygulama içi güncelleme:** Açılışta ve Ayarlar > Uygulama sürümü'nden yeni sürüm denetlenir. Android'de "Güncelle" ile APK indirilir ve kurulum ekranı açılır
   (ilk seferde "Bilinmeyen uygulamaları yükle" izni istenir). Windows ve iOS'ta indirme sayfası açılır.
-- **Kumanda:** Yazı alanları seçilince klavye hemen açılmaz; OK'e basınca yazmaya başlanır, yukarı/aşağı oklar alanlar arasında geçer.
+- **Kumanda:** Yazı alanları seçilince klavye hemen açılmaz; OK'e basınca uygulamanın kendi ekran klavyesi açılır (cihazın klavyesi açılmayan televizyonlar için), yukarı/aşağı oklar alanlar arasında geçer.
 - **Gizlilik:** Kaynak şifreleri ve kilit şifresi (yalnızca özeti) cihazın şifreli deposunda saklanır.
 
 ## Hazır kurulum dosyaları (GitHub Actions)
@@ -76,7 +76,7 @@ Adres her sürümde aynı kalır, bu yüzden kısa kod da değişmez.
 - **Seçili öğe:** Kumandayla seçilen satır pembe-mor zemin ve beyaz çerçeveyle, bulunduğun sütun (Gruplar, Kanallar, Önizleme) renkli başlıkla görünür.
 - **Canlı TV:** Kanal listesi solda kalır, seçtiğin kanal sağdaki küçük pencerede oynar. Aynı kanala tekrar basınca tam ekran olur, Geri ile listeye dönülür.
 - **Yukarı / aşağı:** Öğeler ve yazı alanları arasında geçiş. Tam ekranda canlı kanalı değiştirir.
-- **OK (yazı alanında):** Klavyeyi açar; klavyedeki İleri/Tamam sonraki alana geçer.
+- **OK (yazı alanında):** Uygulamanın klavyesini açar; klavyedeki Tamam sonraki alana geçer.
 - **OK:** Seçili öğeyi açar. Tam ekran canlı yayında kanal bilgisini gösterir, filmde duraklatır.
 - **Sol / sağ:** Film ve dizilerde 10 saniye geri ya da ileri sarar.
 - **Kanal +/-:** Kanal değiştirir.

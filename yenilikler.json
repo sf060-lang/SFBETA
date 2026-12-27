@@ -1,5 +1,11 @@
 [
   {
+    "surum": "1.24.1",
+    "degisenler": [
+      "Televizyonda yazı yazmak için uygulamanın kendi klavyesi: cihazın klavyesi açılmayan televizyonlarda da (ör. Vestel) kumandayla yazabilirsin."
+    ]
+  },
+  {
     "surum": "1.24.0",
     "degisenler": [
       "Ana ekranda Kullanıcı değiştir: büyütecin yanındaki simgeyle başka listene geç ya da yeni kullanıcı ekle.",

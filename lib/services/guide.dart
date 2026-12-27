@@ -49,6 +49,12 @@ const guideSections = [
       '"Ses dili", yayının içindeki sesleri gösterir. Yayında olmayan bir dil sonradan indirilemez.',
       '"Altyazı ara ve indir" ile film adını ve dili seçip altyazı indirebilirsin. Yazı sesle uyuşmazsa aynı yerden yarım saniye öne al ya da geciktir.',
     ]),
+    GuideTopic('Televizyonda yazı yazma', 'Kumandayla ekran klavyesi',
+        Icons.keyboard_rounded, [
+      'Yazı alanına gelip OK\'e bas. Açılan klavyede oklarla gez, OK ile harf seç, bitince Tamam\'a bas.',
+      'Yukarı ok simgesi büyük harfe, #+= işaretlere geçer. Silme tuşunu basılı tutarsan arka arkaya siler.',
+      'Klavye simgesi televizyonun kendi klavyesini açar. O açılmazsa OK\'e yeniden bas, uygulamanın klavyesi gelir.',
+    ]),
     GuideTopic('Arama', 'Kanalı, filmi ya da diziyi adıyla bulma',
         Icons.search_rounded, [
       'Büyütece bas ve kanalın, filmin ya da dizinin adını yaz. Türkçe harf kullanmasan da bulunur.',
