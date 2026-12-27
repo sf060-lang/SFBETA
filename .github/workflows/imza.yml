@@ -1,0 +1,30 @@
+# Tek seferlik: önbellekteki Android imza anahtarını şifreleyip depoya yazar.
+# Önce Settings > Secrets and variables > Actions bölümüne SFBETA_IMZA adıyla
+# uzun, rastgele bir parola eklenir. Uygulama derlemez, sürüm yayınlamaz.
+name: İmza anahtarını sakla
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sakla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sfbeta-imza-anahtari-v1
+          fail-on-cache-miss: true
+      - run: scripts/imza.sh sakla
+        env:
+          SFBETA_IMZA: ${{ secrets.SFBETA_IMZA }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/imza/anahtar.enc
+          git commit -m "Şifreli imza anahtarı [skip ci]"
+          git push

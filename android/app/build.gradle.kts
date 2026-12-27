@@ -29,11 +29,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // Varsayılan ~/.android/debug.keystore kullanılmaz: Android araçları
+        // onu bulamazsa kendiliğinden yeni anahtar üretir ve güncelleme
+        // kurulu uygulamanın üzerine kurulamaz.
+        System.getenv("SFBETA_KEYSTORE")?.let { path ->
+            create("yayin") {
+                storeFile = file(path)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // GitHub'da yayın anahtarı, geliştirirken hata ayıklama anahtarı.
+            signingConfig = signingConfigs.getByName(
+                if (System.getenv("SFBETA_KEYSTORE") != null) "yayin" else "debug"
+            )
             proguardFiles("proguard-rules.pro")
         }
     }

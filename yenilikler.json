@@ -1,5 +1,11 @@
 [
   {
+    "surum": "1.24.2",
+    "degisenler": [
+      "Küçük Android dosyasında (arm64) güncellemenin kurulmaması düzeltildi. Bu sürümde \"Uygulama yüklenmedi\" çıkarsa SFBETA'yı bir kez silip yeniden kur."
+    ]
+  },
+  {
     "surum": "1.24.1",
     "degisenler": [
       "Televizyonda yazı yazmak için uygulamanın kendi klavyesi: cihazın klavyesi açılmayan televizyonlarda da (ör. Vestel) kumandayla yazabilirsin."
