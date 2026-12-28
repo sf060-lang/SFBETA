@@ -103,6 +103,27 @@ void main() {
     expect(p.error, isNull);
   });
 
+  test('duraklatılıp sürdürülen canlı yayın yeniden açılmaz', () async {
+    final fake = _FakeExo(0, '');
+    VideoPlayerPlatform.instance = fake;
+    final p = Playback(const AppSettings(), exoAvailable: true);
+    addTearDown(p.dispose);
+    await p.openItem(const MediaItem(
+        id: '5',
+        name: 'Kanal',
+        url: 'http://x.example/live/5.ts',
+        group: 'Genel',
+        type: ContentType.live));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await p.playOrPause();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(p.playing, isFalse);
+    await p.playOrPause();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(p.playing, isTrue);
+    expect(fake.opened, 1);
+  });
+
   test('biten film yeniden açılmaz', () async {
     final fake = _FakeExo(0, '', drops: 1);
     VideoPlayerPlatform.instance = fake;

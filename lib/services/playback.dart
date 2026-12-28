@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:media_kit/media_kit.dart' hide NativePlayer;
 import 'package:media_kit/media_kit.dart' as mk
     show NativePlayer, SubtitleTrack, VideoTrack;
@@ -24,6 +25,35 @@ class TrackOption {
   final String? language;
   final bool selected;
   const TrackOption(this.id, this.label, {this.language, this.selected = false});
+}
+
+/// Yayının bittiğini bildiren ExoPlayer denetleyicisi.
+///
+/// Süresi bilinmeyen canlı yayında [VideoPlayerValue.isCompleted] oynarken de
+/// true olur, bu yüzden kullanılamaz. Yayın bitince paket kendisi [pause]
+/// çağırır; bunu ayrıca yalnızca kullanıcı ve arka plana geçiş çağırır.
+class _ExoController extends VideoPlayerController {
+  final void Function(VideoPlayerController c) onEnded;
+
+  _ExoController(
+    super.url, {
+    required this.onEnded,
+    super.httpHeaders,
+    super.formatHint,
+    super.viewType,
+    super.videoPlayerOptions,
+  }) : super.networkUrl();
+
+  @override
+  Future<void> pause() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null ||
+        state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive) {
+      scheduleMicrotask(() => onEnded(this));
+    }
+    return super.pause();
+  }
 }
 
 /// Tek bir oynatıcı: önizleme penceresi ile tam ekran aynı oynatıcıyı
@@ -364,18 +394,6 @@ class Playback extends ChangeNotifier {
       _onExoError(v.errorDescription ?? 'ExoPlayer hatası');
       return;
     }
-    // Süresi 0 bildirilen canlı yayın henüz başlarken bitmiş görünebilir;
-    // yalnızca ilerlemiş ve durmuş yayın kesilmiş sayılır.
-    if (_isLive &&
-        started &&
-        v.isCompleted &&
-        !v.isPlaying &&
-        v.position > Duration.zero) {
-      // Aynı olay yeniden gelmesin diye denetleyici hemen bırakılır.
-      _disposeExo();
-      _onLiveEnded();
-      return;
-    }
     if (buffering != v.isBuffering) {
       buffering = v.isBuffering;
       _notify();
@@ -383,6 +401,13 @@ class Playback extends ChangeNotifier {
     if (v.isInitialized && (v.size.width > 0 || v.position > Duration.zero)) {
       _markStarted();
     }
+  }
+
+  /// ExoPlayer yayının sonuna geldi (sunucu bağlantıyı kapattı).
+  void _onExoEnded(VideoPlayerController c) {
+    if (exo != c || _disposed || !_isLive || !started || _paused) return;
+    _disposeExo();
+    _onLiveEnded();
   }
 
   Future<void> _disposeExo() async {
@@ -981,8 +1006,9 @@ class Playback extends ChangeNotifier {
   Future<void> _openExo(
       String u, Map<String, String> headers, String ua, int id) async {
     final lower = u.toLowerCase();
-    final c = VideoPlayerController.networkUrl(
+    final c = _ExoController(
       Uri.parse(u),
+      onEnded: _onExoEnded,
       httpHeaders: {...headers, 'User-Agent': ua},
       formatHint: lower.contains('.m3u8') ? VideoFormat.hls : null,
       // Görüntü cihazın donanım çözücüsüyle (MediaCodec) açılır.
