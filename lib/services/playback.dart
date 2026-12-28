@@ -249,6 +249,9 @@ class Playback extends ChangeNotifier {
   final bool? exoAvailable;
   int _reconnects = 0;
 
+  /// Yayının son açılışından beri geçen süre.
+  final _sinceOpen = Stopwatch();
+
   bool get _android =>
       exoAvailable ??
       (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
@@ -327,6 +330,9 @@ class Playback extends ChangeNotifier {
       _notify();
     }));
     _subs.add(player.stream.playing.listen((_) => _updateScreen()));
+    _subs.add(player.stream.completed.listen((done) {
+      if (done && usingMpv && !_mpvOpening && started) _onLiveEnded();
+    }));
     // Görüntü boyutu, ses ya da ilerleyen zaman: yayın oynuyor demektir.
     _subs.add(player.stream.width.listen((w) {
       if (w != null && w > 0) _mpvStarted();
@@ -356,6 +362,18 @@ class Playback extends ChangeNotifier {
     _updateScreen();
     if (v.hasError) {
       _onExoError(v.errorDescription ?? 'ExoPlayer hatası');
+      return;
+    }
+    // Süresi 0 bildirilen canlı yayın henüz başlarken bitmiş görünebilir;
+    // yalnızca ilerlemiş ve durmuş yayın kesilmiş sayılır.
+    if (_isLive &&
+        started &&
+        v.isCompleted &&
+        !v.isPlaying &&
+        v.position > Duration.zero) {
+      // Aynı olay yeniden gelmesin diye denetleyici hemen bırakılır.
+      _disposeExo();
+      _onLiveEnded();
       return;
     }
     if (buffering != v.isBuffering) {
@@ -410,7 +428,15 @@ class Playback extends ChangeNotifier {
     _onEngineError('ExoPlayer: $e');
   }
 
-  /// ExoPlayer, VLC ya da sistem oynatıcısı hata verdi.
+  /// Canlı yayın bitmez; sunucu bağlantıyı kapatmıştır: yeniden bağlan.
+  void _onLiveEnded() {
+    if (!_isLive) return;
+    // Uzun süre düzgün oynayan kanalda önceki kopmalar sayılmaz.
+    if (_sinceOpen.elapsed >= const Duration(minutes: 1)) _reconnects = 0;
+    _onEngineError('${engine.label}: yayın kesildi');
+  }
+
+  /// Oynatıcı hata verdi ya da canlı yayın kesildi.
   void _onEngineError(String e) {
     if (url.isEmpty) return;
     _addLog(e);
@@ -418,7 +444,8 @@ class Playback extends ChangeNotifier {
       // Oynayan yayın koptu: aynı oynatıcıyla yeniden bağlan.
       _reconnects++;
       _addLog('Yayın koptu, yeniden bağlanılıyor');
-      _openUrl(url, keepStarted: true);
+      // MPV açılış hatalarını yalnızca yayın başlamamışken bildirir.
+      _openUrl(url, keepStarted: !usingMpv);
       return;
     }
     _advance(e);
@@ -435,9 +462,8 @@ class Playback extends ChangeNotifier {
         _onEngineError(message ?? '${engine.label} hatası');
         return;
       case 'ended':
-        // Canlı yayın bitmez; bağlantı kopmuştur.
         if (_isLive) {
-          _onEngineError('${engine.label}: yayın kesildi');
+          _onLiveEnded();
           return;
         }
       default:
@@ -488,6 +514,12 @@ class Playback extends ChangeNotifier {
       _addLog('${_tried.length} oynatıcı denendi');
       error = e;
       buffering = false;
+      if (started) {
+        // Hata ekranı yalnızca oynamayan yayında görünür.
+        started = false;
+        _stopSpeedCheck();
+        _stopPlayers();
+      }
       _notify();
       return;
     }
@@ -685,6 +717,9 @@ class Playback extends ChangeNotifier {
 
   Future<void> _openUrl(String u, {bool keepStarted = false}) async {
     final id = ++_openId;
+    _sinceOpen
+      ..reset()
+      ..start();
     final before = engine;
     final target = engineFor(item);
     _mpvOpening = true;

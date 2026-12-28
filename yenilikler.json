@@ -1,5 +1,12 @@
 [
   {
+    "surum": "1.24.3",
+    "degisenler": [
+      "Canlı kanalda bağlantı kesilince görüntü donup kalmaz, kanala kendiliğinden yeniden bağlanılır.",
+      "Yeniden bağlanılamazsa donuk görüntü yerine açıklama ve Tekrar dene çıkar."
+    ]
+  },
+  {
     "surum": "1.24.2",
     "degisenler": [
       "Küçük Android dosyasında (arm64) güncellemenin kurulmaması düzeltildi. Bu sürümde \"Uygulama yüklenmedi\" çıkarsa SFBETA'yı bir kez silip yeniden kur."

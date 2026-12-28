@@ -14,7 +14,10 @@ class _FakeExo extends VideoPlayerPlatform {
   final int failures;
   final String message;
   int opened = 0;
-  _FakeExo(this.failures, this.message);
+
+  /// Açılan bu kadar yayın, oynamaya başladıktan sonra kesilir.
+  final int drops;
+  _FakeExo(this.failures, this.message, {this.drops = 0});
 
   @override
   Future<void> init() async {}
@@ -32,6 +35,10 @@ class _FakeExo extends VideoPlayerPlatform {
       size: const Size(1280, 720),
       rotationCorrection: 0,
     );
+    if (playerId <= drops) {
+      await Future<void>.delayed(const Duration(milliseconds: 1000));
+      yield VideoEvent(eventType: VideoEventType.completed);
+    }
     await Completer<void>().future;
   }
 
@@ -42,6 +49,8 @@ class _FakeExo extends VideoPlayerPlatform {
   @override
   Future<void> pause(int playerId) async {}
   @override
+  Future<void> seekTo(int playerId, Duration position) async {}
+  @override
   Future<void> setLooping(int playerId, bool looping) async {}
   @override
   Future<void> setVolume(int playerId, double volume) async {}
@@ -50,7 +59,8 @@ class _FakeExo extends VideoPlayerPlatform {
   @override
   Future<void> setMixWithOthers(bool mixWithOthers) async {}
   @override
-  Future<Duration> getPosition(int playerId) async => Duration.zero;
+  Future<Duration> getPosition(int playerId) async =>
+      drops > 0 ? const Duration(seconds: 5) : Duration.zero;
 }
 
 void main() {
@@ -72,6 +82,41 @@ void main() {
     expect(fake.opened, 2);
     expect(p.engine, VideoEngine.exo);
     expect(p.started, isTrue);
+    expect(p.error, isNull);
+  });
+
+  test('kesilen canlı yayına aynı oynatıcıyla yeniden bağlanılır', () async {
+    final fake = _FakeExo(0, '', drops: 1);
+    VideoPlayerPlatform.instance = fake;
+    final p = Playback(const AppSettings(), exoAvailable: true);
+    addTearDown(p.dispose);
+    await p.openItem(const MediaItem(
+        id: '3',
+        name: 'Kanal',
+        url: 'http://x.example/live/3.ts',
+        group: 'Genel',
+        type: ContentType.live));
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    expect(fake.opened, 2);
+    expect(p.engine, VideoEngine.exo);
+    expect(p.started, isTrue);
+    expect(p.error, isNull);
+  });
+
+  test('biten film yeniden açılmaz', () async {
+    final fake = _FakeExo(0, '', drops: 1);
+    VideoPlayerPlatform.instance = fake;
+    final p = Playback(const AppSettings(playerEngine: PlayerEngine.exo),
+        exoAvailable: true);
+    addTearDown(p.dispose);
+    await p.openItem(const MediaItem(
+        id: '4',
+        name: 'Film',
+        url: 'http://x.example/movie/4.mp4',
+        group: 'Genel',
+        type: ContentType.movie));
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    expect(fake.opened, 1);
     expect(p.error, isNull);
   });
 
