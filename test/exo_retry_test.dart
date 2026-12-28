@@ -38,6 +38,8 @@ class _FakeExo extends VideoPlayerPlatform {
     if (playerId <= drops) {
       await Future<void>.delayed(const Duration(milliseconds: 1000));
       yield VideoEvent(eventType: VideoEventType.completed);
+      // Bitmeyen akış, oynatıcı kapatılırken sonsuza dek bekletir.
+      return;
     }
     await Completer<void>().future;
   }
