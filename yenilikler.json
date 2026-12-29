@@ -1,5 +1,11 @@
 [
   {
+    "surum": "1.24.4",
+    "degisenler": [
+      "Altyazı ararken film adındaki \"Altyazılı\" sözü aramaya karışmaz, altyazı daha kolay bulunur."
+    ]
+  },
+  {
     "surum": "1.24.3",
     "degisenler": [
       "Canlı kanalda bağlantı kesilince görüntü donup kalmaz, kanala kendiliğinden yeniden bağlanılır.",

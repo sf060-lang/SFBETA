@@ -37,6 +37,9 @@ void main() {
     expect(subtitleQuery('TR | Yıldızlararası (2014) 4K'), 'Yıldızlararası');
     expect(subtitleQuery('[EN] The Matrix 1080p'), 'The Matrix');
     expect(subtitleQuery('Yenilmezler'), 'Yenilmezler');
+    expect(subtitleQuery('Matrix Altyazılı 4K'), 'Matrix');
+    expect(subtitleQuery('Matrix ALTYAZILI'), 'Matrix');
+    expect(subtitleQuery('Dualı Gece'), 'Dualı Gece');
   });
 
   test('diller ve parça adları tanınır', () {

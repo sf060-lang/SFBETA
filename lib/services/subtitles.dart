@@ -64,8 +64,10 @@ String subtitleQuery(String title) {
       .replaceAll(RegExp(r'\[[^\]]*\]|\([^)]*\)'), ' ')
       .replaceAll(
           RegExp(
-              r'\b(4k|uhd|fhd|hd|sd|2160p|1080p|720p|480p|hevc|x26[45]|h26[45]|hdr|dublaj|altyaz[ıi]l[ıi]|dual)\b',
-              caseSensitive: false),
+              // \b yalnızca İngilizce harfleri tanır; "Altyazılı" ı ile biter.
+              r'\b(4k|uhd|fhd|hd|sd|2160p|1080p|720p|480p|hevc|x26[45]|h26[45]|hdr|dublaj|altyaz[ıi]l[ıi]|dual)(?![\p{L}\p{N}_])',
+              caseSensitive: false,
+              unicode: true),
           ' ')
       .replaceAll(RegExp(r'[._|]+'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
