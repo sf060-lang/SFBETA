@@ -13,6 +13,8 @@ class M3uParseResult {
 class M3uParser {
   static final _attr = RegExp(r'([a-zA-Z0-9_-]+)="([^"]*)"');
 
+  static final _address = RegExp(r'^[a-z][a-z0-9+.-]*://', caseSensitive: false);
+
   static M3uParseResult parse(String content) {
     final lines =
         content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
@@ -61,6 +63,10 @@ class M3uParser {
       }
       if (line.startsWith('#')) continue; // diğer etiketler
 
+      // #EXTINF'siz satır ancak adresse kanaldır; sunucunun liste yerine
+      // gönderdiği hata sayfası kanal sanılmasın.
+      if (title == null && attrs.isEmpty && !_address.hasMatch(line)) continue;
+
       // Bu satır bir yayın adresi. Kodi biçimi: adres|User-Agent=x&Referer=y
       var url = line;
       final pipe = line.indexOf('|');
@@ -70,7 +76,7 @@ class M3uParser {
           final eq = part.indexOf('=');
           if (eq <= 0) continue;
           final k = part.substring(0, eq).trim();
-          final v = Uri.decodeComponent(part.substring(eq + 1).trim());
+          final v = _decode(part.substring(eq + 1).trim());
           final lk = k.toLowerCase();
           if (lk == 'user-agent') {
             headers['User-Agent'] = v;
@@ -111,6 +117,15 @@ class M3uParser {
       extGroup = null;
     }
     return M3uParseResult(items, epgUrl);
+  }
+
+  /// Tek bir bozuk % işareti bütün listeyi düşürmesin.
+  static String _decode(String s) {
+    try {
+      return Uri.decodeComponent(s);
+    } catch (_) {
+      return s;
+    }
   }
 
   static Map<String, String> _readAttrs(String line) {

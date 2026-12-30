@@ -474,6 +474,7 @@ class IptvController extends ChangeNotifier {
       if (_movies.isNotEmpty) ContentType.movie,
       if (_series.isNotEmpty) ContentType.series,
     };
+    final oldMovies = _movies, oldSeries = _series, oldOrder = _groupOrder;
     try {
       List<MediaItem> live, movies, series;
       String? listEpg;
@@ -481,22 +482,25 @@ class IptvController extends ChangeNotifier {
       if (s.type == SourceType.m3u) {
         final text = await _readM3u(s.m3uUrl!);
         final r = await Isolate.run(() => M3uParser.parse(text));
+        // Boş yanıt ya da hata sayfası kayıtlı listenin yerine geçmesin.
+        if (r.items.isEmpty) throw Exception('Listede kanal bulunamadı');
         live = r.items.where((e) => e.type == ContentType.live).toList();
         movies = r.items.where((e) => e.type == ContentType.movie).toList();
         series = r.items.where((e) => e.type == ContentType.series).toList();
         listEpg = r.epgUrl;
       } else {
         final x = _xtream = _xtreamFor(s);
-        final results = await Future.wait([
+        final results = await Future.wait<List<MediaItem>?>([
           x.liveStreams(format: settings.liveFormat),
-          x.movies().catchError((_) => <MediaItem>[]),
-          x.series().catchError((_) => <MediaItem>[]),
+          _orNull(x.movies()),
+          _orNull(x.series()),
         ]);
-        live = results[0];
-        movies = results[1];
-        series = results[2];
+        live = results[0]!;
+        // Filmler ya da diziler bu kez alınamadıysa öncekiler kalır.
+        movies = results[1] ?? oldMovies;
+        series = results[2] ?? oldSeries;
         listEpg = x.epgUrl;
-        groupOrder = {...x.groupOrder};
+        groupOrder = {...oldOrder, ...x.groupOrder};
       }
       final cache = ContentCache(
         savedAt: DateTime.now(),
@@ -542,6 +546,14 @@ class IptvController extends ChangeNotifier {
     if (turn == _selection && error == null) _loadEpg(_epgUrl);
   }
 
+  static Future<List<MediaItem>?> _orNull(Future<List<MediaItem>> f) async {
+    try {
+      return await f;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void clearUpdateMessage() {
     updateMessage = null;
     notifyListeners();
@@ -557,7 +569,9 @@ class IptvController extends ChangeNotifier {
       }
       return utf8.decode(res.bodyBytes, allowMalformed: true);
     }
-    return File(location).readAsString();
+    // UTF-8 olmayan dosya da açılsın (indirilen listedeki gibi).
+    return utf8.decode(await File(location).readAsBytes(),
+        allowMalformed: true);
   }
 
   // ---- Yayın rehberi ----

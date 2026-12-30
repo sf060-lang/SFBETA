@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sfbeta/models/models.dart';
 import 'package:sfbeta/services/storage.dart';
 import 'package:sfbeta/services/xmltv_parser.dart';
@@ -245,5 +248,69 @@ void main() {
     expect(c.groupsOf(ContentType.live), ['Ulusal', 'Spor', 'Yeni']);
     expect(c.allGroupsOf(ContentType.live), ['Ulusal', 'Spor', 'Yeni']);
     expect(c.live.map((e) => e.name), ['a', 'b', 'c']);
+  });
+
+  test('boş ya da hatalı yanıt kayıtlı listeyi silmez', () async {
+    await c.init();
+    await c.select(withFile(file.path));
+    for (final bad in ['', '<html>\nHesap bulunamadı\n</html>']) {
+      file.writeAsStringSync(bad);
+      await c.reload();
+      expect(c.live.length, 5);
+      expect(storage.caches['s1']!.live.length, 5);
+      expect(c.updateMessage, contains('güncellenemedi'));
+    }
+  });
+
+  test('UTF-8 olmayan liste dosyası da açılır', () async {
+    file.writeAsBytesSync(latin1.encode(
+        '#EXTM3U\n#EXTINF:-1,Müzik\nhttp://example.com/m.ts\n'));
+    await c.init();
+    await c.select(withFile(file.path));
+    expect(c.error, isNull);
+    expect(c.live.single.url, 'http://example.com/m.ts');
+  });
+
+  test('alınamayan filmler listeden silinmez', () async {
+    var broken = false;
+    final mock = MockClient((req) async {
+      final a = req.url.queryParameters['action'];
+      if (broken && (a?.contains('vod') ?? false)) {
+        return http.Response('', 503);
+      }
+      final body = switch (a) {
+        'get_live_streams' => [
+            {'stream_id': 1, 'name': 'Kanal', 'category_id': '1'}
+          ],
+        'get_vod_categories' => [
+            {'category_id': '7', 'category_name': 'Aksiyon'}
+          ],
+        'get_vod_streams' => [
+            {'stream_id': 2, 'name': 'Film', 'category_id': '7'}
+          ],
+        null => {
+            'user_info': {'auth': 1}
+          },
+        _ => <dynamic>[],
+      };
+      return http.Response(jsonEncode(body), 200);
+    });
+    await http.runWithClient(() async {
+      await c.init();
+      await c.select(const IptvSource(
+          id: 'x1',
+          name: 'Test',
+          type: SourceType.xtream,
+          server: 'http://example.com',
+          username: 'u',
+          password: 'p'));
+      expect(c.movies.single.name, 'Film');
+      broken = true;
+      await c.reload();
+    }, () => mock);
+    expect(c.live.single.name, 'Kanal');
+    expect(c.movies.single.name, 'Film');
+    expect(c.groupsOf(ContentType.movie), ['Aksiyon']);
+    expect(storage.caches['x1']!.movies.single.name, 'Film');
   });
 }

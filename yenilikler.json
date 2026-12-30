@@ -1,5 +1,12 @@
 [
   {
+    "surum": "1.24.5",
+    "degisenler": [
+      "Günlük güncellemede filmler ya da diziler alınamazsa listeden silinmez, öncekiler kalır.",
+      "M3U sunucusu boş ya da hatalı yanıt verirse kayıtlı kanal listen kaybolmaz."
+    ]
+  },
+  {
     "surum": "1.24.4",
     "degisenler": [
       "Altyazı ararken film adındaki \"Altyazılı\" sözü aramaya karışmaz, altyazı daha kolay bulunur."

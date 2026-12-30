@@ -57,4 +57,18 @@ void main() {
     expect(r2.items.length, 6);
     expect(r2.items[0].url, 'http://example.com/live/haber1.m3u8');
   });
+
+  test('hata sayfası kanal sayılmaz', () {
+    const page = '<!DOCTYPE html>\n<html>\n<body>\nHesap bulunamadı\n</body>';
+    expect(M3uParser.parse(page).items, isEmpty);
+  });
+
+  test('bozuk % işareti listeyi düşürmez', () {
+    final r2 = M3uParser.parse('#EXTM3U\n#EXTINF:-1,A\n'
+        'http://example.com/a.ts|User-Agent=Test%20100%&Referer=http%3A%2F%2Fb\n'
+        '#EXTINF:-1,B\nhttp://example.com/b.ts\n');
+    expect(r2.items.map((e) => e.name), ['A', 'B']);
+    expect(r2.items[0].headers,
+        {'User-Agent': 'Test%20100%', 'Referer': 'http://b'});
+  });
 }
