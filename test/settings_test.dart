@@ -30,6 +30,25 @@ void main() {
     expect(const AppSettings().userAgent, AppSettings.vlcUserAgent);
   });
 
+  test('oynatma ayarları sıfırlanınca diğer seçimler korunur', () {
+    final r = const AppSettings(
+            liveFormat: LiveFormat.m3u8,
+            userAgentMode: UserAgentMode.custom,
+            customUserAgent: 'Ozel/1.0',
+            autoRetryOtherFormat: false,
+            networkTimeoutSeconds: 60,
+            playerEngine: PlayerEngine.vlc,
+            autoEpg: false,
+            autoRefreshDaily: false,
+            autoUpdateCheck: false)
+        .resetPlayback();
+    expect(
+        r.toJson(),
+        const AppSettings(
+                autoEpg: false, autoRefreshDaily: false, autoUpdateCheck: false)
+            .toJson());
+  });
+
   test('M3U içindeki User-Agent ve Referer okunur', () {
     const text = '''#EXTM3U
 #EXTINF:-1 group-title="Haber",Kanal A

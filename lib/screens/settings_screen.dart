@@ -356,7 +356,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? 'Belirlenmedi'
                   : s.customUserAgent),
         _Tile('Oynatma ayarlarını sıfırla', Icons.restore_rounded, () async {
-          await c.updateSettings(const AppSettings());
+          await c.updateSettings(s.resetPlayback());
           if (mounted) _toast('Oynatma ayarları sıfırlandı.');
         }),
       ]),

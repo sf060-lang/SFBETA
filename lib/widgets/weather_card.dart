@@ -262,6 +262,7 @@ class _CityDialogState extends State<_CityDialog> {
     if (q.trim().length < 2) {
       setState(() {
         _results = [];
+        _searching = false;
         _error = null;
       });
       return;

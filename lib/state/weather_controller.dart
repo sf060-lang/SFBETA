@@ -28,6 +28,9 @@ class WeatherController extends ChangeNotifier {
   bool locating = false;
   String? error;
   bool _asked = true;
+
+  /// Şu an hava durumu alınan yer.
+  WeatherPlace? _loadingFor;
   bool _initialized = false;
   Timer? _timer;
 
@@ -58,17 +61,22 @@ class WeatherController extends ChangeNotifier {
 
   Future<void> refresh() async {
     final p = place;
-    if (p == null || loading) return;
+    if (p == null || (loading && identical(p, _loadingFor))) return;
+    _loadingFor = p;
     loading = true;
     error = null;
     notifyListeners();
     try {
-      weather = await service.current(p);
+      final w = await service.current(p);
+      // Beklerken konum değiştiyse eski yerin bilgisi yenisine yazılmasın.
+      if (identical(p, place)) weather = w;
     } catch (e) {
-      error = '$e';
+      if (identical(p, place)) error = '$e';
     } finally {
-      loading = false;
-      notifyListeners();
+      if (identical(p, _loadingFor)) {
+        loading = false;
+        notifyListeners();
+      }
     }
   }
 

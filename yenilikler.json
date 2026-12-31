@@ -1,5 +1,12 @@
 [
   {
+    "surum": "1.24.6",
+    "degisenler": [
+      "Hava durumu konumunu değiştirince eski şehrin havası yeni şehrin adıyla görünmez.",
+      "\"Oynatma ayarlarını sıfırla\" artık yalnızca oynatma ayarlarını sıfırlar; güncelleme ve rehber seçimlerin korunur."
+    ]
+  },
+  {
     "surum": "1.24.5",
     "degisenler": [
       "Günlük güncellemede filmler ya da diziler alınamazsa listeden silinmez, öncekiler kalır.",

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -102,6 +103,37 @@ void main() {
     expect(again.place!.name, 'Beşiktaş');
     expect(again.weather, isNotNull);
     again.dispose();
+  });
+
+  test('konum değişince eski yerin geç gelen bilgisi gösterilmez', () async {
+    final replies = <String, Completer<http.Response>>{};
+    final w = WeatherController(MemoryStorage(),
+        service: WeatherService(
+            client: MockClient((req) =>
+                (replies[req.url.queryParameters['latitude']!] = Completer())
+                    .future)),
+        online: false);
+    await w.init();
+    http.Response degrees(double t) => http.Response(
+        jsonEncode({
+          'current': {'temperature_2m': t}
+        }),
+        200);
+    final first = w.setPlace(
+        const WeatherPlace(name: 'A', latitude: 1, longitude: 1));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final second = w.setPlace(
+        const WeatherPlace(name: 'B', latitude: 2, longitude: 2));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    replies['1.0000']!.complete(degrees(5));
+    await first;
+    expect(w.weather, isNull);
+    expect(w.loading, isTrue);
+    replies['2.0000']!.complete(degrees(20));
+    await second;
+    expect(w.weather!.temperature, 20);
+    expect(w.loading, isFalse);
+    w.dispose();
   });
 
   test('konum bulunamazsa açıklayıcı hata verilir', () async {

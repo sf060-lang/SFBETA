@@ -362,6 +362,14 @@ class AppSettings {
         playerEngine: playerEngine ?? this.playerEngine,
       );
 
+  /// Oynatma ayarlarını ilk hâline döndürür. Güncelleme ve rehber seçimleri
+  /// oynatmayla ilgili olmadığı için korunur.
+  AppSettings resetPlayback() => AppSettings(
+        autoEpg: autoEpg,
+        autoRefreshDaily: autoRefreshDaily,
+        autoUpdateCheck: autoUpdateCheck,
+      );
+
   Map<String, dynamic> toJson() => {
         'liveFormat': liveFormat.name,
         'userAgentMode': userAgentMode.name,
