@@ -24,6 +24,9 @@ class _PickWatchScreenState extends State<PickWatchScreen> {
   final _query = TextEditingController();
   FilmPeriod _period = filmPeriods.first;
   final _items = <FreeMovie>[];
+
+  /// Listelenen arama; sonraki sayfalar da bununla istenir.
+  String _searched = '';
   int _page = 0;
   bool _more = false;
   bool _busy = false;
@@ -51,6 +54,7 @@ class _PickWatchScreenState extends State<PickWatchScreen> {
       _busy = true;
       _error = null;
       if (reset) {
+        _searched = _query.text;
         _items.clear();
         _page = 0;
         _more = false;
@@ -58,7 +62,7 @@ class _PickWatchScreenState extends State<PickWatchScreen> {
     });
     try {
       final found = await widget.movies
-          .search(_query.text, period: _period, page: _page + 1);
+          .search(_searched, period: _period, page: _page + 1);
       if (!mounted || id != _request) return;
       setState(() {
         _page++;

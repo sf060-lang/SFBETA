@@ -155,6 +155,43 @@ void main() {
     expect(c.radio.current, isNull);
   });
 
+  testWidgets('daha fazla göster ekrandaki aramayı sürdürür', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final calls = <Uri>[];
+    final storage = MemoryStorage();
+    final c = IptvController(storage,
+        radio: RadioController(storage,
+            output: _FakeOutput(),
+            directory: RadioDirectory(client: MockClient((r) async {
+              calls.add(r.url);
+              final from = int.parse(r.url.queryParameters['offset']!);
+              return http.Response(
+                  jsonEncode([
+                    for (var i = 0; i < RadioDirectory.pageSize; i++)
+                      _json('${from + i}', 'R${from + i}')
+                  ]),
+                  200);
+            }))));
+    await c.init();
+    await tester.pumpWidget(IptvScope(
+        controller: c, child: const MaterialApp(home: RadioScreen())));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'caz');
+    await tester.pumpAndSettle();
+    final more = find.text('Daha fazla göster');
+    await tester.scrollUntilVisible(more, 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(calls, hasLength(2));
+    expect(calls.last.queryParameters['offset'], '60');
+    expect(calls.last.queryParameters.containsKey('name'), isFalse);
+  });
+
   for (final size in const [Size(360, 740), Size(1280, 720)]) {
     testWidgets('Radyo ana ekrandan açılır ve çalar (${size.width.toInt()})',
         (tester) async {

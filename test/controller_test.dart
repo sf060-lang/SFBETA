@@ -190,6 +190,52 @@ void main() {
     expect(d.programs['haber.tr']!.single.title, 'Sabah');
   });
 
+  test('Latin harfli olmayan kanallar kendi rehberiyle eşleşir', () async {
+    file.writeAsStringSync('''#EXTM3U url-tvg="http://example.com/epg.xml"
+#EXTINF:-1,Первый канал
+http://example.com/live/1.ts
+#EXTINF:-1,Россия 1 HD
+http://example.com/live/2.ts
+#EXTINF:-1,Канал 1
+http://example.com/live/3.ts
+#EXTINF:-1,العربية
+http://example.com/live/4.ts
+#EXTINF:-1,TRT 1
+http://example.com/live/5.ts
+''');
+    String time(Duration d) {
+      final t = DateTime.now().toUtc().add(d).toIso8601String();
+      return '${t.substring(0, 19).replaceAll(RegExp('[^0-9]'), '')} +0000';
+    }
+
+    final xml = StringBuffer('<tv>');
+    for (final (id, name) in const [
+      ('perviy', 'Первый канал HD'),
+      ('rossiya', 'Россия 1'),
+      ('trt1', 'TRT 1 Türkiye'),
+    ]) {
+      xml
+        ..write('<channel id="$id"><display-name>$name</display-name></channel>')
+        ..write('<programme channel="$id" '
+            'start="${time(const Duration(hours: -1))}" '
+            'stop="${time(const Duration(hours: 1))}">'
+            '<title>$id</title></programme>');
+    }
+    xml.write('</tv>');
+    storage.settings = const AppSettings();
+    await http.runWithClient(() async {
+      await c.init();
+      await c.select(withFile(file.path));
+      for (var i = 0; i < 100 && c.epgLoading; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    },
+        () => MockClient((_) async =>
+            http.Response.bytes(utf8.encode(xml.toString()), 200)));
+    expect([for (final i in c.live) c.nowPlaying(i)?.title],
+        ['perviy', 'rossiya', null, null, 'trt1']);
+  });
+
   test('yetişkin adı tanıma', () {
     expect(AdultFilter.looksAdult('XXX Kanallar'), isTrue);
     expect(AdultFilter.looksAdult('Yetişkin'), isTrue);

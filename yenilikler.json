@@ -1,5 +1,12 @@
 [
   {
+    "surum": "1.24.7",
+    "degisenler": [
+      "Yayın rehberinde Rusça, Arapça gibi adı Latin harfli olmayan kanallar başka kanalın programını göstermez.",
+      "Radyo ve SEÇ İZLE'de \"Daha fazla göster\", arama kutusuna yeni yazılanı değil, ekrandaki aramayı sürdürür."
+    ]
+  },
+  {
     "surum": "1.24.6",
     "degisenler": [
       "Hava durumu konumunu değiştirince eski şehrin havası yeni şehrin adıyla görünmez.",

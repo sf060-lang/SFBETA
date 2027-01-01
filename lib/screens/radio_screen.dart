@@ -26,6 +26,9 @@ class _RadioScreenState extends State<RadioScreen> {
   String? _country = 'TR';
   bool _favorites = false;
   final _items = <RadioStation>[];
+
+  /// Listelenen arama; sonraki sayfalar da bununla istenir.
+  String _searched = '';
   int _page = 0;
   bool _more = false;
   bool _busy = false;
@@ -56,6 +59,7 @@ class _RadioScreenState extends State<RadioScreen> {
       _failed = false;
       _favorites = false;
       if (reset) {
+        _searched = _query.text;
         _items.clear();
         _page = 0;
         _more = false;
@@ -63,7 +67,7 @@ class _RadioScreenState extends State<RadioScreen> {
     });
     try {
       final (found, more) = await _radio.directory
-          .search(text: _query.text, country: _country, page: _page);
+          .search(text: _searched, country: _country, page: _page);
       if (!mounted || id != _request) return;
       final known = {for (final s in _items) s.id};
       setState(() {

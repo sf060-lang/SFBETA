@@ -616,6 +616,8 @@ class IptvController extends ChangeNotifier {
     if (names.isEmpty) return;
     final byNorm = <String, String>{};
     names.forEach((n, id) => byNorm.putIfAbsent(_epgNorm(n), () => id));
+    // Geriye harf ya da rakam kalmayan adlar birbiriyle eşleşmesin.
+    byNorm.remove('');
     _live = [
       for (final i in _live)
         (i.epgId != null && epg.containsKey(i.epgId))
@@ -626,9 +628,11 @@ class IptvController extends ChangeNotifier {
     ];
   }
 
+  /// Her alfabenin harfleri kalır; yoksa Rusça ya da Arapça adların hepsi
+  /// aynı sayılır ve kanallar başka kanalın programını gösterir.
   static String _epgNorm(String s) => normalize(s)
-      .replaceAll(RegExp(r'\b(hd|fhd|uhd|sd|4k|tr|turkey|türkiye)\b'), '')
-      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+      .replaceAll(RegExp(r'\b(hd|fhd|uhd|sd|4k|tr|turkey|turkiye)\b'), '')
+      .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}]', unicode: true), '');
 
   /// Kanalın şu anki ve sonraki programları.
   Future<List<EpgProgram>> programsFor(MediaItem item, {int limit = 12}) async {
