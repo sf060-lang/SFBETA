@@ -232,8 +232,9 @@ class CustomList {
 
 /// Yetişkin içerik olduğu tahmin edilen grup ya da kanal adları.
 class AdultFilter {
+  /// Büyük/küçük harf ayrımı kapalıyken de "İ" ile "i" eşleşmez; ayrıca yazılır.
   static final _words = RegExp(
-    r'(xxx|\badult|yeti[sş]kin|\+ ?18|18 ?\+|porn|erotik|erotic|playboy|hustler|brazzers|for adults|\bsexy?\b)',
+    r'(xxx|\badult|yet[iıİ][sş]k[iıİ]n|\+ ?18|18 ?\+|porn|erot[iıİ]k|erotic|playboy|hustler|brazzers|for adults|\bsexy?\b)',
     caseSensitive: false,
   );
 

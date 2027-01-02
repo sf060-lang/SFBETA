@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -47,5 +49,34 @@ void main() {
       ..appBuild = 7;
     expect(await c.checkForUpdate(manual: true), isNull);
     expect(c.updateCheckError, contains('404'));
+  });
+
+  group('indirme', () {
+    late Directory temp;
+    setUp(() async => temp = await Directory.systemTemp.createTemp('sfbeta'));
+    tearDown(() => temp.delete(recursive: true));
+
+    Updater updater(Stream<List<int>> Function() body) => Updater(
+        client: MockClient.streaming((req, _) async =>
+            http.StreamedResponse(body(), 200, contentLength: 4)),
+        stallTimeout: const Duration(milliseconds: 100),
+        tempDir: () async => temp);
+
+    test('dosya tam iner ve ilerleme bildirilir', () async {
+      final progress = <double>[];
+      final file = await updater(() => Stream.fromIterable([
+            [1, 2],
+            [3, 4]
+          ])).downloadApk(7, progress.add);
+      expect(await file.readAsBytes(), [1, 2, 3, 4]);
+      expect(progress, [0.5, 1]);
+    });
+
+    test('veri kesilirse sonsuza kadar beklenmez', () async {
+      final body = StreamController<List<int>>()..add([1, 2]);
+      await expectLater(
+          updater(() => body.stream).downloadApk(7, (_) {}),
+          throwsA(predicate((e) => '$e'.contains('İndirme durdu'))));
+    });
   });
 }

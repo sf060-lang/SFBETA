@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,7 +31,17 @@ class Updater {
   static const _channel = MethodChannel('sfbeta/updater');
 
   final http.Client _http;
-  Updater({http.Client? client}) : _http = client ?? http.Client();
+
+  /// İndirme sırasında bu kadar süre hiç veri gelmezse bağlantı kopmuştur.
+  final Duration stallTimeout;
+  final Future<Directory> Function() _tempDir;
+
+  Updater(
+      {http.Client? client,
+      this.stallTimeout = const Duration(seconds: 30),
+      Future<Directory> Function()? tempDir})
+      : _http = client ?? http.Client(),
+        _tempDir = tempDir ?? getTemporaryDirectory;
 
   /// Android'de bölünmüş APK'ların sürüm kodu 1000'lerle başlar; asıl
   /// derleme numarası son üç hanedir.
@@ -59,26 +70,36 @@ class Updater {
   /// APK'yı cihazın geçici klasörüne indirir.
   Future<File> downloadApk(int installedVersionCode,
       void Function(double progress) onProgress) async {
-    final dir = Directory('${(await getTemporaryDirectory()).path}/updates');
+    final dir = Directory('${(await _tempDir()).path}/updates');
     await dir.create(recursive: true);
     final file = File('${dir.path}/SFBETA-guncelleme.apk');
     final req = http.Request(
         'GET', Uri.parse('$base/${apkName(installedVersionCode)}'));
-    final res = await _http.send(req);
+    final res = await _http
+        .send(req)
+        .timeout(stallTimeout, onTimeout: () => throw _stalled());
     if (res.statusCode != 200) {
       throw Exception('İndirme başarısız (${res.statusCode})');
     }
     final total = res.contentLength ?? 0;
     var got = 0;
     final sink = file.openWrite();
-    await for (final chunk in res.stream) {
-      sink.add(chunk);
-      got += chunk.length;
-      if (total > 0) onProgress(got / total);
+    try {
+      await for (final chunk in res.stream.timeout(stallTimeout)) {
+        sink.add(chunk);
+        got += chunk.length;
+        if (total > 0) onProgress(got / total);
+      }
+    } on TimeoutException {
+      throw _stalled();
+    } finally {
+      await sink.close();
     }
-    await sink.close();
     return file;
   }
+
+  static Exception _stalled() =>
+      Exception('İndirme durdu, sunucudan veri gelmiyor.');
 
   /// Android: bu uygulamanın APK kurmasına izin var mı?
   Future<bool> canInstall() async =>

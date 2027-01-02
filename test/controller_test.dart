@@ -240,6 +240,9 @@ http://example.com/live/5.ts
     expect(AdultFilter.looksAdult('XXX Kanallar'), isTrue);
     expect(AdultFilter.looksAdult('Yetişkin'), isTrue);
     expect(AdultFilter.looksAdult('FOR ADULTS'), isTrue);
+    expect(AdultFilter.looksAdult('TR | YETİŞKİN'), isTrue);
+    expect(AdultFilter.looksAdult('YETISKIN'), isTrue);
+    expect(AdultFilter.looksAdult('EROTİK FİLMLER'), isTrue);
     expect(AdultFilter.looksAdult('Kanal 18+'), isTrue);
     expect(AdultFilter.looksAdult('Haber'), isFalse);
     expect(AdultFilter.looksAdult('Sussex Spor'), isFalse);

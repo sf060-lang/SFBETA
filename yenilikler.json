@@ -1,5 +1,13 @@
 [
   {
+    "surum": "1.24.8",
+    "degisenler": [
+      "Adı büyük harfle yazılmış YETİŞKİN ve EROTİK grupları da şifreyle gizlenir.",
+      "Güncelleme indirilirken bağlantı kesilirse pencere takılı kalmaz, Yeniden dene çıkar.",
+      "İnternet hız testi durdurulunca ya da yarıda kalınca hâlâ ölçüyormuş gibi görünmez."
+    ]
+  },
+  {
     "surum": "1.24.7",
     "degisenler": [
       "Yayın rehberinde Rusça, Arapça gibi adı Latin harfli olmayan kanallar başka kanalın programını göstermez.",

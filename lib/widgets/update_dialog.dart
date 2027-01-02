@@ -62,6 +62,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       setState(() => _step = _Step.installing);
       await c.updater.install(apk);
     } catch (e) {
+      // Pencere indirme sürerken Geri ile kapatılmış olabilir.
+      if (!mounted) return;
       setState(() {
         _step = _Step.error;
         _error = '$e'.replaceFirst('Exception: ', '');

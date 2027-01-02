@@ -187,6 +187,19 @@ void main() {
     expect(find.textContaining('4K'), findsOneWidget);
   });
 
+  testWidgets('yarıda kalan hız testi ölçüyormuş gibi görünmez',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: SpeedTestScreen(newTest: () => _FailingTest()),
+    ));
+    await tester.tap(find.text('Testi başlat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bağlantı koptu.'), findsOneWidget);
+    expect(find.text('İndirme hızı ölçülüyor...'), findsNothing);
+    expect(find.text('Yeniden test et'), findsOneWidget);
+  });
+
   testWidgets('ana sayfada hava durumu kartı görünür', (tester) async {
     final st = MemoryStorage()
       ..asked = true
@@ -279,6 +292,14 @@ void main() {
     }
     expect(sawInternet, isTrue);
   });
+}
+
+class _FailingTest extends SpeedTest {
+  @override
+  Future<SpeedProgress> run(void Function(SpeedProgress p) onProgress) async {
+    onProgress(const SpeedProgress(phase: 'download', pingMs: 18));
+    throw SpeedTestException('Bağlantı koptu.');
+  }
 }
 
 class _InstantTest extends SpeedTest {

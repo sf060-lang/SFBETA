@@ -58,7 +58,9 @@ class _SpeedTestScreenState extends State<SpeedTestScreen> {
   @override
   Widget build(BuildContext context) {
     final p = _p;
-    final phaseText = switch (p?.phase) {
+    // Durdurulan ya da yarıda kalan test hâlâ ölçüyormuş gibi görünmesin.
+    final phase = _running || p?.phase == 'done' ? p?.phase : null;
+    final phaseText = switch (phase) {
       'ping' => 'Gecikme ölçülüyor...',
       'download' => 'İndirme hızı ölçülüyor...',
       'upload' => 'Yükleme hızı ölçülüyor...',
